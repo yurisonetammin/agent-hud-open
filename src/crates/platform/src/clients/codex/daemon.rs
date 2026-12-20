@@ -100,7 +100,7 @@ fn daemon_tui_port(thread_id: &str, socket_path: &Path) -> Option<u16> {
                 "clientInfo": {
                     "name": "agent_hud_origin",
                     "title": "Agent HUD",
-                    "version": "0.1.0"
+                    "version": env!("CARGO_PKG_VERSION")
                 }
             }
         }),

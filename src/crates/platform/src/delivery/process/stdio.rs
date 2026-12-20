@@ -102,7 +102,7 @@ impl StdioServer {
             next: 1,
             timeout,
         };
-        server.request("initialize",serde_json::json!({"clientInfo":{"name":"agent_hud","title":"Agent HUD","version":"0.1.0"},"capabilities":{"experimentalApi":true}}))?;
+        server.request("initialize",serde_json::json!({"clientInfo":{"name":"agent_hud","title":"Agent HUD","version":env!("CARGO_PKG_VERSION")},"capabilities":{"experimentalApi":true}}))?;
         let deadline = Instant::now() + server.timeout;
         server.post(serde_json::json!({"method":"initialized"}), deadline)?;
         Ok(server)
