@@ -255,7 +255,8 @@ exit code: 0xc0000139, STATUS_ENTRYPOINT_NOT_FOUND
 
 ## 明确未记通过
 
-- 未把 Cursor 领取 A1 回信或 A2 消息记成通过
+- 未把 Cursor 领取 A1 CLI 回信或 A2 消息记成通过
+- 已把 Cursor 领取 A1 Desktop 回信 `A1-DESKTOP-OK` 记成通过
 - 未把 A3 记成通过
 - 未把空闲 Cursor 即时收件记成通过
 - 未把 Codex Desktop 的结果记成 CLI 通过

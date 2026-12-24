@@ -136,7 +136,7 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 
 ## 未完成与阻塞
 
-1. 等本轮 `stop` 把已排队的 A1 回信和 A2 消息交给这个 Cursor 会话，再看它是否明确回信。
+1. 后续 `stop` 还需把 `A1-CLI-OK` 和 A2 消息交给这个 Cursor 会话。A2 要求 Cursor 回信，但本会话 MCP 发现仍失败。
 2. A3 需要第二个真实 Cursor 会话同时在跑。
 3. 空闲 Cursor 会话没有受支持的即时唤醒。
 4. HUD stdio 正常，但本会话的 `agent-hud` MCP 发现失败，需要 Cursor 重新连上后才能回 A2。
