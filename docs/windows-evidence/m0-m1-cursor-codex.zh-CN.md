@@ -121,8 +121,9 @@ afterMCPExecution tool_name=hud_sessions    mcp_server_name=agent-hud
 HUD 重启后：
 
 ```text
-IDE MCP log 2026-12-24 23:48:15 transport_closed
-Worker 2026-12-25 00:10 mcp_disk_discovery_freshness_mismatch extra_tool_count=19
+Grok Build daemon 拉起 `--mcp --client=cursor`
+daemon.log 2026-12-24T15:52:37Z 与 16:13:05Z Loading MCP server user-agent-hud
+Worker mcp_disk_discovery_freshness_mismatch extra_tool_count=19
 live HUD stdio tools/list 仍返回 19
 本会话 GetDynamicTools agent-hud 仍失败
 ```
@@ -211,6 +212,16 @@ text HUD-M1 A2-DESKTOP-PING
 delivered true
 原因：这一轮结束时，它的停止钩子会把消息作为下一条输入交给会话。
 排队文件 m-25560969b59a.json
+
+2026-12-25 00:18（Asia/Shanghai）真实 stop：
+completion loopCount=2
+turnId=stop-hook-followup:bc-70167d40-593f-58bf-aadc-608fb656112f:run-bb428635-0605-4003-9d06-ed70f9808a6f:5be4c1a3a40b41b7:2:run
+随后本 Cursor 会话收到：
+[Agent HUD · 来自 Codex · m-25560969b59a]
+HUD-M1 A2-DESKTOP-PING
+队列文件改为 m-25560969b59a.claim
+新回合 generation_id=78ff42cf-78d9-5f54-b6ed-21cd94d77d70
+本会话未能调用 send_message 回信：agent-hud MCP 发现失败
 ```
 
 CLI：
@@ -225,7 +236,7 @@ delivered true
 CLI 最终输出 A2-CLI-SENT
 ```
 
-第一次真实 `stop` 交了 `A1-DESKTOP-OK`。第二次真实 `stop` 交了 `A1-CLI-OK`。`A2-DESKTOP-PING`、`A2-DESKTOP-SENT`、`A2-CLI` 仍在队列。Cursor 的 `stop` 每次只返回一条 `followup_message`。
+第一次真实 `stop` 交了 `A1-DESKTOP-OK`。第二次真实 `stop` 交了 `A1-CLI-OK`。第三次真实 `stop` 交了 `HUD-M1 A2-DESKTOP-PING`。`A2-DESKTOP-SENT`、`A2-CLI` 仍在队列。Cursor 的 `stop` 每次只返回一条 `followup_message`。A2 Desktop 回信未发出。
 
 ### A3 两个 Cursor 会话并行
 
@@ -273,7 +284,8 @@ exit code: 0xc0000139, STATUS_ENTRYPOINT_NOT_FOUND
 
 ## 明确未记通过
 
-- 未把 Cursor 领取 A2 消息记成通过
+- 已把 Cursor 领取 A2 Desktop 任务 `HUD-M1 A2-DESKTOP-PING` 记成通过
+- 未把 Cursor 对 A2 的 `send_message` 回信记成通过
 - 已把 Cursor 领取 A1 Desktop 回信 `A1-DESKTOP-OK` 和 A1 CLI 回信 `A1-CLI-OK` 记成通过
 - 未把 A3 记成通过
 - 未把空闲 Cursor 即时收件记成通过
