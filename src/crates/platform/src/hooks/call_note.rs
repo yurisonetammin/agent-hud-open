@@ -35,14 +35,19 @@ fn millis(at: SystemTime) -> i64 {
         .unwrap_or(0)
 }
 
-/// The messaging tool a payload's `tool_name` names: the client carries the
-/// MCP server's name in front (`mcp__agent-hud__send_message`), and only
-/// Agent HUD's own server counts — another server's `send_message` sends no
-/// Agent HUD message, and the relay is asked with the bare name. Cursor
-/// names MCP tools `MCP:<tool>` in its matcher; the payload may use that
-/// form or the Claude-style one.
-fn tool(name: &str) -> Option<&'static str> {
+/// The messaging tool a payload names. Claude-style clients put the MCP
+/// server in `tool_name` (`mcp__agent-hud__send_message`). Cursor 3.36 on
+/// Windows names the tool `MCP:<tool>` or the bare tool, and puts the server
+/// in `mcp_server_name`. Only Agent HUD's own server counts: another
+/// server's `send_message` sends no Agent HUD message, and a bare name with
+/// no server is the client's own tool.
+fn tool(payload: &Value) -> Option<&'static str> {
+    let name = payload["tool_name"].as_str()?;
     let name = name.strip_prefix("MCP:").unwrap_or(name);
+    if let Some(bare) = TOOLS.iter().copied().find(|&candidate| candidate == name) {
+        let server = payload["mcp_server_name"].as_str()?;
+        return (server.replace('-', "_") == "agent_hud").then_some(bare);
+    }
     let rest = name.strip_prefix("mcp__").unwrap_or(name);
     let (server, bare) = rest.split_once("__")?;
     if server.replace('-', "_") != "agent_hud" || bare.contains("__") {
@@ -105,7 +110,7 @@ pub(super) fn record(
     parents: &dyn Fn() -> Vec<ProcessAncestor>,
     now: SystemTime,
 ) {
-    let Some(tool) = payload["tool_name"].as_str().and_then(tool) else {
+    let Some(tool) = tool(payload) else {
         return;
     };
     let Some(raw) = session_of(source, payload) else {
@@ -175,7 +180,7 @@ fn notes(data: &Path) -> impl Iterator<Item = PathBuf> {
 /// same tool in the same session keeps its own. An already cleared call is a
 /// no-op. Only an event without a call id can match by tool, session and arguments.
 pub(super) fn clear(data: &Path, source: &str, payload: &Value) {
-    let Some(tool) = payload["tool_name"].as_str().and_then(tool) else {
+    let Some(tool) = tool(payload) else {
         return;
     };
     let Some(raw) = session_of(source, payload) else {
@@ -358,6 +363,65 @@ mod tests {
             SystemTime::UNIX_EPOCH + Duration::from_millis(1_760_000_000_000),
         );
         assert_eq!(wrote(&data, 5759).len(), 1);
+    }
+
+    #[test]
+    fn a_windows_cursor_worker_call_uses_mcp_server_name_and_the_bare_tool() {
+        let temp = tempfile::tempdir().unwrap();
+        let data = temp.path().join("data");
+        let arguments = json!({"to":"codex:thread-1","text":"review"});
+        record(
+            &data,
+            "cursor",
+            &json!({
+                "hook_event_name":"preToolUse",
+                "conversation_id":"bc-70167d40-593f-58bf-aadc-608fb656112f",
+                "tool_name":"MCP:send_message",
+                "mcp_server_name":"agent-hud",
+                "tool_input": arguments,
+                "tool_use_id":"call-cursor-win-1"
+            }),
+            &ancestors,
+            SystemTime::UNIX_EPOCH + Duration::from_millis(1_760_000_000_000),
+        );
+        let notes = wrote(&data, 5759);
+        assert_eq!(notes.len(), 1);
+        assert_eq!(
+            notes[0]["sessionId"],
+            "cursor:bc-70167d40-593f-58bf-aadc-608fb656112f"
+        );
+        assert_eq!(notes[0]["tool"], "send_message");
+        assert_eq!(notes[0]["arguments"], arguments);
+        record(
+            &data,
+            "cursor",
+            &json!({
+                "hook_event_name":"preToolUse",
+                "conversation_id":"bc-other",
+                "tool_name":"send_message",
+                "mcp_server_name":"agent-hud",
+                "tool_input": arguments,
+                "tool_use_id":"call-cursor-win-2"
+            }),
+            &ancestors,
+            SystemTime::UNIX_EPOCH + Duration::from_millis(1_760_000_000_000),
+        );
+        assert_eq!(wrote(&data, 5759).len(), 2);
+        record(
+            &data,
+            "cursor",
+            &json!({
+                "hook_event_name":"preToolUse",
+                "conversation_id":"bc-other",
+                "tool_name":"MCP:send_message",
+                "mcp_server_name":"slack",
+                "tool_input": arguments,
+                "tool_use_id":"call-cursor-win-3"
+            }),
+            &ancestors,
+            SystemTime::UNIX_EPOCH + Duration::from_millis(1_760_000_000_000),
+        );
+        assert_eq!(wrote(&data, 5759).len(), 2);
     }
 
     #[test]

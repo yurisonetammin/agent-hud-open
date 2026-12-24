@@ -7,11 +7,11 @@
 | 编号 | 范围 | Mac 参照 | Windows 文件 | 用户行为 | 验证步骤 | 结果 | 剩余差距 |
 |---|---|---|---|---|---|---|---|
 | W01 | 平台差异扫描 | `os/macos` | `os/windows` | 列出空实现和条件编译 | 对照 `app_ancestors`、Hook 启动、数据目录 | 部分 | 已补 Windows 应用目录祖先；其余 W03–W12 仍待扫 |
-| W02 | Hook、MCP、收发 | Cursor POSIX Hook + 调用记录 | `cursor/hooks.rs`、`hooks/windows.rs`、`call_note.rs`、`caller.rs` | Cursor 能装 Hook、认出发件会话、在 stop 领取消息 | 已写入本机 Cursor Hook；真实回合未领取 | 部分 | 运行中的 Cursor 未重载新 Hook；双向回信未闭环；TRAE / Kimi 仍无 Windows 启动 |
+| W02 | Hook、MCP、收发 | Cursor POSIX Hook + 调用记录 | `cursor/hooks.rs`、`hooks/windows.rs`、`call_note.rs`、`caller.rs` | Cursor 能装 Hook、认出发件会话、在 stop 领取消息 | 真实 Worker 回合已跑到 Windows Hook；调用记录已按 `MCP:<tool>` 修补 | 部分 | A1/A2 的 Cursor 领取待本轮 stop；A3 缺第二个会话；空闲不能唤醒；TRAE / Kimi 仍无 Windows 启动 |
 | W03 | 审批与问题 | 各客户端 permission hook | 现有 Windows 审批适配 | HUD 回答审批 | 未在本轮改 | 未测 | CodeBuddy / Qwen / Devin / Droid 等仍按原计划 |
 | W04 | 会话、历史、Token | Cursor stop 用量日志 | `cursor/mod.rs` Windows 源 | 看到逐轮 Token | 源路径改为 `~/.agenthud/data/clients/cursor` | 部分 | 需真实 Cursor stop 写出日志后核对 |
 | W05 | Claude Desktop | 桌面移交与 Project 定位 | 现有 Windows 发现 | 打开正确会话 | 未在本轮改 | 未测 | 仍缺桌面额度回退和精确跳转 |
-| W06 | Codex 与终端 | 队列、Desktop 唤醒、终端定位 | `delivery/codex`、`os/windows/codex.rs` | CLI 与 Desktop 分开收消息 | CLI 完整路径 `exec` 与 Desktop 唤醒已分开实测 | 部分 | PATH 仍无 `codex`；CLI 发件方未收到 Desktop 回信；无 iTerm 式定位 |
+| W06 | Codex 与终端 | 队列、Desktop 唤醒、终端定位 | `delivery/codex`、`os/windows/codex.rs` | CLI 与 Desktop 分开收消息 | Desktop 与 CLI 都已收到 Cursor 消息并回信或发往 Cursor | 部分 | PATH 仍无 `codex`；Cursor 领取待 stop；无 iTerm 式定位 |
 | W07 | 账户、机器人、Gemini | Mac Gemini 与 Grok Bot 登录 | 现有 Windows 读取 | 额度与会话 | 未在本轮改 | 未测 | Gemini 无 Windows 数据源 |
 | W08 | 剪贴板和选取 | Mac 监听与标注 | `inspect/clipboard/windows.rs` | 气泡与选取 | 未在本轮改 | 未测 | 仍缺完整实现 |
 | W09 | 浏览器宿主 | Chromium 原生宿主 | `inspect/hosts/windows.rs` | 扩展通信 | 未在本轮改 | 未测 | 仍缺完整实现 |
@@ -21,6 +21,7 @@
 
 ## M1 相关补充
 
-- Cursor Windows Hook 启动契约：官方文档写明桌面端经 PowerShell 执行；本机现有第三方 Hook 使用 `& 'exe' args`。Agent HUD 已按此写入用户配置，但运行中的 Cursor 尚未在真实回合跑到这些 Hook，故仍标未验证。
-- Codex CLI 与 Desktop 必须分开报。本机只有商店版 Desktop 及其内置 CLI。CLI 已用完整路径单独跑过；Desktop 已单独唤醒。两边都还没有完成“发件方收到明确回信”。
+- Cursor Windows Hook 启动契约：官方文档写明桌面端经 PowerShell 执行。本轮真实 Worker 回合已把 `payload.json` 管道送给 live 程序。产品安装门闩仍保持未验证，避免 Open 构建自动改用户 Hook。
+- Codex CLI 与 Desktop 必须分开报。本机只有商店版 Desktop 及其内置 CLI。Desktop 已回 `A1-DESKTOP-OK` 并发出 A2。CLI 线程在 `exec` 退出后由应用唤醒并回了 `A1-CLI-OK`，也单独发出了 A2-CLI。Cursor 领取仍待本轮 `stop`。
+
 

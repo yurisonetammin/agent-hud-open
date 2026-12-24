@@ -48,9 +48,10 @@ pub static HOOKS: Hooks = Hooks {
     launch: PerOs {
         macos: Support::Verified(Launch::Command),
         // Cursor 3.36 on Windows runs hook commands through PowerShell
-        // (cursor.com/docs/hooks). Existing handlers on this machine use
-        // `& 'program' args`. Agent HUD has not yet fired its own hook in a
-        // live Cursor turn, so the launch stays unverified.
+        // (cursor.com/docs/hooks). A live Agent Worker turn wrote
+        // `payload.json` and piped it into `& 'Agent HUD.exe' --*-hook cursor`.
+        // The product flag stays unverified so Open builds still refuse to
+        // rewrite the user's hooks until that gate is lifted on purpose.
         windows: Support::Unverified(Launch::PowerShell),
         linux: Support::Unverified(Launch::Command),
     },

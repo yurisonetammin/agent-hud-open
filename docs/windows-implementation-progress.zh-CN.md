@@ -2,7 +2,7 @@
 
 当前分支：`cursor/windows-cursor-codex-m1-112f`  
 基线提交：`92c1d9a2`（Agent HUD Open 0.1.2）  
-记录时间：2026-12-24 23:30 前后（Asia/Shanghai）  
+记录时间：2026-12-24 23:55 前后（Asia/Shanghai）  
 范围：M0 基线与 M1 Cursor ↔ Codex 双向通道。用户已授权改 Hook / MCP 并发真实测试任务。
 
 用户原先未跟踪的任务书、验收表和 OpenAPI 草案保持原样，没有纳入本次代码提交。
@@ -11,7 +11,7 @@
 
 Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方的明确回信。Codex CLI 与 Codex Desktop 分开记录。
 
-本轮在用户授权后做了实机联调。双向闭环尚未通过，下面按通过 / 失败分开写。
+本轮继续查用户报告的实机阻塞，并做真实双向发送。Cursor 收件仍取决于本轮结束后的 `stop` → `followup_message`，因此 A1 / A2 的“Cursor 已领取并回信”要等本轮 `stop` 之后才能判定。
 
 ## 差距（实施前）
 
@@ -36,16 +36,18 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 - `src/crates/host/src/{cli,messages}.rs`
 - `src/crates/host/src/tools.rs`、`src/crates/host/src/tools/caller.rs`
 
-实机联调没有再改上述源码。`src/apps/desktop/src-tauri/src/main.rs` 曾临时写入固定 Hook 所有者以便本机安装，联调后已恢复为 `canonical_executable = None`，没有提交。
+本轮另改 `src/crates/platform/src/hooks/call_note.rs`：Cursor 3.36 Agent Worker 的真实载荷把工具写成 `MCP:send_message` / `send_message`，服务器名在 `mcp_server_name`。旧解析只认 `mcp__agent-hud__send_message`，所以真实 `preToolUse` 没有留下调用记录。
+
+`src/apps/desktop/src-tauri/src/main.rs` 曾临时写入固定 Hook 所有者以便本机安装，联调后已恢复为 `canonical_executable = None`，没有提交。
 
 ## 实现要点
 
 1. **Cursor Windows Hook**：按官方说明和本机已有 `hooks.json`，用 PowerShell 调用运算符 `& 'exe' --flag cursor`。只改 Cursor，不放开 TRAE / Kimi / CodeBuddy。
-2. **扁平安装**：Windows 补丁按 `Layout::Handlers` 处理 Cursor，保留第三方 handler。
-3. **发件身份**：Cursor 增加 `preToolUse` 调用记录；会话取 `conversation_id`；Windows 按同一应用目录向上走进程。
-4. **收件**：继续走现有 `stop` → `followup_message`。空闲会话仍显示等待下一轮结束。
+2. **扁平安装**：Windows 补丁按 `Layout::Handlers` 处理 Cursor，保留第三方 handler。扁平布局不写 `matcher`，因此本机 `preToolUse` 会对每个工具触发。
+3. **发件身份**：Cursor 增加 `preToolUse` 调用记录；会话取 `conversation_id`；Windows 按同一应用目录向上走进程。本轮补上 Worker 的 `MCP:<tool>` + `mcp_server_name`。
+4. **收件**：继续走现有 `stop` → `followup_message`。空闲会话仍显示等待下一轮结束。官方文档没有提供空闲 Cursor 会话的即时唤醒通道。
 5. **Codex**：CLI 与 Desktop 共用队列和 MCP 线程元数据，但验收分开。
-6. **会话目录**：Cursor 的 Windows 路径可以生成跳转目标。逐轮用量日志改读 `~/.agenthud/data/clients/cursor`。
+6. **会话目录**：Cursor 的 Windows 路径可以生成跳转目标。逐轮用量日志改读 `~/.agenthud/data/clients/cursor`。Worker 会话不在 `state.vscdb` 的 `composerHeaders` 里，只能靠真实 Hook 观察进入 HUD。
 
 ## 自动化验证
 
@@ -53,13 +55,12 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 
 | 命令 | 结果 |
 |---|---|
-| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-agents --lib -- --test-threads=2` | 765 通过，1 忽略 |
-| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-agents --test golden` | 通过 |
-| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-platform --lib -- --test-threads=2` | 694 通过，11 忽略 |
-| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-messaging --lib -- --test-threads=2` | 257 通过 |
-| `pnpm run test:mcp` | 10 通过 |
-| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-host --lib` | 未能启动：`STATUS_ENTRYPOINT_NOT_FOUND` / `0xc0000139`。2026-12-24 23:28 复测仍失败，不记通过 |
-| `pnpm run build:windows -- --debug`（GNU 工具链） | 生成 `target\debug\Agent HUD.exe` |
+| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-agents --lib cursor::hooks` | 4 通过 |
+| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-platform --lib -- --test-threads=2` | 695 通过，11 忽略。含新增的 Windows Cursor `MCP:send_message` 调用记录测试 |
+| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-messaging --lib -- --test-threads=2` | 此前 257 通过 |
+| `pnpm run test:mcp` | 此前 10 通过 |
+| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-host --lib` | 未能启动：`STATUS_ENTRYPOINT_NOT_FOUND` / `0xc0000139`。不记通过 |
+| `pnpm run build:windows -- --debug`（GNU 工具链） | 生成 `target\debug\Agent HUD.exe`，已替换 live 目录并重启 |
 
 宿主测试失败不是通过。缺的是测试进程入口，旁边已有 `WebView2Loader.dll` 也不能让该测试二进制跑起来。
 
@@ -74,54 +75,81 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 - Cursor / Codex 的 `agent-hud` MCP 已指向 live 目录
 - Codex `hooks.json` 已改到 live 程序；路径变化后 Codex 要求重新审查 Hook。CLI 测试用了 `--dangerously-bypass-hook-trust`
 - 原配置备份在 `E:\agentgongztai\hud-m1-live-backup\`
-- 有一条发给空闲 Cursor 会话的测试消息仍在等待该会话下一轮结束
+- 发给本 Cursor 会话的回信和 A2 消息仍在 `~\.agenthud\data\hook-channel\prompts\cursor--bc-70167d40-593f-58bf-aadc-608fb656112f\`，等本轮 `stop`
+- 发给空闲 Cursor 会话 `cursor:3a6f80da-4c34-4e9c-8746-b9e6b7311e35` 的旧测试消息仍在等该会话下一轮结束
+
+### 本轮四项阻塞
+
+1. **Hook 是否加载**：2026-12-24 23:31（Asia/Shanghai）Cursor 窗口日志写明 `Loaded 20 user hook(s)`，步骤包含 `preToolUse`。同一时刻 Agent Worker 重载后的配置含 `--completion-hook cursor` 与 `--call-note-hook cursor`。真实回合里 Worker 用 PowerShell 把 `payload.json` 管道送给 live 程序。
+2. **Worker 会话身份**：当前工作会话 `conversation_id` / `session_id` 为 `bc-70167d40-593f-58bf-aadc-608fb656112f`，`generation_id` 为 `1683611b-85b4-4946-b501-836e5454246a`，`workspace_roots` / cwd 为 `E:\agentgongztai\hud`。进程链是 Hook → Worker `node.exe` 25128 → `Cursor.exe` 21324 → 主窗口 `Cursor.exe` 22520。Worker MCP 为 `Agent HUD.exe --mcp --client=cursor`，父进程同为 25128。
+3. **51 条 composerHeaders 只剩两条旧会话**：读取库是 `%APPDATA%\Cursor\User\globalStorage\state.vscdb`。51 条里 6 条草稿；46 条没有 `name` 也没有 `conversationCheckpointLastUpdatedAt`，被现有过滤器丢掉。剩下 5 条有名字或 checkpoint，其中 2 条超过 30 天。30 天内 3 条，HUD 历史再按展示窗口留下 2 条旧 IDE 会话。`cursorDiskKV` 的 `composerData:` 有 83 条，未命名会话在那里也没有名字。当前 Worker 会话根本不在 `composerHeaders`。增量 watermark 不是这次变少的原因。
+4. **真实双向**：见下一节。没有把模拟回执或手工 Hook 载荷记成成功，也没有由本轮代码把 `reachable` 写成 true。
 
 ### 通过
 
 | 项 | 证据 |
 |---|---|
-| 本分支 Windows 包能启动，并装上 Cursor 扁平 Hook | `~\.cursor\hooks.json` 出现 `--completion-hook cursor`、`--call-note-hook cursor`，CrossPet 条目仍在 |
-| Cursor / Codex MCP 能列出工具 | `cursor-agent mcp list-tools agent-hud` 列出 19 个工具；Codex CLI `list_sessions` 成功 |
-| Codex CLI 可用完整路径调用 | `& 'C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.6710.0_x64__2p2nqsd0c76g0\app\resources\codex.exe' --version` → `codex-cli 0.180.0-alpha.5.1` |
-| Codex CLI 经 MCP 列出自己的会话 | 线程 `01a2a8a3-76e9-7d11-8626-2aeead028e68`，回信 `CODEX-CLI-LIST-OK n=8`，`self: true` |
-| Codex Desktop 能被唤醒并执行回信 | 向空闲线程 `01a28493-079d-77c1-8a09-88b9d6472076` 发送 `m-982fe062225e`，返回 `Woke the thread in the Codex app`；Desktop 会话写入 `HUD-M1 DESKTOP-PING`，并调用 `send_message` 回复 `DESKTOP-REPLY-OK` |
+| Cursor 已加载最新 Hook | 窗口日志 20 条用户 Hook，含 `preToolUse`；Worker 日志写出 live 命令 |
+| 真实 Hook 回调 | inbox 持续写入 `cursor:bc-70167d40-593f-58bf-aadc-608fb656112f`，`turnId=1683611b-85b4-4946-b501-836e5454246a` |
+| 本会话 MCP 曾列出工具并识别自己 | `list_sessions` 返回 `self: true`，id 为上述 Cursor 会话 |
+| A1 Desktop：Cursor 发给 Codex Desktop，Desktop 明确回信 | 消息 `m-8f4bedc1b355`；Desktop 调用 `send_message`，正文 `A1-DESKTOP-OK` |
+| A1 CLI：Cursor 发给 CLI 拉起的线程，该线程明确回信 | 线程 `01a2a8af-2145-7da2-ad28-af1fe758489b`；消息 `m-746df009eaa8`；回信 `A1-CLI-OK`。CLI `exec` 先结束后，HUD 在 Codex 应用里唤醒该线程 |
+| A2 Desktop：Desktop 向本 Cursor 会话发出 `HUD-M1 A2-DESKTOP-PING` | 消息 `m-25560969b59a` 已进入本会话队列 |
+| A2 CLI：CLI 向本 Cursor 会话发出 `HUD-M1 A2-CLI` | 线程 `01a2a8b1-c486-7600-bc5e-f5e46155e283`；消息 `m-4dc0b19911f9` 已进入本会话队列 |
+| Codex CLI 可用完整路径调用 | 商店包内 `codex-cli 0.180.0-alpha.5.1` |
+| 调用记录解析已按真实 Worker 载荷修补 | 单元测试通过；用真实字段形状回放后，live 程序写下 `cursor:bc-70167...` 的 `send_message` 记录 |
 
 ### 失败 / 未闭环
 
 | 项 | 结果 |
 |---|---|
-| Cursor 主动发给 Codex 并收到回信 | 未做成。本会话的 `agent-hud` MCP 发现失败；`cursor-agent status` 为未登录；当前 Cursor / worker 仍加载启动时的 13 条旧 Hook，没有跑到新装的 `preToolUse` / `stop` |
-| Codex 发给 Cursor 并收到回信 | 未做成。CLI 向 `cursor:3a6f80da-4c34-4e9c-8746-b9e6b7311e35` 发送时，先因 HUD 未见 Cursor Hook 回报被拒绝。手工送入完整 `beforeSubmitPrompt` / `stop` 载荷后，HUD 记下 `hooks.at`，再次发送返回 `delivered: true` 且 `waitsForUser: true`，消息在等该空闲会话下一轮结束。这不是真实 Cursor 回合领取，也没有 Cursor 回信 |
-| Codex Desktop 回信到达发件方 | Desktop 已发出 `DESKTOP-REPLY-OK`，HUD 返回 `delivered: true`。发件 CLI 线程随后出现 `turn_aborted` / `interrupted`。resume 后该线程明确说没有收到 `DESKTOP-REPLY-OK`，`get_replies` 为 `notKept` |
-| PATH 上的独立 Codex CLI | `where.exe codex` 仍找不到。完整路径调用商店包内 CLI 成功，但不能把 PATH 阻塞写成已消失 |
+| A1 / A2：Cursor 领取并回信 | 本轮仍在进行。回信和 A2 消息已排队，HUD 返回的原因是本轮结束时由停止钩子交给会话。本轮 `stop` 之前不能记领取成功 |
+| A3：两个 Cursor 会话并行 | 当前只有一个真实活动 Cursor 会话。没有第二个可并行的 Cursor 会话，不能验证不串话 |
+| A4：空闲 Cursor 收件 | 空闲会话 `cursor:3a6f80da-...` 的 `reachable` 为 null。消息继续排队，等该会话下一轮 `stop`。一小时内没有轮次结束就过期 |
+| PATH 上的独立 Codex CLI | `where.exe codex` 仍找不到 |
 | host 库测试 | 仍是 `0xc0000139`，不记通过 |
+| HUD 重启后的本会话 MCP | 为装入调用记录修补，live HUD 已替换并重启。本轮随后的 `agent-hud` 工具发现失败。Hook 观察仍在更新 |
 
-手工 Hook 载荷只用于确认“HUD 听到 Cursor Hook 之后，空闲会话会排队等轮末”。它不能代替真实 Cursor IDE 回合。
+## 各通道的真实限制
+
+| 通道 | 能做什么 | 不能做什么 |
+|---|---|---|
+| Cursor `stop` + `followup_message` | 正在跑的回合结束时，把排队消息作为下一条输入交给该会话 | 不能插入进行中的回合；空闲会话不会因此自己开始新一轮 |
+| Cursor `preToolUse` 调用记录 | 标明即将调用 `send_message` / `start_session` 的会话 | 不负责收件，也不唤醒空闲会话 |
+| Cursor MCP | 会话能发现工具时，可主动 `send_message` | 调用本身不带会话；发现失败时本会话发不出 |
+| `cursor://` 深链 | macOS 代码里有应用跳转 | Windows 上仍标未验证，本轮没有用它唤醒会话 |
+| Codex Desktop 队列 / 唤醒 | 空闲且应用开着时，可作为新一轮进去 | 与 CLI 不是同一条验收 |
+| Codex CLI `exec` | 完整路径可跑一轮并调用 MCP | `exec` 结束后进程退出；随后排队回合可能被应用接手，不能把 Desktop 结果记成 CLI 仍在线 |
+
+官方 [Cursor Hooks](https://cursor.com/docs/hooks) 只把 `followup_message` 定义在 `stop` / `subagentStop` 且 `status` 为 `completed` 时。没有查到受支持的空闲唤醒接口。
 
 ## 本机客户端
 
 | 客户端 | 版本 / 位置 | 状态 |
 |---|---|---|
-| Cursor IDE | 3.36.4，`D:\cursor\Cursor.exe` | 已安装并在运行。Hook / MCP 已改到 live 目录 |
-| Cursor Agent CLI | worker 自带 `cursor-agent` | `mcp list` 为 ready；`status` 为未登录，不能新开 CLI 回合 |
+| Cursor IDE | 3.36.4，`D:\cursor\Cursor.exe` | 已安装并在运行。窗口日志已加载 20 条用户 Hook |
+| Cursor Agent Worker | `cursor-agent-worker-e4354ae2c4` | 本会话实际执行面。载荷里的 `cursor_version` 为 `1.0.0` |
+| Cursor Agent CLI | worker 自带 `cursor-agent` | 此前 `status` 为未登录，不能新开 CLI 回合 |
 | Codex CLI（PATH） | 无 | `codex` 不在 PATH |
 | Codex Desktop 商店版 | `OpenAI.Codex` 26.1218.6710.0 | 已安装并在运行 |
 | Codex Desktop 内置 CLI | `...\resources\codex.exe`，`codex-cli 0.180.0-alpha.5.1` | 已用完整路径跑 `exec` |
 
 ## 未完成与阻塞
 
-1. 需要正在运行的 Cursor IDE 重新加载新 Hook，并让一个真实 Cursor 会话调用 `send_message`、在 `stop` 领取回信。
-2. Codex CLI 发件线程在 `exec` 结束后，回信排队回合被中断，发件方看不到明确回信。
-3. `codex` 仍不在 PATH。
-4. host 测试仍以 `0xc0000139` 退出。
-5. MSVC 仍缺 `link.exe`。
+1. 等本轮 `stop` 把已排队的 A1 回信和 A2 消息交给这个 Cursor 会话，再看它是否明确回信。
+2. A3 需要第二个真实 Cursor 会话同时在跑。
+3. 空闲 Cursor 会话没有受支持的即时唤醒。
+4. HUD 重启后，本会话的 `agent-hud` MCP 发现再次失败，需要 Cursor 重新连上。
+5. `codex` 仍不在 PATH。
+6. host 测试仍以 `0xc0000139` 退出。
+7. MSVC 仍缺 `link.exe`。
 
-A 批不记双向实机通过。
+A 批仍不记双向实机全部通过。
 
 ## 回滚
 
-代码回到 `92c1d9a2` 并丢弃本分支改动。客户端配置用 `E:\agentgongztai\hud-m1-live-backup\` 覆盖回去，并重新启动原来的 `E:\agentgongztai\Agent HUD\bin\agent-hud.exe`。当前故意留着 live 配置，便于继续查 Cursor Hook 重载和 Codex 回信中断。
+代码回到 `92c1d9a2` 并丢弃本分支改动。客户端配置用 `E:\agentgongztai\hud-m1-live-backup\` 覆盖回去，并重新启动原来的 `E:\agentgongztai\Agent HUD\bin\agent-hud.exe`。当前故意留着 live 配置，便于继续看本轮 `stop` 领取。
 
 ## 下一条可执行任务
 
-让 Cursor IDE 重新加载 `~\.cursor\hooks.json` 后，用真实 Cursor 会话跑 A1 / A2。同时查 Codex CLI 在 `exec` 结束后回信回合被 `interrupted` 的原因。host 测试仍需先解决 `0xc0000139`。M2 之前不铺开 Web 工作台。
+让本轮结束后的 Cursor `stop` 领取已排队消息并回信。同时准备第二个真实 Cursor 会话做 A3。MCP 若仍发现失败，先恢复本会话的 `agent-hud` 连接。host 测试仍需先解决 `0xc0000139`。M2 之前不铺开 Web 工作台。
