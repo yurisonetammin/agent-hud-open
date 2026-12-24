@@ -158,6 +158,15 @@ Desktop 日志写入该消息，并调用 send_message reply_to=m-8f4bedc1b355 t
 HUD delivered true
 原因：这一轮结束时，它的停止钩子会把消息作为下一条输入交给会话。
 排队文件 m-aee8c8dfbad3.json
+
+2026-12-25 00:00（Asia/Shanghai）真实 stop：
+completion loopCount=0
+turnId=run-bb428635-0605-4003-9d06-ed70f9808a6f
+随后本 Cursor 会话收到：
+[Agent HUD · 来自 Codex · m-aee8c8dfbad3 · 回复 m-8f4bedc1b355]
+A1-DESKTOP-OK
+队列文件改为 m-aee8c8dfbad3.claim
+新回合 generation_id=b51990b7-e8eb-5a14-9e4e-4cd0fe226cb5
 ```
 
 ### A1 Cursor → Codex CLI
@@ -198,7 +207,7 @@ delivered true
 CLI 最终输出 A2-CLI-SENT
 ```
 
-本轮结束前，Cursor 还没有 `stop`，因此还没有领取这些消息，也还没有 Cursor 回信。
+第一次真实 `stop` 只把 `A1-DESKTOP-OK` 交给了 Cursor。`A1-CLI-OK`、`A2-DESKTOP-PING`、`A2-DESKTOP-SENT`、`A2-CLI` 仍在队列。Cursor 的 `stop` 每次只返回一条 `followup_message`。
 
 ### A3 两个 Cursor 会话并行
 
