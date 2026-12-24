@@ -178,6 +178,15 @@ CLI exec 线程 01a2a8af-2145-7da2-ad28-af1fe758489b
 该线程日志写入 HUD-M1 A1-CLI
 send_message reply_to=m-746df009eaa8 text=A1-CLI-OK
 排队文件 m-6f8fda243774.json
+
+2026-12-25 00:06（Asia/Shanghai）真实 stop：
+completion loopCount=1
+turnId=stop-hook-followup:bc-70167d40-593f-58bf-aadc-608fb656112f:run-bb428635-0605-4003-9d06-ed70f9808a6f:eca5a4c3c9e81acf:1:run
+随后本 Cursor 会话收到：
+[Agent HUD · 来自 Codex · m-6f8fda243774 · 回复 m-746df009eaa8]
+A1-CLI-OK
+队列文件改为 m-6f8fda243774.claim
+新回合 generation_id=e0e0105f-8658-5ed8-be2b-261a2f0acde8
 ```
 
 CLI 与 Desktop 分开记。CLI 线程是 `codex exec` 拉起的；`exec` 退出后由 Codex 应用唤醒，不能写成 CLI 进程仍在领取。
@@ -207,7 +216,7 @@ delivered true
 CLI 最终输出 A2-CLI-SENT
 ```
 
-第一次真实 `stop` 只把 `A1-DESKTOP-OK` 交给了 Cursor。`A1-CLI-OK`、`A2-DESKTOP-PING`、`A2-DESKTOP-SENT`、`A2-CLI` 仍在队列。Cursor 的 `stop` 每次只返回一条 `followup_message`。
+第一次真实 `stop` 交了 `A1-DESKTOP-OK`。第二次真实 `stop` 交了 `A1-CLI-OK`。`A2-DESKTOP-PING`、`A2-DESKTOP-SENT`、`A2-CLI` 仍在队列。Cursor 的 `stop` 每次只返回一条 `followup_message`。
 
 ### A3 两个 Cursor 会话并行
 
@@ -255,8 +264,8 @@ exit code: 0xc0000139, STATUS_ENTRYPOINT_NOT_FOUND
 
 ## 明确未记通过
 
-- 未把 Cursor 领取 A1 CLI 回信或 A2 消息记成通过
-- 已把 Cursor 领取 A1 Desktop 回信 `A1-DESKTOP-OK` 记成通过
+- 未把 Cursor 领取 A2 消息记成通过
+- 已把 Cursor 领取 A1 Desktop 回信 `A1-DESKTOP-OK` 和 A1 CLI 回信 `A1-CLI-OK` 记成通过
 - 未把 A3 记成通过
 - 未把空闲 Cursor 即时收件记成通过
 - 未把 Codex Desktop 的结果记成 CLI 通过
