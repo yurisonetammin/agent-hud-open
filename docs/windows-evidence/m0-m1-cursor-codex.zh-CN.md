@@ -299,8 +299,9 @@ exit code: 0xc0000139, STATUS_ENTRYPOINT_NOT_FOUND
 
 ## 明确未记通过
 
-- 已把 Cursor 领取 A2 Desktop 任务 `HUD-M1 A2-DESKTOP-PING` 记成通过
+- 已把 Cursor 领取 A2 Desktop 任务 `HUD-M1 A2-DESKTOP-PING` 和确认 `A2-DESKTOP-SENT` 记成通过
 - 未把 Cursor 对 A2 的 `send_message` 回信记成通过
+- 已把空闲 Cursor 消息过期且 `untaken` 记成 A4 限制证据
 - 已把 Cursor 领取 A1 Desktop 回信 `A1-DESKTOP-OK` 和 A1 CLI 回信 `A1-CLI-OK` 记成通过
 - 未把 A3 记成通过
 - 未把空闲 Cursor 即时收件记成通过
