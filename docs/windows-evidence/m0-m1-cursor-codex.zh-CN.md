@@ -118,6 +118,15 @@ afterMCPExecution tool_name=hud_sessions    mcp_server_name=agent-hud
 
 旧 `call_note` 解析要求 `mcp__agent-hud__send_message`，因此真实调用没有留下 `hook-channel\calls`。本轮已按上述形态修补，并重建 live 程序。
 
+HUD 重启后：
+
+```text
+IDE MCP log 2026-12-24 23:48:15 transport_closed
+Worker 2026-12-25 00:10 mcp_disk_discovery_freshness_mismatch extra_tool_count=19
+live HUD stdio tools/list 仍返回 19
+本会话 GetDynamicTools agent-hud 仍失败
+```
+
 ## 3. 为什么 51 条 composerHeaders 只剩两条旧会话
 
 ```text
