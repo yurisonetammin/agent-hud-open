@@ -2,7 +2,7 @@
 
 当前分支：`cursor/windows-cursor-codex-m1-112f`  
 基线提交：`92c1d9a2`（Agent HUD Open 0.1.2）  
-记录时间：2026-12-25 00:28 前后（Asia/Shanghai）  
+记录时间：2026-12-25 00:32 前后（Asia/Shanghai）  
 范围：M0 基线与 M1 Cursor ↔ Codex 双向通道。用户已授权改 Hook / MCP 并发真实测试任务。
 
 用户原先未跟踪的任务书、验收表和 OpenAPI 草案保持原样，没有纳入本次代码提交。
@@ -75,8 +75,8 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 - Cursor / Codex 的 `agent-hud` MCP 已指向 live 目录
 - Codex `hooks.json` 已改到 live 程序；路径变化后 Codex 要求重新审查 Hook。CLI 测试用了 `--dangerously-bypass-hook-trust`
 - 原配置备份在 `E:\agentgongztai\hud-m1-live-backup\`
-- 本 Cursor 会话已分别在真实 `stop` 领取 `A1-DESKTOP-OK`、`A1-CLI-OK` 和 `HUD-M1 A2-DESKTOP-PING`。A2 回信尚未发出。`A2-DESKTOP-SENT` 与 `A2-CLI` 仍在队列里，每次 `stop` 只交一条 `followup_message`
-- 发给空闲 Cursor 会话 `cursor:3a6f80da-4c34-4e9c-8746-b9e6b7311e35` 的旧测试消息仍在等该会话下一轮结束
+- 本 Cursor 会话已分别在真实 `stop` 领取 `A1-DESKTOP-OK`、`A1-CLI-OK`、`HUD-M1 A2-DESKTOP-PING` 和 `A2-DESKTOP-SENT`。A2 回信尚未发出。`A2-CLI` 仍在队列里，每次 `stop` 只交一条 `followup_message`
+- 发给空闲 Cursor 会话 `cursor:3a6f80da-4c34-4e9c-8746-b9e6b7311e35` 的旧测试消息已过期，claim 文件写着 `untaken`
 
 ### 本轮四项阻塞
 
@@ -95,6 +95,7 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 | A1 Desktop：Cursor 发给 Codex Desktop，Desktop 明确回信，Cursor 已收到 | 消息 `m-8f4bedc1b355`；Desktop 回 `A1-DESKTOP-OK`。2026-12-25 00:00 真实 `stop` 后，本会话收到该回信；队列文件变成 `m-aee8c8dfbad3.claim` |
 | A1 CLI：Cursor 发给 CLI 拉起的线程，该线程明确回信，Cursor 已收到 | 线程 `01a2a8af-2145-7da2-ad28-af1fe758489b` 回 `A1-CLI-OK`。2026-12-25 00:06 真实 `stop` 后本会话收到该回信；新 `generation_id=e0e0105f-8658-5ed8-be2b-261a2f0acde8`；队列文件变成 `m-6f8fda243774.claim` |
 | A2 Desktop：Desktop 向本 Cursor 会话发出任务，Cursor 已在 `stop` 收到 | 消息 `m-25560969b59a`。2026-12-25 00:18 真实 `stop` 后本会话收到 `HUD-M1 A2-DESKTOP-PING`；新 `generation_id=78ff42cf-78d9-5f54-b6ed-21cd94d77d70`；队列文件变成 `m-25560969b59a.claim` |
+| A2 Desktop 发送确认已由 Cursor `stop` 领取 | 消息 `m-32ee82351b20`。2026-12-25 00:29 真实 `stop` 后本会话收到 `A2-DESKTOP-SENT`；新 `generation_id=af987c6a-6e03-58cc-b4f8-c5c676e419f2`；队列文件变成 `m-32ee82351b20.claim` |
 | A2 CLI：CLI 向本 Cursor 会话发出 `HUD-M1 A2-CLI` | 线程 `01a2a8b1-c486-7600-bc5e-f5e46155e283`；消息 `m-4dc0b19911f9` 已进入本会话队列 |
 | Codex CLI 可用完整路径调用 | 商店包内 `codex-cli 0.180.0-alpha.5.1` |
 | 调用记录解析已按真实 Worker 载荷修补 | 单元测试通过；用真实字段形状回放后，live 程序写下 `cursor:bc-70167...` 的 `send_message` 记录 |
@@ -104,9 +105,9 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 | 项 | 结果 |
 |---|---|
 | A2 Desktop 回信 | Cursor 已收到 `A2-DESKTOP-PING`，并被要求 `reply_to: m-25560969b59a`。本会话 `agent-hud` MCP 发现失败，没有发出真实 `send_message` 回信 |
-| A2 其余消息 | `A2-DESKTOP-SENT`、`A2-CLI` 仍在队列。每次 `stop` 只交一条 |
+| A2 CLI 消息 | `A2-CLI` 仍在队列。每次 `stop` 只交一条 |
 | A3：两个 Cursor 会话并行 | 当前只有一个真实活动 Cursor 会话。没有第二个可并行的 Cursor 会话，不能验证不串话 |
-| A4：空闲 Cursor 收件 | 空闲会话 `cursor:3a6f80da-...` 的 `reachable` 为 null。消息继续排队，等该会话下一轮 `stop`。一小时内没有轮次结束就过期 |
+| A4：空闲 Cursor 收件 | 空闲会话 `cursor:3a6f80da-...` 没有在一小时内结束一轮。消息 `m-e11dabb74a96` 过期后 claim 为 `untaken`。没有把 `reachable` 写成 true |
 | PATH 上的独立 Codex CLI | `where.exe codex` 仍找不到 |
 | host 库测试 | 仍是 `0xc0000139`，不记通过 |
 | HUD 重启后的本会话 MCP | live HUD 的 stdio `tools/list` 仍返回 19 个工具。本会话的 MCP 进程由 Grok Build `agent-host-daemon` PID 32640 拉起。daemon 在 23:52 和 00:13 都写了 `Loading MCP server "user-agent-hud"`，但本会话 `GetDynamicTools` 仍失败。Worker 日志反复出现 `mcp_disk_discovery_freshness_mismatch`，`extra_tool_count: 19` |
@@ -137,9 +138,9 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 
 ## 未完成与阻塞
 
-1. A2 Desktop 任务已领取，但 Cursor 还没有用 `send_message` 回信。后续 `stop` 还需领取 `A2-DESKTOP-SENT` 和 `A2-CLI`。
+1. A2 Desktop 任务已领取，但 Cursor 还没有用 `send_message` 回信。后续 `stop` 还需领取 `A2-CLI`。
 2. A3 需要第二个真实 Cursor 会话同时在跑。
-3. 空闲 Cursor 会话没有受支持的即时唤醒。
+3. 空闲 Cursor 会话没有受支持的即时唤醒。旧测试消息已过期且未被领取。
 4. HUD stdio 正常，Grok Build daemon 也重新拉起了 `agent-hud` MCP 进程，但本会话发现仍失败，A2 到达后还不能回信。
 5. `codex` 仍不在 PATH。
 6. host 测试仍以 `0xc0000139` 退出。

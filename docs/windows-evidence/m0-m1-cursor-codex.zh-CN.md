@@ -236,7 +236,17 @@ delivered true
 CLI 最终输出 A2-CLI-SENT
 ```
 
-第一次真实 `stop` 交了 `A1-DESKTOP-OK`。第二次真实 `stop` 交了 `A1-CLI-OK`。第三次真实 `stop` 交了 `HUD-M1 A2-DESKTOP-PING`。`A2-DESKTOP-SENT`、`A2-CLI` 仍在队列。Cursor 的 `stop` 每次只返回一条 `followup_message`。A2 Desktop 回信未发出。
+第一次真实 `stop` 交了 `A1-DESKTOP-OK`。第二次真实 `stop` 交了 `A1-CLI-OK`。第三次真实 `stop` 交了 `HUD-M1 A2-DESKTOP-PING`。第四次真实 `stop` 交了 `A2-DESKTOP-SENT`：
+
+```text
+completion loopCount=3
+turnId=stop-hook-followup:bc-70167d40-593f-58bf-aadc-608fb656112f:run-bb428635-0605-4003-9d06-ed70f9808a6f:21f5cc0b9c972165:3:run
+本会话收到 A2-DESKTOP-SENT
+队列文件改为 m-32ee82351b20.claim
+新回合 generation_id=af987c6a-6e03-58cc-b4f8-c5c676e419f2
+```
+
+`A2-CLI` 仍在队列。Cursor 的 `stop` 每次只返回一条 `followup_message`。A2 Desktop 回信未发出。
 
 ### A3 两个 Cursor 会话并行
 
@@ -249,6 +259,11 @@ cursor:3a6f80da-4c34-4e9c-8746-b9e6b7311e35
 state idle
 reachable null
 原因：Agent HUD 不会让空闲的 Cursor 会话开始新一轮：消息会等到这个会话下一轮结束时由停止钩子交给它；一小时内没有轮次结束就过期。
+
+2026-12-25 00:25（Asia/Shanghai）后：
+m-e11dabb74a96.json cancelledAt/untakenAt 已写入
+m-e11dabb74a96.claim 内容为 untaken
+空闲会话没有领取 HUD-M1 CLI-TO-CURSOR-3
 ```
 
 支持的收件通道只有回合结束时的 `stop` / `followup_message`。`cursor://` 在 Windows 上仍未验证。没有找到可让空闲 Cursor 会话立即开一轮的官方接口。

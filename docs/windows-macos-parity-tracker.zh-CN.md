@@ -7,7 +7,7 @@
 | 编号 | 范围 | Mac 参照 | Windows 文件 | 用户行为 | 验证步骤 | 结果 | 剩余差距 |
 |---|---|---|---|---|---|---|---|
 | W01 | 平台差异扫描 | `os/macos` | `os/windows` | 列出空实现和条件编译 | 对照 `app_ancestors`、Hook 启动、数据目录 | 部分 | 已补 Windows 应用目录祖先；其余 W03–W12 仍待扫 |
-| W02 | Hook、MCP、收发 | Cursor POSIX Hook + 调用记录 | `cursor/hooks.rs`、`hooks/windows.rs`、`call_note.rs`、`caller.rs` | Cursor 能装 Hook、认出发件会话、在 stop 领取消息 | 真实 Worker 回合已跑到 Windows Hook；调用记录已按 `MCP:<tool>` 修补 | 部分 | A1 两条回信和 A2 Desktop 任务已领取；A2 回信未发出；A3 缺第二个会话；空闲不能唤醒；本会话 MCP 发现失败；TRAE / Kimi 仍无 Windows 启动 |
+| W02 | Hook、MCP、收发 | Cursor POSIX Hook + 调用记录 | `cursor/hooks.rs`、`hooks/windows.rs`、`call_note.rs`、`caller.rs` | Cursor 能装 Hook、认出发件会话、在 stop 领取消息 | 真实 Worker 回合已跑到 Windows Hook；调用记录已按 `MCP:<tool>` 修补 | 部分 | A1 两条回信和 A2 Desktop 两条消息已领取；A2 回信未发出；A3 缺第二个会话；空闲消息已过期未领取；本会话 MCP 发现失败；TRAE / Kimi 仍无 Windows 启动 |
 | W03 | 审批与问题 | 各客户端 permission hook | 现有 Windows 审批适配 | HUD 回答审批 | 未在本轮改 | 未测 | CodeBuddy / Qwen / Devin / Droid 等仍按原计划 |
 | W04 | 会话、历史、Token | Cursor stop 用量日志 | `cursor/mod.rs` Windows 源 | 看到逐轮 Token | 源路径改为 `~/.agenthud/data/clients/cursor` | 部分 | 需真实 Cursor stop 写出日志后核对 |
 | W05 | Claude Desktop | 桌面移交与 Project 定位 | 现有 Windows 发现 | 打开正确会话 | 未在本轮改 | 未测 | 仍缺桌面额度回退和精确跳转 |
