@@ -83,7 +83,7 @@ impl AgentMessages {
     ) -> Result<Arc<Self>, String> {
         let (delivery, own) = match product {
             Some(delivery) => (delivery, None),
-            None => own_delivery(app, data, requests)?,
+            None => own_delivery(app, data, requests.clone())?,
         };
         let places = Places {
             codex_data: delivery.starts.codex_data.clone(),
@@ -105,7 +105,8 @@ impl AgentMessages {
             .map_err(|error| error.to_string())?
             .with_deepseek_channel(delivery.clients.deepseek_channel())
             .with_acp(delivery.clients.acp())
-            .with_kap(delivery.clients.kap());
+            .with_kap(delivery.clients.kap())
+            .with_codex_requests(requests);
         let clients = delivery.clients.clone();
         let flights = app.clone();
         let messaging = Messaging::new(

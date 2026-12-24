@@ -419,13 +419,21 @@ mod tests {
                 .collect()
         };
         assert_eq!(on(Os::MacOs), clients);
-        // WorkBuddy's hooks launch through Git Bash on Windows, ZCode's from
-        // its `process` runner, and Qoder's three as a command with its
-        // arguments (checked on a Windows bench, #253); the rest join once
-        // they are checked (Open #89).
+        // Cursor's hooks launch through PowerShell on Windows (unverified
+        // until Agent HUD's own hook has run in a live turn). WorkBuddy's
+        // hooks launch through Git Bash, ZCode's from its `process` runner,
+        // and Qoder's three as a command with its arguments (checked on a
+        // Windows bench, #253); the rest join once they are checked (Open #89).
         assert_eq!(
             on(Os::Windows),
-            ["workbuddy", "zcode", "qoder", "qoder-cn", "qoder-work"]
+            [
+                "cursor",
+                "workbuddy",
+                "zcode",
+                "qoder",
+                "qoder-cn",
+                "qoder-work"
+            ]
         );
     }
 

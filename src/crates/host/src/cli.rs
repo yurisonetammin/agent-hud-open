@@ -31,11 +31,17 @@ const STARTED_BY: &str = "AGENTHUD_MCP_CLIENT";
 /// an entry written before entries named one, or by hand.
 fn started_by(arguments: &[String]) -> Option<agent_hud_runtime::hud_tools::Client> {
     use agent_hud_runtime::hud_tools::{Client, CLIENT_ARGUMENT};
-    arguments
-        .iter()
-        .skip(1)
-        .find_map(|argument| argument.strip_prefix(CLIENT_ARGUMENT))
-        .and_then(Client::from_id)
+    let mut arguments = arguments.iter().skip(1);
+    while let Some(argument) = arguments.next() {
+        if let Some(id) = argument.strip_prefix(CLIENT_ARGUMENT) {
+            return Client::from_id(id);
+        }
+        // A hand-written Cursor entry may pass `--client cursor` as two words.
+        if argument == "--client" {
+            return arguments.next().and_then(|id| Client::from_id(id));
+        }
+    }
+    None
 }
 // Each host runs the MCP server in the relay's place where it can.
 #[cfg(unix)]
@@ -65,6 +71,13 @@ mod tests {
         assert_eq!(started_by(&plain), None);
         let unknown = [plain[0].clone(), plain[1].clone(), "--client=other".into()];
         assert_eq!(started_by(&unknown), None);
+        let spaced = [
+            plain[0].clone(),
+            plain[1].clone(),
+            "--client".into(),
+            "cursor".into(),
+        ];
+        assert_eq!(started_by(&spaced), Some(Client::Cursor));
         assert_eq!(Client::DeepSeek.server_args()[1], "--client=deepseek");
     }
 }

@@ -171,7 +171,10 @@ pub(super) fn handle_around(
     // tools, or that such a call ended. It answers nothing and never
     // blocks: a call's end event only prunes the note its beginning left.
     if flag == "--call-note-hook" {
-        if payload["hook_event_name"] == "PreToolUse" {
+        let begin = agent_hud_agents::hooks::hooks_by_id(source)
+            .and_then(|hooks| hooks.call_note.as_ref())
+            .map(|note| note.begin);
+        if payload["hook_event_name"].as_str() == begin {
             super::call_note::record(
                 data,
                 source,
@@ -314,14 +317,14 @@ pub(super) fn ancestor_pids(parents: &[ProcessAncestor]) -> Vec<u32> {
         .iter()
         .take(3)
         .rev()
-        .find_map(|parent| crate::os::outer_bundle(&parent.executable))
+        .find_map(|parent| crate::os::application_root(&parent.executable))
     {
         pids.extend(
             parents
                 .iter()
                 .skip(3)
                 .take_while(|parent| {
-                    crate::os::outer_bundle(&parent.executable).as_ref() == Some(&app)
+                    crate::os::application_root(&parent.executable).as_ref() == Some(&app)
                 })
                 .filter_map(|parent| parent.pid),
         );

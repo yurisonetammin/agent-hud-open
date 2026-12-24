@@ -35,6 +35,7 @@ fn flags_follow_each_clients_hooks() {
         flags("kimi"),
         ["--completion-hook", "--session-origin-hook"]
     );
+    assert_eq!(flags("cursor"), ["--completion-hook", "--call-note-hook"]);
     assert_eq!(
         flags("codebuddy"),
         ["--permission-hook", "--completion-hook"]

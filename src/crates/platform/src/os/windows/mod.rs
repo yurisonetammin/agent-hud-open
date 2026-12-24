@@ -42,16 +42,13 @@ pub(crate) use engines::{
     application_installed, application_places, bundle_path, claude_desktop_bases,
     discovered_executable, engine_executable, engine_path, engine_places, executable_dirs,
 };
+pub(crate) use process::app_ancestors;
 pub(crate) use process::{
     codex_cli_on_port, parent_processes, process_runs, process_stamp, process_start, terminal_io,
 };
+pub(crate) use secrets::{app_cookie, app_secret, stored_secret, unseal_safe_storage};
 pub(crate) use shell_path::{same_path, shell_reading};
 pub(crate) use shims::engine_command;
-/// No application bundles here: an MCP call is matched by its own parent.
-pub(crate) fn app_ancestors(_pid: u32) -> Vec<u32> {
-    Vec::new()
-}
-pub(crate) use secrets::{app_cookie, app_secret, stored_secret, unseal_safe_storage};
 pub(crate) const READS_PROCESS_ENVIRONMENT: bool = false;
 /// The desktop app's resume link for a background job is unverified here.
 pub(crate) const MOVES_CLAUDE_JOBS: bool = false;

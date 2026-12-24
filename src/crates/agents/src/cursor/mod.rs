@@ -18,7 +18,7 @@ const HEADERS: Source = Source {
 /// The turn log the `stop` hook appends in Agent HUD's own data folder
 /// (`hooks::turn_log`): `folder`, named after the app's identifier on that
 /// system, or the one `AGENTHUD_DATA_DIR` names. Cursor keeps a turn's tokens
-/// nowhere else on disk. Its hooks run on macOS and Linux only.
+/// nowhere else on disk.
 const fn turn_log(base: Base, folder: &'static [&'static str]) -> Source {
     Source {
         reads_as: "cursor",
@@ -33,7 +33,7 @@ const fn turn_log(base: Base, folder: &'static [&'static str]) -> Source {
     }
 }
 static MAC_SOURCES: [Source; 2] = [HEADERS, turn_log(Base::AppData, &["app.agenthud.mac"])];
-static WINDOWS_SOURCES: [Source; 1] = [HEADERS];
+static WINDOWS_SOURCES: [Source; 2] = [HEADERS, turn_log(Base::Home, &[".agenthud/data"])];
 static LINUX_SOURCES: [Source; 2] = [HEADERS, turn_log(Base::DataHome, &["app.agenthud.linux"])];
 
 // Brings Cursor forward without a session, for one with no folder or cloud id.
@@ -54,8 +54,20 @@ pub fn navigation_target(id: &str, cwd: Option<&str>) -> Option<serde_json::Valu
         && id
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'));
-    let cwd = cwd.map(str::trim).filter(|cwd| cwd.starts_with('/'));
+    let cwd = cwd.map(str::trim).filter(|cwd| absolute_folder(cwd));
     (cloud || cwd.is_some()).then(|| serde_json::json!({"kind":"cursor-agent","id":id,"cwd":cwd}))
+}
+
+/// Whether `cwd` is an absolute folder on this or another system: a POSIX
+/// path, a Windows drive path, or a UNC share. A relative path is not a
+/// session's folder.
+fn absolute_folder(cwd: &str) -> bool {
+    cwd.starts_with('/')
+        || cwd.starts_with('\\')
+        || (cwd.len() >= 3
+            && cwd.as_bytes()[0].is_ascii_alphabetic()
+            && cwd.as_bytes()[1] == b':'
+            && matches!(cwd.as_bytes()[2], b'\\' | b'/'))
 }
 
 /// Cursor's macOS bundle identifier. A local session's folder opens in it
@@ -137,5 +149,13 @@ mod tests {
         assert_eq!(navigation_target("3e8f", None), None);
         assert_eq!(navigation_target("3e8f", Some("relative")), None);
         assert_eq!(navigation_target("bc-a/b", None), None);
+        assert_eq!(
+            navigation_target("3e8f", Some(r" E:\agentgongztai\hud ")),
+            Some(json!({"kind":"cursor-agent","id":"3e8f","cwd":r"E:\agentgongztai\hud"}))
+        );
+        assert_eq!(
+            navigation_target("3e8f", Some(r"\\server\share\project")),
+            Some(json!({"kind":"cursor-agent","id":"3e8f","cwd":r"\\server\share\project"}))
+        );
     }
 }

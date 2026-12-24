@@ -38,14 +38,38 @@ fn millis(at: SystemTime) -> i64 {
 /// The messaging tool a payload's `tool_name` names: the client carries the
 /// MCP server's name in front (`mcp__agent-hud__send_message`), and only
 /// Agent HUD's own server counts — another server's `send_message` sends no
-/// Agent HUD message, and the relay is asked with the bare name.
+/// Agent HUD message, and the relay is asked with the bare name. Cursor
+/// names MCP tools `MCP:<tool>` in its matcher; the payload may use that
+/// form or the Claude-style one.
 fn tool(name: &str) -> Option<&'static str> {
+    let name = name.strip_prefix("MCP:").unwrap_or(name);
     let rest = name.strip_prefix("mcp__").unwrap_or(name);
     let (server, bare) = rest.split_once("__")?;
     if server.replace('-', "_") != "agent_hud" || bare.contains("__") {
         return None;
     }
     TOOLS.iter().copied().find(|&candidate| candidate == bare)
+}
+
+/// The session a call-note payload names: the client's own reader
+/// (`conversation_id` for Cursor), else `session_id`.
+fn session_of(source: &str, payload: &Value) -> Option<String> {
+    let raw = match agent_hud_agents::hooks::hooks_by_id(source).and_then(|hooks| hooks.session) {
+        Some(session) => session(payload)?,
+        None => payload["session_id"].as_str()?.to_owned(),
+    };
+    crate::claude_plugin::valid_name(&raw).then_some(raw)
+}
+
+/// The arguments the relay will be asked with. Cursor may send MCP params as
+/// a JSON string; the note keeps the parsed object so it matches the call.
+fn arguments(payload: &Value) -> Value {
+    match &payload["tool_input"] {
+        Value::String(text) => {
+            serde_json::from_str(text).unwrap_or_else(|_| payload["tool_input"].clone())
+        }
+        other => other.clone(),
+    }
 }
 
 /// The client's own id for the call, safe as a file name, if the payload
@@ -84,17 +108,14 @@ pub(super) fn record(
     let Some(tool) = payload["tool_name"].as_str().and_then(tool) else {
         return;
     };
-    let Some(raw) = payload["session_id"]
-        .as_str()
-        .filter(|id| crate::claude_plugin::valid_name(id))
-    else {
+    let Some(raw) = session_of(source, payload) else {
         return;
     };
     let at = millis(now);
     let note = json!({
         "tool": tool,
-        "arguments": payload["tool_input"].clone(),
-        "sessionId": agent_hud_agents::hooks::session_id(source, raw),
+        "arguments": arguments(payload),
+        "sessionId": agent_hud_agents::hooks::session_id(source, &raw),
         "at": at,
     });
     let file = name(payload, at);
@@ -157,10 +178,7 @@ pub(super) fn clear(data: &Path, source: &str, payload: &Value) {
     let Some(tool) = payload["tool_name"].as_str().and_then(tool) else {
         return;
     };
-    let Some(raw) = payload["session_id"]
-        .as_str()
-        .filter(|id| crate::claude_plugin::valid_name(id))
-    else {
+    let Some(raw) = session_of(source, payload) else {
         return;
     };
     if let Some(id) = call(payload) {
@@ -169,8 +187,8 @@ pub(super) fn clear(data: &Path, source: &str, payload: &Value) {
         }
         return;
     }
-    let session = agent_hud_agents::hooks::session_id(source, raw);
-    let arguments = &payload["tool_input"];
+    let session = agent_hud_agents::hooks::session_id(source, &raw);
+    let arguments = arguments(payload);
     for path in notes(data) {
         let matched = fs::read(&path)
             .ok()
@@ -178,7 +196,7 @@ pub(super) fn clear(data: &Path, source: &str, payload: &Value) {
             .is_some_and(|n| {
                 n["tool"].as_str() == Some(tool)
                     && n["sessionId"].as_str() == Some(&session)
-                    && n["arguments"] == *arguments
+                    && n["arguments"] == arguments
             });
         if matched {
             let _ = fs::remove_file(&path);
@@ -301,6 +319,45 @@ mod tests {
             assert_eq!(notes[0]["sessionId"], "workbuddy:conv-3");
             assert_eq!(notes[0]["at"], 1_760_000_000_000i64);
         }
+    }
+
+    #[test]
+    fn a_cursor_call_names_the_conversation_and_parses_mcp_arguments() {
+        let temp = tempfile::tempdir().unwrap();
+        let data = temp.path().join("data");
+        let arguments = json!({"to":"codex:thread-1","text":"review"});
+        record(
+            &data,
+            "cursor",
+            &json!({
+                "hook_event_name":"preToolUse",
+                "conversation_id":"ca086626-b368-46b5-8492-2c8b493f7e7a",
+                "tool_name":"mcp__agent-hud__send_message",
+                "tool_input": arguments.to_string(),
+                "tool_use_id":"call-cursor-1"
+            }),
+            &ancestors,
+            SystemTime::UNIX_EPOCH + Duration::from_millis(1_760_000_000_000),
+        );
+        let notes = wrote(&data, 5759);
+        assert_eq!(notes.len(), 1);
+        assert_eq!(
+            notes[0]["sessionId"],
+            "cursor:ca086626-b368-46b5-8492-2c8b493f7e7a"
+        );
+        assert_eq!(notes[0]["arguments"], arguments);
+        record(
+            &data,
+            "cursor",
+            &json!({
+                "hook_event_name":"preToolUse",
+                "tool_name":"mcp__agent-hud__send_message",
+                "tool_input": arguments
+            }),
+            &ancestors,
+            SystemTime::UNIX_EPOCH + Duration::from_millis(1_760_000_000_000),
+        );
+        assert_eq!(wrote(&data, 5759).len(), 1);
     }
 
     #[test]

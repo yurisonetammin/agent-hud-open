@@ -382,6 +382,14 @@ mod tests {
         assert_eq!(named(900), None);
         // None mid-turn: unknown too.
         assert_eq!(named(950), None);
+        let one_cursor = json!({"sessions":[
+            session("cursor:q","cursor","idle",json!([950])),
+            session("cursor:r","cursor","running",json!([950])),
+        ]});
+        assert_eq!(
+            hook_caller(&[950], &one_cursor).map(|c| c["sessionId"].clone()),
+            Some(json!("cursor:r"))
+        );
         assert_eq!(named(1234), None);
         let one_running = json!({"sessions":[
             session("trae:x","trae","idle",json!([900])),

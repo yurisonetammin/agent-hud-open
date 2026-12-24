@@ -7,7 +7,7 @@ use super::super::ProcessAncestor;
 use super::antigravity::{command_line, image_path, sid, token_user};
 use std::{
     collections::{HashMap, HashSet},
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 use windows_sys::Win32::{
     Foundation::{CloseHandle, INVALID_HANDLE_VALUE},
@@ -20,6 +20,99 @@ use windows_sys::Win32::{
         Threading::{GetCurrentProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
     },
 };
+
+/// The processes above `pid` that belong to the same application folder as
+/// it, nearest first. Cursor's helpers share `Cursor.exe` in one folder, so
+/// an MCP relay started by one helper and a hook started by another meet at
+/// the main process. Empty when `pid` cannot be read, is not this user's, or
+/// a parent left that folder. Start times catch a reused PID.
+pub(crate) fn app_ancestors(pid: u32) -> Vec<u32> {
+    let Some(me) = token_user(unsafe { GetCurrentProcess() }) else {
+        return Vec::new();
+    };
+    let Some(root) = image_of(pid).and_then(|path| application_folder(&path)) else {
+        return Vec::new();
+    };
+    let Some(parents) = process_parents() else {
+        return Vec::new();
+    };
+    let mut child = pid;
+    let mut child_started = match i32::try_from(pid).ok().and_then(process_start) {
+        Some(started) => started,
+        None => return Vec::new(),
+    };
+    let mut seen = HashSet::new();
+    let mut result = Vec::new();
+    while result.len() < 16 {
+        let Some(&parent) = parents.get(&child) else {
+            break;
+        };
+        if parent == 0 || !seen.insert(parent) {
+            break;
+        }
+        let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, parent) };
+        if handle.is_null() {
+            break;
+        }
+        let handle = ProcessHandle(handle);
+        let Some(started) = creation_unix_seconds(handle.0) else {
+            break;
+        };
+        if started > child_started {
+            break;
+        }
+        let Some(owner) = token_user(handle.0) else {
+            break;
+        };
+        if unsafe { EqualSid(sid(&owner), sid(&me)) } == 0 {
+            break;
+        }
+        let Some(executable) = image_path(handle.0).filter(|path| !path.is_empty()) else {
+            break;
+        };
+        if application_folder(Path::new(&executable)).as_ref() != Some(&root) {
+            break;
+        }
+        result.push(parent);
+        child = parent;
+        child_started = started;
+    }
+    result
+}
+
+fn application_folder(path: &Path) -> Option<PathBuf> {
+    path.parent()
+        .filter(|folder| !folder.as_os_str().is_empty())
+        .map(Path::to_path_buf)
+}
+
+fn image_of(pid: u32) -> Option<PathBuf> {
+    let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if handle.is_null() {
+        return None;
+    }
+    let handle = ProcessHandle(handle);
+    image_path(handle.0)
+        .filter(|path| !path.is_empty())
+        .map(PathBuf::from)
+}
+
+fn process_parents() -> Option<HashMap<u32, u32>> {
+    let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
+    if snapshot == INVALID_HANDLE_VALUE || snapshot.is_null() {
+        return None;
+    }
+    let mut entry: PROCESSENTRY32W = unsafe { std::mem::zeroed() };
+    entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+    let mut parents = HashMap::new();
+    let mut more = unsafe { Process32FirstW(snapshot, &mut entry) } != 0;
+    while more {
+        parents.insert(entry.th32ProcessID, entry.th32ParentProcessID);
+        more = unsafe { Process32NextW(snapshot, &mut entry) } != 0;
+    }
+    unsafe { CloseHandle(snapshot) };
+    Some(parents)
+}
 
 /// The hook's parent processes, nearest first, up to 16 or the first one that
 /// is not this user's, cannot be opened, started after its child (a reused
@@ -330,6 +423,21 @@ mod tests {
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
         );
+    }
+
+    #[test]
+    fn app_ancestors_of_this_process_stay_in_its_folder_or_stop() {
+        let mine = std::process::id();
+        let ancestors = app_ancestors(mine);
+        let root = std::env::current_exe()
+            .ok()
+            .and_then(|path| path.parent().map(Path::to_path_buf));
+        for pid in &ancestors {
+            let folder = image_of(*pid).and_then(|path| application_folder(&path));
+            assert_eq!(folder, root, "pid {pid} left the test binary's folder");
+        }
+        assert!(app_ancestors(0).is_empty());
+        assert!(app_ancestors(u32::MAX).is_empty());
     }
 
     #[test]

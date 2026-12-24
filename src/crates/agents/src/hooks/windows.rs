@@ -32,6 +32,10 @@ pub fn windows_hook_handler(source: &str, flag: &str, executable: &str) -> Resul
             "type": "process", "command": executable, "args": [flag, source]
         })),
         Some(Launch::ExecArgs) => Ok(json!({"exec": executable, "args": [flag, source]})),
+        Some(Launch::PowerShell) if matches!(hooks.layout, Layout::Handlers(_)) => Ok(json!({
+            "type": "command",
+            "command": powershell_call(executable, flag, source)
+        })),
         Some(Launch::PowerShell) => Ok(json!({
             "type": "command",
             "command": format!("'{}' {flag} {source}", executable.replace('\'', "'\\''")),
@@ -54,9 +58,10 @@ pub fn patch_configuration_for_windows(
     if launch.is_none() && executable.is_some() {
         return Err(format!("{source} has no verified Windows hook launch contract; its configuration was not changed"));
     }
-    // A client launched with `exec` lists its handlers under the event; the
-    // others group them.
+    // A client launched with `exec` lists its handlers under the event;
+    // Cursor lists the handlers themselves; the others group them.
     let exec = matches!(launch, Some(Launch::ExecArgs));
+    let flat = matches!(hooks.layout, Layout::Handlers(_));
     let nested = matches!(hooks.layout, Layout::NestedGroups);
     let mut current = current.clone();
     // Reduce only our exact argument-list handlers (`exec` or `command` with
@@ -67,6 +72,11 @@ pub fn patch_configuration_for_windows(
             if exec {
                 for handler in groups {
                     normalize(handler, source, flag, "bash");
+                }
+            } else if flat {
+                for handler in groups {
+                    normalize_powershell(handler, source, flag);
+                    normalize(handler, source, flag, "command");
                 }
             } else {
                 for group in groups {
@@ -97,6 +107,16 @@ pub fn patch_configuration_for_windows(
                         fields.remove("command");
                         fields.extend(windows_handler.as_object().unwrap().clone());
                     }
+                }
+            } else if flat {
+                for handler in groups {
+                    if handler["command"].as_str() != marker.as_deref() {
+                        continue;
+                    }
+                    handler
+                        .as_object_mut()
+                        .unwrap()
+                        .extend(windows_handler.as_object().unwrap().clone());
                 }
             } else {
                 for group in groups {
@@ -151,6 +171,37 @@ fn normalize(handler: &mut Value, source: &str, flag: &str, key: &str) {
         fields.insert("type".into(), json!("command"));
     }
     fields.insert(key.into(), json!(format!("'{path}' {flag} {source}")));
+}
+/// Cursor on Windows runs `command` through PowerShell, so the handler is
+/// the call operator with the executable in single quotes.
+fn powershell_call(executable: &str, flag: &str, source: &str) -> String {
+    format!("& '{}' {flag} {source}", executable.replace('\'', "''"))
+}
+/// Reduce a Cursor PowerShell handler Agent HUD wrote to the POSIX marker
+/// `patch_configuration` owns. Foreign PowerShell stays as it is.
+fn normalize_powershell(handler: &mut Value, source: &str, flag: &str) {
+    let Some(command) = handler["command"].as_str() else {
+        return;
+    };
+    let Some(rest) = command.strip_prefix("& '") else {
+        return;
+    };
+    let Some((quoted, tail)) = rest.split_once("' ") else {
+        return;
+    };
+    if tail != format!("{flag} {source}") {
+        return;
+    }
+    let path = quoted.replace("''", "'");
+    if path.is_empty() {
+        return;
+    }
+    if let Some(fields) = handler.as_object_mut() {
+        fields.insert(
+            "command".into(),
+            json!(format!("'{}' {flag} {source}", path.replace('\'', "'\\''"))),
+        );
+    }
 }
 fn powershell(executable: &str, flag: &str, source: &str) -> String {
     use base64::Engine;
@@ -230,5 +281,62 @@ mod tests {
                 "args": ["--permission-hook", "zcode"],
             })
         );
+    }
+
+    /// Cursor lists handlers under the event and runs `command` through
+    /// PowerShell. A nested `hooks` group is not Cursor's layout.
+    #[test]
+    fn cursor_windows_handlers_are_powershell_and_keep_foreign_ones() {
+        let executable = r"C:\Users\O'Brien\Agent HUD.exe";
+        let handler = windows_hook_handler("cursor", "--completion-hook", executable).unwrap();
+        assert_eq!(handler["type"], "command");
+        assert_eq!(
+            handler["command"],
+            r"& 'C:\Users\O''Brien\Agent HUD.exe' --completion-hook cursor"
+        );
+        assert!(handler.get("commandWindows").is_none());
+        assert!(handler.get("args").is_none());
+        let current = json!({
+            "version": 1,
+            "hooks": {
+                "stop": [
+                    {"command": r"& 'E:\tools\keep.py'", "timeout": 2},
+                    {"command": "& 'C:\\Old\\Agent HUD.exe' --completion-hook cursor", "timeout": 5}
+                ]
+            }
+        });
+        let installed = patch_configuration_for_windows(
+            "cursor",
+            "--completion-hook",
+            &current,
+            Some(executable),
+        )
+        .unwrap();
+        let stop = installed["hooks"]["stop"].as_array().unwrap();
+        assert_eq!(stop[0]["command"], r"& 'E:\tools\keep.py'");
+        assert!(stop.iter().any(|handler| handler["command"]
+            == r"& 'C:\Users\O''Brien\Agent HUD.exe' --completion-hook cursor"));
+        assert_eq!(
+            stop.iter()
+                .filter(|handler| handler["command"]
+                    .as_str()
+                    .is_some_and(|command| command.ends_with(" --completion-hook cursor")))
+                .count(),
+            1
+        );
+        let removed =
+            patch_configuration_for_windows("cursor", "--completion-hook", &installed, None)
+                .unwrap();
+        let kept = removed["hooks"]["stop"].as_array().unwrap();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0]["command"], r"& 'E:\tools\keep.py'");
+        let again = patch_configuration_for_windows(
+            "cursor",
+            "--completion-hook",
+            &installed,
+            Some(executable),
+        )
+        .unwrap();
+        assert_eq!(again, installed);
     }
 }

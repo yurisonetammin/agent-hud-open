@@ -27,13 +27,22 @@ pub(super) fn with_caller(
     // Pi and OpenCode: Agent HUD's observer in the process that started the
     // relay noted which of its sessions is calling this tool.
     let noted = parent.zip(data).and_then(|(parent, data)| {
-        let session = agent_hud_runtime::hooks::mailbox::caller(
-            data,
-            parent,
-            params["name"].as_str()?,
-            &params["arguments"],
-            now,
-        )?;
+        let name = params["name"].as_str()?;
+        let arguments = &params["arguments"];
+        let mut found: Option<String> = None;
+        for pid in std::iter::once(parent).chain(agent_hud_runtime::app_ancestors(parent)) {
+            let Some(session) =
+                agent_hud_runtime::hooks::mailbox::caller(data, pid, name, arguments, now)
+            else {
+                continue;
+            };
+            match &found {
+                None => found = Some(session),
+                Some(seen) if seen == &session => {}
+                Some(_) => return None,
+            }
+        }
+        let session = found?;
         let client = session.split_once(':')?.0.to_owned();
         Some(json!({"client": client, "sessionId": session, "turnId": null}))
     });

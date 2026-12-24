@@ -1,7 +1,10 @@
 //! Cursor's completion hook, in its version-1 settings.
-use crate::hooks::{Began, Begin, Completed, Completion, Handler, Hooks, Layout, POSIX_ONLY};
+use crate::hooks::{
+    Began, Begin, CallNote, Completed, Completion, Handler, Hooks, Launch, Layout,
+    CALL_NOTE_MATCHER,
+};
 use crate::text;
-use crate::{HookEvent, Location, Usage};
+use crate::{HookEvent, Location, PerOs, Support, Usage};
 use serde_json::Value;
 
 pub static HOOKS: Hooks = Hooks {
@@ -28,14 +31,38 @@ pub static HOOKS: Hooks = Hooks {
         }),
     }),
     origin: None,
-    call_note: None,
+    // Cursor's MCP calls name no conversation. Its sessions share the desktop
+    // app, so a `preToolUse` of Agent HUD's messaging tools notes which
+    // conversation is calling (`platform::hooks::call_note`).
+    call_note: Some(CallNote {
+        begin: "preToolUse",
+        end: &["postToolUse", "postToolUseFailure"],
+        matcher: CALL_NOTE_MATCHER,
+        timeout: 10,
+    }),
     attention: false,
     compaction: None,
     rewake: None,
     prefixed_sessions: true,
-    session: None,
-    launch: POSIX_ONLY,
+    session: Some(session),
+    launch: PerOs {
+        macos: Support::Verified(Launch::Command),
+        // Cursor 3.36 on Windows runs hook commands through PowerShell
+        // (cursor.com/docs/hooks). Existing handlers on this machine use
+        // `& 'program' args`. Agent HUD has not yet fired its own hook in a
+        // live Cursor turn, so the launch stays unverified.
+        windows: Support::Unverified(Launch::PowerShell),
+        linux: Support::Unverified(Launch::Command),
+    },
 };
+
+/// Cursor names the conversation in `conversation_id`; newer payloads also
+/// carry the same value as `session_id`.
+fn session(payload: &Value) -> Option<String> {
+    text(&payload["conversation_id"])
+        .or_else(|| text(&payload["session_id"]))
+        .map(str::to_owned)
+}
 
 /// A generation under way: the prompt that starts it, and the tool calls and
 /// replies that show it still going.
@@ -260,5 +287,21 @@ mod tests {
                 "afterAgentResponse"
             ]
         );
+        let notes = crate::hooks::configuration::configuration("cursor", "--call-note-hook")
+            .unwrap()
+            .events;
+        assert_eq!(notes, ["preToolUse", "postToolUse", "postToolUseFailure"]);
+        assert_eq!(
+            session(&json!({"conversation_id":"ca086626-b368-46b5-8492-2c8b493f7e7a"})).as_deref(),
+            Some("ca086626-b368-46b5-8492-2c8b493f7e7a")
+        );
+    }
+
+    #[test]
+    fn windows_launches_cursor_hooks_through_powershell() {
+        let launch = HOOKS.launch.windows.value();
+        assert!(matches!(launch, Some(Launch::PowerShell)));
+        assert!(HOOKS.launch.macos.writes());
+        assert!(!HOOKS.launch.windows.writes());
     }
 }

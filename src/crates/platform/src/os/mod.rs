@@ -100,6 +100,25 @@ pub(crate) fn outer_bundle(path: &Path) -> Option<PathBuf> {
     None
 }
 
+/// The application a process belongs to: a macOS bundle, or on Windows the
+/// folder that holds the program. Helpers of Cursor and Codex Desktop live
+/// in that folder, so a hook and an MCP relay can meet there.
+pub(crate) fn application_root(path: &Path) -> Option<PathBuf> {
+    if let Some(bundle) = outer_bundle(path) {
+        return Some(bundle);
+    }
+    #[cfg(windows)]
+    {
+        path.parent()
+            .filter(|folder| !folder.as_os_str().is_empty())
+            .map(Path::to_path_buf)
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
 /// The directory a client's variable moves its files to: the value without
 /// the whitespace around it, used as written, as the clients themselves read
 /// it (agent-hud-native-open ClientHome.variable); None when unset, empty or only

@@ -40,8 +40,8 @@ pub(crate) fn small_file(_path: &Path, _limit: u64) -> Option<Vec<u8>> {
     None
 }
 
-/// A private file opened at its end for appending. No hook that appends
-/// (Cursor's) is launched on Windows yet, so writers do not overlap here.
+/// A private file opened at its end for appending. Two turns ending together
+/// each keep theirs: the write is one line in append mode.
 pub(crate) fn private_append(path: &Path) -> io::Result<fs::File> {
     use std::io::{Seek, SeekFrom};
     let mut file = acl::private_file(path, false)?;

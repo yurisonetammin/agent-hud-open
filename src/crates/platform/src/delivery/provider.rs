@@ -119,7 +119,7 @@ impl Provider {
     /// and environment name no session and whose sessions share one relay
     /// process.
     pub fn notes_calls(self) -> bool {
-        matches!(self, Self::WorkBuddy | Self::ZCode)
+        matches!(self, Self::WorkBuddy | Self::ZCode | Self::Cursor)
     }
     /// Whether a message may go into the session's turn in progress
     /// (`Abilities::steer`).
@@ -360,7 +360,7 @@ mod tests {
             let qoder = of_brand(by_id("qoder").unwrap(), Client::Cli, os);
             assert_eq!(qoder.idle, Idle::Rewake, "{os:?}");
         }
-        assert!(!super::super::targets::takes_messages_on(
+        assert!(super::super::targets::takes_messages_on(
             "cursor",
             Os::Windows
         ));
@@ -371,7 +371,7 @@ mod tests {
         let hooks = [Cursor, Trae, WorkBuddy, ZCode, Qoder, Kimi, Pi, OpenCode];
         assert_eq!(with(Provider::uses_hook_channel), hooks);
         assert_eq!(with(Provider::uses_observer), [Pi, OpenCode]);
-        assert_eq!(with(Provider::notes_calls), [WorkBuddy, ZCode]);
+        assert_eq!(with(Provider::notes_calls), [Cursor, WorkBuddy, ZCode]);
         assert_eq!(with(Provider::takes_steer), [Claude, Antigravity, DeepSeek]);
         assert_eq!(
             with(Provider::queues_in_channel),
