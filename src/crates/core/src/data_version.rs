@@ -9,6 +9,8 @@ use rusqlite::OptionalExtension;
 use std::time::SystemTime;
 
 mod lost_calls;
+mod timing;
+pub(crate) use timing::Timing;
 
 pub(crate) use lost_calls::mark_lost_calls;
 
@@ -51,7 +53,64 @@ pub(crate) fn record(db: &Connection, version: &str) -> rusqlite::Result<()> {
     .map(|_| ())
 }
 
+/// An interrupted manual run invalidates only heads that predate the
+/// request. Each successful checkpoint advances its own update time.
+pub(crate) fn manual_cutoff(db: &Connection) -> Option<i64> {
+    recorded(db)?.strip_prefix("manual:")?.parse().ok()
+}
+
+pub(crate) fn invalidate(head: &mut LogHead) {
+    // Only physical inputs. Sessions derived from a container are
+    // refreshed by its reader, and removed logs retain their usage.
+    if !head.gone
+        && head.origin_path.is_none()
+        && !crate::demo::is_demo(&head.path)
+        && head.path != Path::new("/account/cursor")
+    {
+        head.parser_version = 0;
+    }
+}
+
 impl AgentHudCore {
+    pub(crate) fn reindex(&mut self) -> Result<Value, String> {
+        if self.indexing_run.is_some() {
+            return self.render_snapshot();
+        }
+        let db = self.database.as_ref().ok_or("Usage ledger unavailable")?;
+        let cutoff: i64 = db
+            .query_row(
+                "SELECT coalesce(max(updated_at_ms),0) FROM ingestion_logs",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|e| e.to_string())?;
+        let marker = format!("manual:{cutoff}");
+        let timing = Timing {
+            started: Some(Utc::now().timestamp_millis()),
+            last_ms: Timing::load(db).last_ms,
+        };
+        let tx = db.unchecked_transaction().map_err(|e| e.to_string())?;
+        record(&tx, &marker)
+            .and_then(|_| timing.save(&tx))
+            .and_then(|_| tx.commit())
+            .map_err(|e| e.to_string())?;
+        self.reads.timing = Some(timing);
+        self.reads.recent_input = None;
+        self.data_version = Some(marker);
+        self.indexing_run = Some(Run::Again);
+        self.listed_once = false;
+        self.parser_cache = Default::default();
+        self.archives = Default::default();
+        for head in self.logs.values_mut() {
+            invalidate(head);
+        }
+        self.reads
+            .pending
+            .extend(self.reads.listing.files.keys().cloned());
+        self.reads.listing.note_changes(None);
+        self.snapshot()
+    }
+
     /// After a collection pass: once a pass has listed every log since launch
     /// and none waits to be read (a log pausing after a failed read does not
     /// hold the run open), the ledger holds this build's data version.
@@ -59,18 +118,47 @@ impl AgentHudCore {
         if self.reads.listing.reconciled {
             self.listed_once = true;
         }
-        if !self.listed_once || self.waiting_reads() > 0 {
+        if self.indexing_run.is_none() && self.data_version.as_deref() == Some(DATA_VERSION) {
+            return;
+        }
+        let now = chrono::Utc::now().timestamp_millis();
+        if !self.listed_once
+            || self
+                .historical_reads()
+                .any(|path| !self.reads.failed.pausing(path, now))
+        {
             return;
         }
         let Some(db) = &self.database else {
             return;
         };
-        if self.data_version.as_deref() != Some(DATA_VERSION) {
-            if record(db, DATA_VERSION).is_err() {
-                return;
+        let result = (|| -> rusqlite::Result<()> {
+            let tx = db.unchecked_transaction()?;
+            record(&tx, DATA_VERSION)?;
+            let done = self
+                .reads
+                .timing
+                .as_ref()
+                .and_then(|t| t.started)
+                .map(|start| Timing {
+                    started: None,
+                    last_ms: Some((now - start).max(0)),
+                });
+            if let Some(t) = &done {
+                t.save(&tx)?;
             }
-            self.data_version = Some(DATA_VERSION.into());
+            tx.commit()?;
+            if let Some(t) = done {
+                self.reads.timing = Some(t);
+            }
+            Ok(())
+        })();
+        if let Err(e) = result {
+            eprintln!("Index completion: {e}");
+            return;
         }
+        self.data_version = Some(DATA_VERSION.into());
+        self.reads.recent_input = None;
         self.indexing_run = None;
     }
 }

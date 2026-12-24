@@ -77,18 +77,18 @@ fn desktop_apps_are_looked_for_at_every_start() {
     fixture.install("ChatGPT.app", true, true);
     assert_eq!(
         app(&mut starts, &fixture, Provider::Claude).as_deref(),
-        Some("desktop")
+        Some("cli")
     );
     assert_eq!(
         app(&mut starts, &fixture, Provider::Codex).as_deref(),
-        Some("desktop")
+        Some("cli")
     );
 
     fixture.install("ChatGPT.app", true, false);
     fixture.install("Codex.app", false, true);
     assert_eq!(
         app(&mut starts, &fixture, Provider::Codex).as_deref(),
-        Some("desktop")
+        Some("cli")
     );
 
     fixture.install("Claude.app", false, false);
@@ -102,13 +102,52 @@ fn desktop_apps_are_looked_for_at_every_start() {
         CODEX_WITHOUT_DESKTOP
     );
 
+    assert_eq!(starts.start_apps(Provider::Claude), Vec::<StartApp>::new());
     // An app in ~/Applications counts as well.
     fixture.install("Claude.app", true, true);
     let mut later = fixture.starts();
     assert_eq!(
-        app(&mut later, &fixture, Provider::Claude).as_deref(),
-        Some("desktop")
+        later.start_apps(Provider::Claude),
+        vec![StartApp::Cli, StartApp::Desktop]
     );
+    assert_eq!(
+        app(&mut later, &fixture, Provider::Claude).as_deref(),
+        Some("cli")
+    );
+}
+
+#[test]
+fn managed_start_rejects_background_jobs_and_keeps_receipt_identity_distinct() {
+    let fixture = StartFixture::new();
+    let mut starts = fixture.starts();
+    let offers = starts.update_offers(&fixture.sessions());
+    let launch = |app| StartRequest {
+        app,
+        ..fixture.request()
+    };
+    for app in [None, Some(StartApp::Desktop)] {
+        assert!(matches!(
+            starts.start_managed(launch(app), &offers, By::Remote),
+            Err(Failure::Unsupported(_))
+        ));
+    }
+    let cli = launch(Some(StartApp::Cli));
+    let receipt = starts
+        .start_managed(cli.clone(), &offers, By::Remote)
+        .unwrap();
+    assert_eq!(receipt.state, "rejected");
+    assert_eq!(fixture.fake.ran("--bg"), 0);
+    assert!(matches!(starts.start(cli), Err(Failure::IdentityConflict)));
+    let normal = StartRequest {
+        request_id: uuid::Uuid::new_v4().to_string(),
+        ..launch(Some(StartApp::Cli))
+    };
+    assert_eq!(starts.start(normal.clone()).unwrap().state, "started");
+    assert!(matches!(
+        starts.start_managed(normal, &offers, By::Remote),
+        Err(Failure::IdentityConflict)
+    ));
+    assert_eq!(fixture.fake.ran("--bg"), 1);
 }
 
 #[test]
@@ -118,6 +157,7 @@ fn a_claude_start_moves_only_where_the_desktop_app_is_installed() {
     starts.update_offers(&fixture.sessions());
     let receipt = starts.start(fixture.request()).unwrap();
     assert_eq!(receipt.state, "started");
+    assert_eq!(receipt.channel, Some(agent_hud_agents::brand::Means::Run));
     assert_eq!(receipt.session_id.as_deref(), Some(SESSION));
     assert_eq!(receipt.job_id.as_deref(), Some(JOB));
     assert!(!receipt.handoff_pending);
@@ -127,7 +167,12 @@ fn a_claude_start_moves_only_where_the_desktop_app_is_installed() {
     fixture.install("Claude.app", true, true);
     let mut starts = fixture.starts();
     starts.update_offers(&fixture.sessions());
-    let receipt = starts.start(fixture.request()).unwrap();
+    let receipt = starts
+        .start(StartRequest {
+            app: Some(StartApp::Desktop),
+            ..fixture.request()
+        })
+        .unwrap();
     assert!(receipt.handoff_pending);
     assert_eq!(
         fixture.fake.calls.lock().unwrap()[0],
@@ -154,7 +199,12 @@ fn a_turn_that_ended_with_a_question_moves_and_the_receipt_is_saved() {
     fixture.install("Claude.app", false, true);
     let mut starts = fixture.starts();
     starts.update_offers(&fixture.sessions());
-    let mut receipt = starts.start(fixture.request()).unwrap();
+    let mut receipt = starts
+        .start(StartRequest {
+            app: Some(StartApp::Desktop),
+            ..fixture.request()
+        })
+        .unwrap();
     assert_eq!(starts.handoff_check(&receipt), HandoffCheck::Wait);
     assert!(!starts.handoff_if_stopped(&mut receipt).unwrap());
     assert_eq!(fixture.fake.ran("stop"), 0);
@@ -172,7 +222,15 @@ fn a_turn_that_ended_with_a_question_moves_and_the_receipt_is_saved() {
     assert!(!fixture.saved_receipt().handoff_pending);
     assert!(starts.pending_handoffs().is_empty());
     // A retried phone request gets the saved receipt and starts nothing.
-    assert!(!starts.start(fixture.request()).unwrap().handoff_pending);
+    assert!(
+        !starts
+            .start(StartRequest {
+                app: Some(StartApp::Desktop),
+                ..fixture.request()
+            })
+            .unwrap()
+            .handoff_pending
+    );
     assert_eq!(fixture.fake.ran("--bg"), 1);
 }
 
@@ -182,7 +240,12 @@ fn a_running_turn_waits_and_a_session_held_elsewhere_is_left_alone() {
     fixture.install("Claude.app", false, true);
     let mut starts = fixture.starts();
     starts.update_offers(&fixture.sessions());
-    let receipt = starts.start(fixture.request()).unwrap();
+    let receipt = starts
+        .start(StartRequest {
+            app: Some(StartApp::Desktop),
+            ..fixture.request()
+        })
+        .unwrap();
 
     // Background work the turn left running keeps the job.
     fixture.fake.set_turn("working", Some("idle"));
@@ -252,11 +315,12 @@ fn codex_refuses_either_start_selection_before_creating_a_receipt() {
     fixture.install("Codex.app", false, true);
     let mut starts = fixture.starts();
     starts.update_offers(&fixture.sessions());
-    assert!(!starts.model_at_start(Provider::Codex));
-    assert!(!starts.effort_at_start(Provider::Codex));
+    assert!(starts.model_at_start(Provider::Codex));
+    assert!(starts.effort_at_start(Provider::Codex));
     for (model, effort) in [(Some("gpt-6-luna"), None), (None, Some("high"))] {
         let request = StartRequest {
             provider: Provider::Codex,
+            app: Some(StartApp::Desktop),
             model: model.map(str::to_owned),
             reasoning_effort: effort.map(str::to_owned),
             ..without_project(REQUEST)
@@ -278,8 +342,9 @@ fn claude_desktop_refuses_a_named_model_before_creating_a_receipt() {
     starts.update_offers(&fixture.sessions());
     // The desktop app takes the session in after its first turn and runs
     // the rest in the model chosen in the app.
-    assert!(!starts.model_at_start(Provider::Claude));
+    assert!(starts.model_at_start(Provider::Claude));
     let request = StartRequest {
+        app: Some(StartApp::Desktop),
         model: Some("haiku".into()),
         ..without_project(REQUEST)
     };
@@ -910,8 +975,7 @@ fn windows_desktop_executables_and_packages_are_matched_per_provider() {
     let claude_store = apps_dir.join("Packages/Claude_pzs8sxrjxfjjc");
     fs::create_dir_all(&claude_store).unwrap(); // plain directory
 
-    // Each executable matches only its own provider; Windows Claude Desktop
-    // stays excluded until its hand-off is verified on Windows.
+    // Each executable matches only its own provider.
     assert!(desktop_in(
         std::slice::from_ref(&antigravity_exe),
         Provider::Antigravity
@@ -954,11 +1018,11 @@ fn windows_desktop_executables_and_packages_are_matched_per_provider() {
         std::slice::from_ref(&codex_exe),
         Provider::Codex
     ));
-    assert!(!desktop_in(
+    assert!(desktop_in(
         std::slice::from_ref(&claude_exe),
         Provider::Claude
     ));
-    assert!(!desktop_in(
+    assert!(desktop_in(
         std::slice::from_ref(&claude_store),
         Provider::Claude
     ));
@@ -968,7 +1032,7 @@ fn windows_desktop_executables_and_packages_are_matched_per_provider() {
     ));
 
     // Antigravity without a CLI executable is offered as a desktop app once
-    // Antigravity.exe is present, while Claude remains CLI-only on Windows.
+    // Antigravity.exe is present. Claude still defaults to the CLI.
     let mut starts = fixture.starts().with_access(Access::OPEN);
     assert!(!starts
         .offers_for(&fixture.sessions())
@@ -984,7 +1048,9 @@ fn windows_desktop_executables_and_packages_are_matched_per_provider() {
             .map(|offer| offer.app.as_str())
     };
     assert_eq!(find_app(Provider::Antigravity), Some("desktop"));
-    assert_eq!(find_app(Provider::Codex), Some("desktop"));
+    assert_eq!(find_app(Provider::Codex), Some("cli"));
+    assert!(starts.desktop(Provider::Codex));
+    assert!(starts.desktop(Provider::Claude));
     assert_eq!(find_app(Provider::Claude), Some("cli"));
 
     // Closed, it is not offered however it is installed.
@@ -1175,10 +1241,7 @@ fn a_claude_start_on_the_command_line_keeps_its_model_and_permission_level() {
     let mut starts = fixture.starts();
     starts.update_offers(&fixture.sessions());
     let offer = starts.update_offers_ref()[0].clone();
-    assert_eq!(
-        offer.app, "desktop",
-        "unchanged for a start that names none"
-    );
+    assert_eq!(offer.app, "cli");
     assert_eq!(offer.apps, ["cli", "desktop"]);
     let choices = starts
         .choices(Some(&offer), Provider::Claude, false)
@@ -1396,4 +1459,27 @@ fn claude_starts_never_take_the_desktop_apps_copy() {
         }])),
         Some(manual)
     );
+}
+
+#[test]
+fn start_receipts_keep_the_actual_channel_and_read_older_rows_without_one() {
+    use agent_hud_agents::brand::Means;
+    let mut receipt = StartReceipt::blank(Provider::Codex, REQUEST.into());
+    let old = serde_json::to_value(&receipt).unwrap();
+    assert!(old.get("channel").is_none());
+    assert_eq!(
+        serde_json::from_value::<StartReceipt>(old).unwrap().channel,
+        None
+    );
+    for (handed, expected) in [
+        (codex::Handed::Queued(None), Means::Queue),
+        (codex::Handed::Running, Means::Run),
+    ] {
+        receipt.channel = Some(handed.channel());
+        let row = serde_json::to_value(&receipt).unwrap();
+        assert_eq!(row["channel"], expected.id());
+        let saved = serde_json::from_value::<StartReceipt>(row).unwrap();
+        assert_eq!(saved.request_id, REQUEST);
+        assert_eq!(saved.channel, Some(expected));
+    }
 }

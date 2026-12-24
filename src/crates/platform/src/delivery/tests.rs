@@ -16,6 +16,9 @@ mod codex_archive;
 mod codex_queue;
 mod codex_way;
 mod known;
+mod lifecycle;
+mod live_agy;
+mod live_controls;
 mod take_back;
 mod turn_controls;
 
@@ -422,6 +425,7 @@ impl AntigravityTransport for FakeAntigravity {
             request_id: request.request_id.clone(),
             client_request_id: format!("agent-hud:{}", request.request_id),
             turn_id: request.expected_turn_id.clone(),
+            channel: None,
             owner_client_id: None,
             state: match request.operation {
                 Operation::Interrupt => DeliveryState::Interrupted,
@@ -475,6 +479,10 @@ fn claude_loaded_forms_and_idle_handoff() {
     assert_eq!(service.targets(SystemTime::now())[0].reachable, Some(true));
     let receipt = service.send(request(Provider::Claude)).unwrap();
     assert_eq!(receipt.state, DeliveryState::Waiting);
+    assert_eq!(
+        receipt.channel,
+        Some(agent_hud_agents::brand::Means::Plugin)
+    );
     let payload: Value = serde_json::from_slice(&fs::read(fixture.prompt()).unwrap()).unwrap();
     assert_eq!(payload["text"], "fixture prompt only");
     assert_eq!(payload["asUser"], false);
@@ -586,6 +594,7 @@ fn claude_unavailable_receipt_recovers_without_retrying_other_failures() {
         write_attempt(
             &file,
             &Attempt {
+                trace: None,
                 fingerprint: digest(&serde_json::to_vec(&request).unwrap()),
                 receipt: Receipt {
                     provider: Provider::Claude,
@@ -594,6 +603,7 @@ fn claude_unavailable_receipt_recovers_without_retrying_other_failures() {
                     request_id: REQUEST.into(),
                     client_request_id: format!("agent-hud:{REQUEST}"),
                     turn_id: None,
+                    channel: None,
                     owner_client_id: None,
                     state: DeliveryState::Failed,
                     at_ms: millis(SystemTime::now()),
@@ -897,6 +907,7 @@ impl CodexTransport for FakeCodex {
             request_id: request.request_id.clone(),
             client_request_id: format!("agent-hud:{}", request.request_id),
             turn_id: Some("turn-fixture".into()),
+            channel: None,
             owner_client_id: Some("owner-fixture".into()),
             state: DeliveryState::Started,
             at_ms: millis(SystemTime::now()),
@@ -1002,6 +1013,7 @@ fn failed_post_send_receipt_write_is_uncertain_and_not_resent() {
                 request_id: request.request_id.clone(),
                 client_request_id: format!("agent-hud:{}", request.request_id),
                 turn_id: None,
+                channel: None,
                 owner_client_id: None,
                 state: DeliveryState::Queued,
                 at_ms: millis(SystemTime::now()),
@@ -1125,8 +1137,10 @@ fn a_deepseek_steer_waits_for_the_plugin_and_names_the_turn_it_went_into() {
         }
         panic!("no steer was left");
     });
+    steer.expected_turn_id = Some("7".into());
     let receipt = service.send(steer).unwrap();
     let left = plugin.join().unwrap();
+    assert_eq!(left["turn"], "7");
     assert_eq!(left["mode"], "steer");
     assert_eq!(
         left["expiresAt"].as_u64().unwrap() - left["at"].as_u64().unwrap(),

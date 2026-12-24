@@ -14,10 +14,26 @@ use super::*;
 pub(in crate::delivery) const CLAUDE_CLI_NEEDED: &str = "Claude Code's command line, installed and signed in (the copy inside the Claude desktop app has no sign-in of its own)";
 
 impl SessionStarts {
+    pub(super) fn managed_claude_pool(
+        &self,
+        executable: &Path,
+        folder: Option<&Path>,
+    ) -> Result<Option<&claude::managed::Pool>> {
+        let Some(pool) = self.claude_sessions.get() else {
+            return Ok(None);
+        };
+        let supported = claude::managed::supported(
+            &*self.runner,
+            &self.plan(executable, vec!["--version".into()], folder, 5),
+        )?;
+        Ok(supported.then_some(pool))
+    }
+
     pub(super) fn start_claude(
         &self,
         folder: &Path,
         request: &StartRequest,
+        managed: bool,
     ) -> Result<StartReceipt> {
         let executable = self
             .config
@@ -29,6 +45,55 @@ impl SessionStarts {
         }
         if let Some(level) = &request.permission {
             arguments.extend(["--permission-mode".into(), level.clone()]);
+        }
+        // start_linked has already verified the offered folder and Claude trust.
+        if request.app == Some(StartApp::Cli) {
+            if let Some(pool) = self.managed_claude_pool(&executable, Some(folder))? {
+                let id = uuid::Uuid::new_v4().to_string();
+                arguments.extend(claude::managed::arguments(&id, false));
+                pool.start(&id, &self.plan(&executable, arguments, Some(folder), 30))?;
+                let first = SendRequest {
+                    provider: Provider::Claude,
+                    session_id: id.clone(),
+                    request_id: request.request_id.clone(),
+                    text: request.text.clone(),
+                    form: PromptForm::Own,
+                    operation: Operation::Automatic,
+                    expected_turn_id: None,
+                    model: None,
+                    reasoning_effort: request.reasoning_effort.clone(),
+                    permission: None,
+                    images: Vec::new(),
+                };
+                if let Err(error) = pool.send(&first) {
+                    if !matches!(error, Failure::AcceptanceUncertain) {
+                        let _ = pool.release(&id);
+                    }
+                    return Err(error);
+                }
+                return Ok(StartReceipt {
+                    channel: Some(agent_hud_agents::brand::Means::Run),
+                    code: None,
+                    words: None,
+                    provider: Provider::Claude,
+                    request_id: request.request_id.clone(),
+                    session_id: Some(id),
+                    thread_id: None,
+                    state: "started".into(),
+                    reason: None,
+                    job_id: None,
+                    handoff_pending: false,
+                    permission: None,
+                });
+            }
+        }
+        if managed {
+            return Err(Failure::Unsupported(
+                "This Claude Code cannot start a session managed by Agent HUD".into(),
+            ));
+        }
+        if let Some(effort) = &request.reasoning_effort {
+            arguments.extend(["--effort".into(), effort.clone()]);
         }
         arguments.extend(["--bg".into(), "--".into(), request.text.clone()]);
         let output = self
@@ -67,6 +132,7 @@ impl SessionStarts {
             let state = read_json(&job_state(&self.config.claude_config, job));
             if let Some(id) = state["sessionId"].as_str().filter(|id| valid_uuid(id)) {
                 return Ok(StartReceipt {
+                    channel: Some(agent_hud_agents::brand::Means::Run),
                     code: None,
                     words: None,
                     provider: Provider::Claude,
@@ -95,7 +161,13 @@ impl SessionStarts {
             .config
             .codex()
             .ok_or_else(|| Failure::Unavailable("Codex executable".into()))?;
-        let mut server = StdioServer::open(
+        let managed = request.app == Some(StartApp::Cli);
+        let open = if managed {
+            StdioServer::for_turn
+        } else {
+            StdioServer::open
+        };
+        let mut server = open(
             &executable,
             &self.config.codex_data,
             &environment(&self.config),
@@ -123,6 +195,20 @@ impl SessionStarts {
             codex::persist_started_thread(&id, &title, &value, |method, params| {
                 server.mutation(method, params)
             })?;
+            if managed {
+                driver::record::write(&self.receipts, Provider::Codex, &id)?;
+                if let Err(error) = codex::managed::start(
+                    server,
+                    &self.config.codex_data,
+                    &id,
+                    &request.text,
+                    self.codex_requests.clone(),
+                ) {
+                    driver::record::remove(&self.receipts, Provider::Codex, &id);
+                    return Err(error);
+                }
+                return Ok(codex::Handed::Running);
+            }
             server.finish();
             let mut route = self
                 .config
@@ -142,6 +228,7 @@ impl SessionStarts {
             )
         })();
         Ok(StartReceipt {
+            channel: result.as_ref().ok().map(codex::Handed::channel),
             code: None,
             words: None,
             provider: Provider::Codex,
@@ -169,7 +256,7 @@ impl SessionStarts {
         folder: &Path,
         request: &StartRequest,
     ) -> Result<StartReceipt> {
-        if self.agy_starts() && !self.antigravity_in_app(request) {
+        if self.agy_starts() {
             // Its command line's route: `agy acp`, which keeps the session
             // apart from those the person's own `agy` runs, asks the person
             // before a tool and takes a later message. The headless run
@@ -239,6 +326,7 @@ impl SessionStarts {
                             .map(str::to_owned)
                     });
                 Ok(StartReceipt {
+                    channel: Some(agent_hud_agents::brand::Means::Run),
                     code: None,
                     words: None,
                     provider: Provider::Antigravity,
@@ -284,17 +372,17 @@ impl SessionStarts {
 
 impl SessionStarts {
     /// Whether a new session of `provider` can start in a named model here.
-    /// Codex runs a new thread's first message in the model of whichever
+    /// Only desktop starts run in the model of whichever
     /// Codex takes it from the queue, so none is named. Claude
     /// Code's background job runs the first turn in it, but the desktop app
     /// then takes the session in (`handoff`) and runs every later turn in
     /// the model chosen in the app.
     pub fn model_at_start(&self, provider: Provider) -> bool {
-        self.model_at_start_in(provider, self.desktop(provider))
+        self.model_at_start_in(provider, self.default_desktop(provider))
     }
     /// Whether this start route lets a caller choose independent effort.
     pub fn effort_at_start(&self, provider: Provider) -> bool {
-        self.effort_at_start_in(provider, self.desktop(provider))
+        self.effort_at_start_in(provider, self.default_desktop(provider))
     }
     /// The models `provider` offers now, asked of the client itself: Codex's
     /// app-server, Antigravity's language server or, while that is closed,

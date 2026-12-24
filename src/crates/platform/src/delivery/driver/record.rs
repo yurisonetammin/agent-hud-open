@@ -5,12 +5,17 @@
 use super::super::starts::read_json;
 use super::*;
 
-/// What a takeover left: when it was.
+/// A start has no previous owner. A takeover retains the client for
+/// explicit hand-back even when the application has restarted.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub(in crate::delivery) struct Note {
     #[serde(default)]
     pub at_ms: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<PathBuf>,
 }
 
 fn path(receipts: &Path, provider: Provider, session: &str) -> Option<PathBuf> {
@@ -28,19 +33,28 @@ pub(in crate::delivery) fn read(
 }
 
 pub(in crate::delivery) fn write(receipts: &Path, provider: Provider, session: &str) -> Result<()> {
-    let path = path(receipts, provider, session)
+    taken(receipts, provider, &SessionRef::new(session))
+}
+
+pub(in crate::delivery) fn taken(
+    receipts: &Path,
+    provider: Provider,
+    session: &SessionRef,
+) -> Result<()> {
+    let path = path(receipts, provider, &session.id)
         .ok_or_else(|| Failure::InvalidInput("Session identity".into()))?;
     let note = Note {
         at_ms: millis(SystemTime::now()),
+        origin: session.client.clone(),
+        folder: session.folder.clone(),
     };
     std::fs::create_dir_all(receipts)?;
     atomic_json(&path, &note)
 }
 
-pub(in crate::delivery) fn remove(receipts: &Path, provider: Provider, session: &str) {
-    if let Some(path) = path(receipts, provider, session) {
-        let _ = std::fs::remove_file(path);
-    }
+/// True only for the caller that actually removed the note.
+pub(in crate::delivery) fn remove(receipts: &Path, provider: Provider, session: &str) -> bool {
+    path(receipts, provider, session).is_some_and(|path| std::fs::remove_file(path).is_ok())
 }
 
 /// Whether a takeover note of `session` is kept beside the start receipts

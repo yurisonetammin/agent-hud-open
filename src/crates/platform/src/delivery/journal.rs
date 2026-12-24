@@ -5,6 +5,8 @@ use super::*;
 use sha2::{Digest, Sha256};
 use std::{fs, path::Path, sync::PoisonError};
 
+pub(super) const RECEIPT_WINDOW: Duration = Duration::from_secs(7 * 86_400);
+
 /// The receipt files read so far: each path's modified time and length as
 /// read, its receipt, and whether it is settled.
 #[derive(Default)]
@@ -12,6 +14,8 @@ pub(super) struct Known(HashMap<std::path::PathBuf, ((Option<SystemTime>, u64), 
 
 #[derive(Clone, Serialize, Deserialize)]
 pub(super) struct Attempt {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) trace: Option<lifecycle::Trace>,
     pub(super) fingerprint: String,
     pub(super) receipt: Receipt,
     /// The receipt is the last word: the channel's file knows less. Nobody
@@ -25,7 +29,7 @@ impl LocalClients {
     /// Receipt facts remain the durable source for native turn ↔ client request
     /// identity. This does not read any client transcript or create a new writer.
     pub fn known_receipts(&self) -> Result<Vec<Receipt>> {
-        let cutoff = millis(SystemTime::now()).saturating_sub(7 * 86_400_000);
+        let cutoff = millis(SystemTime::now()).saturating_sub(RECEIPT_WINDOW.as_millis() as u64);
         let mut rows = Vec::new();
         for (_, receipt, _) in self.attempts()? {
             if receipt.at_ms >= cutoff {
@@ -111,7 +115,9 @@ impl LocalClients {
         {
             let (session, request) = (&attempt.receipt.session_id, &attempt.receipt.request_id);
             let read = match (attempt.receipt.provider, &self.deepseek) {
-                (Provider::DeepSeek, Some(channel)) => channel.state(session, request, now)?,
+                (Provider::DeepSeek, Some(channel)) => channel
+                    .state(session, request, now)?
+                    .map(|(state, reason)| (state, reason, None)),
                 (Provider::DeepSeek, None) => None,
                 (provider, _) if provider.uses_hook_channel() => {
                     match hook_session_key(provider, session) {
@@ -122,8 +128,13 @@ impl LocalClients {
                 _ => ClaudeChannel::new(self.paths.claude_channel.clone())
                     .state(session, request, now)?,
             };
-            if let Some((state, reason)) = read {
+            if let Some((state, reason, channel)) = read {
                 if attempt.receipt.state != state || attempt.receipt.reason != reason {
+                    // The shared mailbox has several consumers. Only the
+                    // one which acknowledged it can name the transport.
+                    if state == DeliveryState::Started {
+                        attempt.receipt.channel = channel.or(attempt.receipt.channel);
+                    }
                     attempt.receipt.state = state;
                     attempt.receipt.reason = reason;
                     // The turn a steer went into; one that began a turn of
@@ -214,9 +225,13 @@ pub(super) fn write_attempt(path: &Path, attempt: &Attempt, create: bool) -> Res
             &serde_json::to_vec(attempt).map_err(|e| Failure::Protocol(e.to_string()))?,
         )?;
         file.sync_all()?;
+        lifecycle::changed(path, attempt.receipt.provider, &attempt.receipt.session_id);
         Ok(())
     } else {
-        atomic_json(path, attempt)
+        atomic_json(path, attempt)?;
+        lifecycle::changed(path, attempt.receipt.provider, &attempt.receipt.session_id);
+        events::recorded(path, &attempt.receipt);
+        Ok(())
     }
 }
 /// A receipt whose message may still go in, or be taken back.

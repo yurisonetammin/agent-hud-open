@@ -143,20 +143,57 @@ export function start(ctx, channel, options = {}) {
   const root = (agent) =>
     agent && typeof agent.id === "string" && NAME.test(agent.id) && !agent.parent;
   const roots = () => agents().filter(root);
+  const turns = new Map();
+  // Wake only the live session. A notification is never a delivery: the
+  // regular inbox still claims, expires and checks each request exactly once.
+  const watchers = new Map();
+  const unwatch = (id) => {
+    const watcher = watchers.get(id);
+    watchers.delete(id);
+    watcher?.close();
+  };
+  const watch = (id) => {
+    if (watchers.has(id)) return;
+    const dir = folder("prompts", id);
+    // Only HUD creates the private session inbox on Windows: an elevated
+    // Harness would give it to Administrators. Watch the prepared parent
+    // recursively so the first steer still wakes a running turn immediately.
+    const parent = process.platform === "win32";
+    if (!parent) directory(dir);
+    const watcher = (options.watch ?? fs.watch)(parent ? folder("prompts") : dir, {
+      persistent: false, recursive: parent,
+    }, (_, name) => quietly(() => {
+      if (stopped || watchers.get(id) !== watcher || (name && !name.endsWith(".json"))) return;
+      if (parent && name && path.dirname(name) !== id) return;
+      const agent = roots().find((candidate) => candidate.id === id);
+      if (agent && runningTurn(agent) !== undefined) left.prompts([agent]);
+    }));
+    watchers.set(id, watcher);
+    watcher.on("error", () => {
+      if (watchers.get(id) === watcher) unwatch(id);
+    });
+  };
   const checkIn = (agent) => {
+    const turn = runningTurn(agent);
     let has;
     try {
       has = tools.session(agent);
     } catch {}
+    quietly(() => turn === undefined ? unwatch(agent.id) : watch(agent.id));
     write(folder("sessions", `${agent.id}.json`), {
       at: now(),
       host,
       channelVersion: CHANNEL_VERSION,
+      ...(watchers.has(agent.id) ? { liveInbox: true } : {}),
+      ...(turn !== undefined ? { turn: String(turn) } : agent.status === "idle" ? { turn: null } : {}),
       ...(typeof has === "boolean" ? { hudTools: has } : {}),
     });
+    turns.set(agent.id, turn);
     checkedIn.add(agent.id);
   };
   const end = (id) => {
+    unwatch(id);
+    turns.delete(id);
     tools.forget(id);
     if (!checkedIn.delete(id)) return;
     quietly(() => write(folder("sessions", `${id}.json`), { ended: now() }));
@@ -381,6 +418,17 @@ export function start(ctx, channel, options = {}) {
 
   quietly(checkIns);
   every(timing.checkIn, checkIns);
+  // Observe transitions without scanning idle inboxes or rewriting all
+  // check-ins at the active rate. Keep the original timer for idle work.
+  every(options.transitionMs ?? Math.min(200, timing.prompts), () => {
+    const active = [];
+    for (const agent of roots()) {
+      const turn = runningTurn(agent);
+      if (turn !== turns.get(agent.id)) quietly(() => checkIn(agent));
+      if (turn !== undefined && !watchers.has(agent.id)) active.push(agent);
+    }
+    if (active.length) left.prompts(active);
+  });
   every(timing.prompts, left.prompts);
   every(timing.prompts, left.starts);
   every(timing.prompts, archives);

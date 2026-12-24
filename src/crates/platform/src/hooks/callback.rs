@@ -10,6 +10,7 @@ use agent_hud_core::requests::Requests;
 /// while `keep_waiting` holds and until the request's deadline. None when the
 /// request is not one, its reviewer is not the user, or no answer came.
 pub(super) fn wait_for_answer(
+    data: &std::path::Path,
     requests: &Requests,
     reminders: &reminders::Reminders,
     source: &str,
@@ -17,6 +18,13 @@ pub(super) fn wait_for_answer(
     payload: &serde_json::Value,
     keep_waiting: impl Fn() -> bool,
 ) -> Option<serde_json::Value> {
+    if source.starts_with("custom-") {
+        let ticket = super::custom::ask(data, source, payload, requests)?;
+        let id = ticket.id.clone();
+        let answer = wait(requests, ticket, keep_waiting);
+        requests.settle_native(&id);
+        return answer;
+    }
     let request = agent_hud_agents::parse_request(source, payload).ok()??;
     if request.requires_user_reviewer && !reviewer::is_user(requests, &request.source, payload) {
         return None;
@@ -33,6 +41,13 @@ pub(super) fn wait_for_answer(
     }
     reminders.record(source, flag, payload);
     let ticket = requests.register(request, now_ms());
+    wait(requests, ticket, keep_waiting)
+}
+fn wait(
+    requests: &Requests,
+    ticket: agent_hud_core::requests::Ticket,
+    keep_waiting: impl Fn() -> bool,
+) -> Option<serde_json::Value> {
     let response = loop {
         if !keep_waiting() {
             break None;
@@ -44,10 +59,12 @@ pub(super) fn wait_for_answer(
             Ok(response) => break response,
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break None,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                if requests
-                    .deadline(&ticket.id)
-                    .is_none_or(|at| now_ms() >= at)
-                {
+                let Some(deadline) = requests.deadline(&ticket.id) else {
+                    break None;
+                };
+                let now = now_ms();
+                if now >= deadline {
+                    requests.expire(now);
                     break None;
                 }
             }
@@ -94,6 +111,34 @@ mod tests {
         payload
     }
 
+    #[test]
+    fn a_callback_deadline_closes_the_request_as_a_timeout_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut core = agent_hud_core::AgentHudCore::new(vec![], dir.path().join("data"));
+        let (tx, rx) = std::sync::mpsc::channel();
+        core.on_standard_event(move |event| tx.send(event).unwrap());
+        let requests = core.requests();
+        requests.set_hold_ms(1);
+        assert!(wait_for_answer(
+            std::path::Path::new("."),
+            &requests,
+            &reminders::Reminders::default(),
+            "claude",
+            "--permission-hook",
+            &claude_asks(None),
+            || true
+        )
+        .is_none());
+        let open = rx.try_recv().unwrap();
+        let close = rx.try_recv().unwrap();
+        assert_eq!(
+            open.metadata()["request_id"],
+            close.metadata()["request_id"]
+        );
+        assert_eq!(close.metadata()["answered_by"], "timeout");
+        assert!(rx.try_recv().is_err());
+    }
+
     /// Approved automatically: Claude Code hears Allow at once, with no
     /// card; a client it is off for still waits for the user.
     #[test]
@@ -106,6 +151,7 @@ mod tests {
         })));
         let ask = |client| {
             wait_for_answer(
+                std::path::Path::new("."),
                 &requests,
                 &reminders,
                 "claude",

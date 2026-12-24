@@ -57,6 +57,7 @@ impl crate::AgentHudCore {
     /// The reading half of a collection pass: new log lines, the indexes the
     /// session list joins, and the notice the snapshot carries.
     pub(crate) fn collect(&mut self) {
+        self.prepare_timing();
         let previous_pending = self.reads.pending.len();
         let started = std::time::Instant::now();
         self.queue_due_bot_poll();
@@ -66,15 +67,7 @@ impl crate::AgentHudCore {
             self.usage_projection = None;
         }
         self.finish_indexing_run();
-        let remaining = self.waiting_reads();
-        // The conversation store's missing spans wait until the logs are
-        // indexed, so they never slow the first reads. After that they wait
-        // for no log: a new session reaches the store only this way, and one
-        // log that keeps waiting must not keep every new session out.
-        self.reads.settled |= remaining == 0;
-        if self.reads.settled {
-            self.catch_up_conversations();
-        }
+        let remaining = self.historical_reads().count();
         // The lists agents keep of their own sessions are read every pass, so
         // archiving a session there needs no log change to show.
         if self.own_lists.refresh(&self.provider_roots) {
@@ -165,6 +158,8 @@ impl crate::AgentHudCore {
         self.source_notice.hash(&mut hash);
         self.storage_issue.hash(&mut hash);
         self.reads.pending.len().hash(&mut hash);
+        self.reads.recent_input.hash(&mut hash);
+        self.indexing_run.is_some().hash(&mut hash);
         (
             self.usage_projection.is_none(),
             self.meters.view.is_none(),
@@ -248,11 +243,15 @@ impl crate::AgentHudCore {
                 self.reads.failed.pausing(path, now)
             })
         });
+        let pending = self.historical_reads().count();
         let indexing = json!({
             "complete": self.database.is_some()
                 && self.storage_issue.is_none()
-                && self.reads.pending.is_empty(),
-            "pending": self.reads.pending.len(),
+                && pending == 0,
+            "pending": pending,
+            "startedAtMs": self.reads.timing.as_ref().and_then(|t| t.started),
+            "lastDurationMs": self.reads.timing.as_ref().and_then(|t| t.last_ms),
+            "recentRead": self.recent_index_read(),
             "kind": self.indexing_run.map(data_version::Run::name),
             "dataVersion": crate::DATA_VERSION,
             "bytesDone": bytes_done,

@@ -11,7 +11,8 @@ import {
 } from "./SettingsControls";
 import { GlassRow } from "./display/GlassRow";
 import { languages } from "@agent-hud/ui/format";
-import { useT } from "@agent-hud/ui/format-context";
+import { indexingText, runTime } from "@agent-hud/ui/text/indexing";
+import { useFormat, useT } from "@agent-hud/ui/format-context";
 import {
   Notice,
   Column,
@@ -25,7 +26,7 @@ import { usePending } from "./use-pending";
 import { usesMacWords } from "../lib/host-os";
 
 const appearanceKeys = ["appearance", "language"];
-const usageKeys = ["quotaDisplay"];
+const usageKeys = ["quotaDisplay", "reindex"];
 const startupKeys = ["launchAtLogin", "showMenuBarIcon"];
 
 export function GeneralPane({
@@ -41,6 +42,9 @@ export function GeneralPane({
       );
   }, []);
   const t = useT();
+  const { language } = useFormat();
+  const progress = indexingText(snapshot.indexing, language);
+  const previous = snapshot.indexing?.lastDurationMs;
   const mac = usesMacWords(snapshot);
   const { pending, error, run } = usePending();
   const [savedKey, setSavedKey] = useState("");
@@ -136,6 +140,42 @@ export function GeneralPane({
                 ]}
                 change={setting("quotaDisplay")}
               />
+            </Row>
+            <Row
+              title={t("Usage history")}
+              subtitle={
+                progress ? (
+                  <>
+                    {progress.status ?? progress.title}
+                    {progress.recent && (
+                      <div style={{ overflowWrap: "anywhere" }}>
+                        {progress.recent}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {t(
+                      "Reread all local logs to rebuild token and cost totals. This may take a while.",
+                    )}
+                    {previous != null && (
+                      <div>
+                        {t("Last run: {{time}}", { time: runTime(previous) })}
+                      </div>
+                    )}
+                  </>
+                )
+              }
+            >
+              <SmallButton
+                disabled={pending || Boolean(snapshot.indexing?.kind)}
+                onClick={() => {
+                  setSavedKey("reindex");
+                  void run(() => action("reindex"));
+                }}
+              >
+                {snapshot.indexing?.kind ? t("Indexing…") : t("Reindex")}
+              </SmallButton>
             </Row>
             {problem(usageKeys)}
           </Section>

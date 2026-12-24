@@ -12,13 +12,14 @@ pub(super) fn second_prompt(
     receipt: &Receipt,
 ) -> Result<Receipt> {
     if !acp.running(request.provider, &request.session_id) {
-        let none = format!("No turn Agent HUD sent runs in this {name} session.");
+        let none = format!("{NO_TURN_TO_STEER} in this {name} session.");
         return Err(Failure::Rejected(none));
     }
     match acp.steer(request.provider, &request.session_id, &request.text) {
         Ok(()) => Ok(Receipt {
             state: DeliveryState::Steered,
             reason: None,
+            channel: Some(agent_hud_agents::brand::Means::Acp),
             ..receipt.clone()
         }),
         Err(AcpError::Uncertain(_)) => Err(Failure::AcceptanceUncertain),

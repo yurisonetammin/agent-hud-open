@@ -108,6 +108,14 @@ impl Held {
         let global = json!({"projects": projects});
         atomic_json(&self.fixture.home().join(".claude.json"), &global).unwrap();
     }
+    fn disconnect(&self) {
+        fs::remove_file(
+            self.fixture
+                .root
+                .join(format!("claude-channel/sessions/{SESSION}.json")),
+        )
+        .unwrap();
+    }
     fn send(&self, id: &str, by: By) -> Result<Receipt> {
         let request = json!({"provider": "claude", "sessionId": SESSION, "requestId": id, "text": "go on", "form": "own"});
         let request = serde_json::from_value(request).unwrap();
@@ -134,8 +142,16 @@ fn the_persons_message_takes_an_idle_session_from_its_program() {
     let held = Held::new();
     let app = App::start();
     app.is(&held.registry, "idle");
+    held.send("direct", By::Remote).unwrap();
+    assert!(app.runs() && held.left("direct") && (held.commands)().is_empty());
+    held.disconnect();
     let receipt = held.send("one", By::Remote).unwrap();
     assert!(!app.runs(), "the app's process of the session has ended");
+    let note = record::read(&held._drivers.receipts, Provider::Claude, SESSION).unwrap();
+    assert_eq!(
+        note.origin.as_deref(),
+        Some(agent_hud_agents::split::CLAUDE_DESKTOP)
+    );
     assert_eq!((held.commands)(), resumed());
     assert_eq!(receipt.state, DeliveryState::Waiting);
     assert_eq!(receipt.reason, None);
@@ -149,6 +165,7 @@ fn the_persons_message_takes_an_idle_session_from_its_program() {
 fn a_turn_is_waited_for_and_never_cut_off() {
     let held = Held::new();
     let app = App::start();
+    held.disconnect();
     for status in ["busy", "waiting", "shell"] {
         app.is(&held.registry, status);
         let receipt = held.send(status, By::Here).unwrap();
@@ -201,6 +218,7 @@ fn an_agents_message_a_steer_and_a_switch_that_is_off_take_nothing() {
     assert!((held.commands)().is_empty());
     let on = json!({"takeOver": false, "takeOverOn": ["claude", "claude-desktop"]});
     atomic_json(&settings, &json!({"settings": on})).unwrap();
+    held.disconnect();
     held.send("on", By::Here).unwrap();
     assert!(!app.runs());
 }
@@ -288,4 +306,26 @@ fn a_thread_is_between_turns_only_where_its_log_says_so() {
         fs::write(&log, lines.join("\n")).unwrap();
         assert_eq!(between(), ended, "{lines:?}");
     }
+}
+
+#[test]
+fn a_sleeping_desktop_registry_entry_alone_never_authorizes_ending_a_worker() {
+    let held = Held::new();
+    let app = App::start();
+    atomic_json(
+        &held.registry,
+        &json!({"pid":app.pid, "sessionId":SESSION,
+        "kind":"interactive","entrypoint":"claude-desktop-3p","status":"idle","statusUpdatedAt":1}),
+    )
+    .unwrap();
+    atomic_json(
+        &held
+            .fixture
+            .root
+            .join(format!("claude-channel/sessions/{SESSION}.json")),
+        &json!({"at":millis(SystemTime::now()), "asleep":true, "channelVersion":3}),
+    )
+    .unwrap();
+    assert!(!held.clients.would_take_over(Provider::Claude, SESSION));
+    assert!(app.runs());
 }

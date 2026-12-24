@@ -3,7 +3,7 @@
 //! the HUD tools: the brand's fittings) is there, adding what is missing, and
 //! one result the person is shown in Settings. Nothing here is a setting:
 //! all of it goes in by default (owner, 2026-12-05), into the brands that
-//! are on.
+//! are on, unless explicitly paused in Hooks & Plugins.
 //!
 //! Each fitting stands one of: there; added now; ours but older than this
 //! copy, which only a write that failed leaves (hooks are brought up to the
@@ -18,10 +18,12 @@
 use agent_hud_runtime::brand::model::{self as brand, Fitting};
 use agent_hud_runtime::l10n::tr;
 use serde_json::{json, Value};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, PoisonError, RwLock};
 use tauri::{Emitter, Manager};
+mod configuration;
 #[path = "launch_check/tools.rs"]
 mod tools;
+static CONFIGURATION: RwLock<()> = RwLock::new(());
 use tools::{note_tools_added, tools};
 
 /// The last check's result, as Settings shows it.
@@ -118,7 +120,15 @@ fn stands(demo: bool, look: impl FnOnce() -> Outcome) -> Outcome {
     }
 }
 
+pub(crate) fn paused(id: &str) -> bool {
+    agent_hud_runtime::local_tools_directory()
+        .is_ok_and(|d| agent_hud_runtime::hooks::paused(&d, id))
+}
+
 fn check(app: &tauri::AppHandle) -> Value {
+    let _guard = CONFIGURATION
+        .write()
+        .unwrap_or_else(PoisonError::into_inner);
     let demo = crate::demo::leaves_clients_alone(app).is_err();
     let rows = agent_hud_runtime::brand_rows(&json!({})).unwrap_or(Value::Null);
     let here = |id: &str| {
@@ -130,7 +140,14 @@ fn check(app: &tauri::AppHandle) -> Value {
         row.is_some_and(|row| row["here"] == true)
     };
     let service = app.try_state::<super::service::Service>();
+    let data = agent_hud_runtime::local_tools_directory().ok();
     let on = |id: &str| {
+        if data
+            .as_ref()
+            .is_some_and(|d| agent_hud_runtime::hooks::paused(d, id))
+        {
+            return false;
+        }
         service.as_ref().is_none_or(|service| {
             let backend = service
                 .backend
@@ -240,6 +257,9 @@ fn plugin(app: &tauri::AppHandle, brand: &str) -> Outcome {
 /// person asked with its button.
 fn fix(app: &tauri::AppHandle, brand: &str, fitting: Fitting, fix: &str) -> Result<(), String> {
     crate::demo::leaves_clients_alone(app)?;
+    if agent_hud_runtime::hooks::paused(&agent_hud_runtime::local_tools_directory()?, brand) {
+        return Err("Resume this agent in Hooks & Plugins first".into());
+    }
     match (fitting, fix) {
         (Fitting::Plugin, _) if brand == "claude" => {
             super::claude_plugin::act(app, fix).map(|_| ())
@@ -289,6 +309,28 @@ pub async fn native_launch_check(
     }
     let mut after_fix = None;
     match action.as_str() {
+        "inventory" | "inspect" | "restore" | "repair" => {
+            return tauri::async_runtime::spawn_blocking(move || {
+                if action == "inventory" {
+                    return configuration::inventory(&app).map(Value::Array);
+                }
+                if action == "inspect" {
+                    let _guard = CONFIGURATION.read().unwrap_or_else(PoisonError::into_inner);
+                    return configuration::handle(&app, &action, brand.as_deref());
+                }
+                let _guard = CONFIGURATION
+                    .write()
+                    .unwrap_or_else(PoisonError::into_inner);
+                let result = configuration::handle(&app, &action, brand.as_deref());
+                *app.state::<LaunchCheck>()
+                    .0
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner) = None;
+                result
+            })
+            .await
+            .map_err(|e| e.to_string())?
+        }
         "status" => {}
         "run" | "fix" => {
             let again = app.clone();

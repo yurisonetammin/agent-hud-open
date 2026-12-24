@@ -10,6 +10,7 @@ use std::{collections::HashSet, path::PathBuf, time::SystemTime};
 
 mod archive;
 mod folder;
+pub(super) mod managed;
 mod session;
 mod steer;
 pub(in crate::delivery) use session::SessionDriver;
@@ -52,13 +53,29 @@ impl ClaudeChannel {
     }
     /// Reject input that cannot be handed over before the caller journals a send.
     pub(super) fn check_request(&self, request: &SendRequest, now: SystemTime) -> Result<()> {
+        if request.operation == Operation::Interrupt {
+            if !request.text.is_empty()
+                || request.sets_session()
+                || request.model.is_some()
+                || !request.images.is_empty()
+                || request
+                    .expected_turn_id
+                    .as_deref()
+                    .is_some_and(|s| s.trim().is_empty())
+            {
+                return Err(Failure::InvalidInput(
+                    "A stop accepts only a turn identity".into(),
+                ));
+            }
+            return self.stop_target(request, now).map(|_| ());
+        }
         let steer = request.operation == Operation::Steer;
         if !steer
             && request.operation != Operation::Automatic
             && request.operation != Operation::Enqueue
         {
             return Err(Failure::Unsupported(
-                "Claude's plugin submits a message once the session is idle or steers it into the turn in progress; it stops no turn".into(),
+                "Claude's plugin submits a message once the session is idle or steers it into the turn in progress".into(),
             ));
         }
         let command = slash::parse(&request.text).is_some();
@@ -67,7 +84,15 @@ impl ClaudeChannel {
                 "Claude plugins cannot submit slash commands".into(),
             ));
         }
-        if !self.loaded(now).contains(&request.session_id) {
+        let entry = self
+            .0
+            .fresh_entry(&request.session_id, now)
+            .ok_or_else(|| Failure::Unavailable(UNAVAILABLE_REASON.into()))?;
+        // A warm Desktop worker polls the durable inbox but won't claim
+        // ordinary prompts until its first turn. Never defer a control.
+        if entry["asleep"] == true
+            && (steer || command || request.model.is_some() || request.reasoning_effort.is_some())
+        {
             return Err(Failure::Unavailable(UNAVAILABLE_REASON.into()));
         }
         if steer {
@@ -82,6 +107,13 @@ impl ClaudeChannel {
         }
         Ok(())
     }
+    fn stop_target(&self, request: &SendRequest, now: SystemTime) -> Result<String> {
+        let active = self
+            .0
+            .stop_turn(&request.session_id, now)
+            .ok_or_else(|| Failure::Unavailable("Claude has no interruptible turn".into()))?;
+        Ok(request.expected_turn_id.clone().unwrap_or(active))
+    }
     /// Leaves the words for the plugin, to read back later how they went; a
     /// steer is waited for, and names its turn.
     pub(super) fn leave(
@@ -89,6 +121,16 @@ impl ClaudeChannel {
         request: &SendRequest,
         now: SystemTime,
     ) -> Result<(DeliveryState, Option<String>)> {
+        if request.operation == Operation::Interrupt {
+            let target = self.stop_target(request, now)?;
+            let (session, id) = (&request.session_id, &request.request_id);
+            self.0
+                .leave_for_turn(session, id, ("", false), "stop", Some(&target), now)?;
+            return super::steer::stopped(
+                || Ok(self.0.outcome(session, id)?),
+                "Claude did not take the stop in time",
+            );
+        }
         if request.operation == Operation::Steer {
             return self.steer(request, now);
         }
@@ -168,11 +210,17 @@ impl ClaudeChannel {
         session: &str,
         request: &str,
         now: SystemTime,
-    ) -> Result<Option<(DeliveryState, Option<String>)>> {
+    ) -> Result<
+        Option<(
+            DeliveryState,
+            Option<String>,
+            Option<agent_hud_agents::brand::Means>,
+        )>,
+    > {
         Ok(self
             .0
-            .state(session, request, now)?
-            .map(|(state, reason)| (delivery(state), reason)))
+            .state_with_channel(session, request, now)?
+            .map(|(state, reason, channel)| (delivery(state), reason, channel)))
     }
     pub(super) fn cancel(&self, session: &str, request: &str) -> Result<DeliveryState> {
         match self.0.cancel(session, request) {
@@ -235,6 +283,8 @@ pub(super) fn delivery(state: PromptState) -> DeliveryState {
     }
 }
 
+pub(super) const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
+
 /// Claude Code's models: it has no list to ask, so the short names it
 /// resolves itself (any full model name is taken too). Its own choice is
 /// the `model` in its user settings; none leaves it to the account.
@@ -244,7 +294,7 @@ pub(super) fn models(claude_config: &std::path::Path) -> models::Models {
         .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
         .unwrap_or_default();
     // `/effort`'s levels; a model that takes fewer is lowered by Claude Code.
-    let efforts = ["low", "medium", "high", "xhigh", "max"]
+    let efforts = EFFORTS
         .map(|id| models::ReasoningEffort {
             id: id.into(),
             name: id.into(),

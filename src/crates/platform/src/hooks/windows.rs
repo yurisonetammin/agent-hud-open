@@ -27,6 +27,12 @@ impl Server {
                 if !active.load(Ordering::Acquire) {
                     return None;
                 }
+                if flag == "hook" {
+                    if super::custom::receive(&folder, source, payload, &reminders) {
+                        wake();
+                    }
+                    return Some(json!({}));
+                }
                 if flag != "--permission-hook" {
                     // The event of a callback that could not write it (`entry`).
                     let mut response = json!({});
@@ -44,8 +50,10 @@ impl Server {
                 // An app that is going away says nothing: the hook then hands
                 // the request to the next app (`held`). A live app that leaves
                 // it to the client says so.
-                super::wait_for_answer(&requests, &reminders, source, flag, payload, waiting)
-                    .or_else(|| waiting().then(super::held::no_answer))
+                super::wait_for_answer(
+                    &folder, &requests, &reminders, source, flag, payload, waiting,
+                )
+                .or_else(|| waiting().then(super::held::no_answer))
             },
         );
         crate::os::pipe::Server::start(data, "hooks", PAYLOAD_LIMIT, PAYLOAD_LIMIT, handler)

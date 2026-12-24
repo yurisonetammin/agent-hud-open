@@ -227,6 +227,7 @@ pub(crate) fn processes() -> Result<Vec<ProcessInfo>, String> {
     processes.retain(|process| !process.executable.is_empty());
     Ok(processes)
 }
+pub(crate) use processes as codex_processes;
 /// This user's processes a DeepSeek Harness may run as
 /// (`deepseek_plugin::harness_runs`).
 pub(crate) fn harness_processes() -> Result<Vec<ProcessInfo>, String> {
@@ -241,6 +242,11 @@ pub(crate) fn listening_ports(pid: u32) -> Result<Vec<u16>, String> {
 
 pub(crate) fn source_roots(home: &Path) -> Vec<agent_hud_core::SourceRoot> {
     super::portable_cli_roots(home)
+}
+
+// Only the macOS adapter can verify a dedicated Claude Desktop resume worker.
+pub(crate) fn desktop_resumes(_pid: i32, _session: &str) -> bool {
+    false
 }
 
 /// Not implemented on this host: callers fall back to the client's link.

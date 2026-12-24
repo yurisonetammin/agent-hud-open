@@ -38,6 +38,7 @@ mod send_checks;
 mod sender_commit;
 mod sent;
 mod snapshot;
+pub use snapshot::find_in;
 mod start;
 mod starters;
 mod steer_itself;
@@ -183,6 +184,9 @@ pub struct Messaging {
 }
 
 impl Messaging {
+    pub fn starts(&self) -> Arc<SessionStarts> {
+        self.starts.clone()
+    }
     pub fn new(
         directory: &Path,
         places: Places,
@@ -294,7 +298,7 @@ impl Messaging {
                 let answer = if name == "send_message" {
                     self.send(&caller, commit.as_ref(), arguments, host, &extras, now)
                 } else {
-                    self.start(&caller, commit.as_ref(), arguments, host, now)
+                    self.start(&caller, commit.as_ref(), arguments, host, now, None)
                 };
                 self.calling = None;
                 if let Ok(Prepared::Answer(refusal)) = &answer {

@@ -30,11 +30,13 @@ mod os;
 mod packaged;
 pub use packaged::packaged;
 pub mod repo;
+pub mod standard_plugins;
 #[cfg(target_os = "windows")]
 #[path = "windows/session.rs"]
 pub mod windows_session;
 pub use accounts::{AccountService, CollectionGate, WebSignInDesk};
 pub use navigation::session_url;
+pub use os::gemini::{gemini_accessibility, GeminiTasks};
 #[cfg(target_os = "macos")]
 pub use os::registered_applications;
 
@@ -173,6 +175,10 @@ impl NativePlatform {
     }
     /// The core resolves a known session and validates source membership before this call.
     pub fn navigate_session(&self, target: &serde_json::Value) -> Result<bool, String> {
+        if target["kind"] == "gemini-conversation" {
+            return Ok(navigation::session_url(target)
+                .is_some_and(|url| os::open_url_in_app(agent_hud_agents::gemini::BUNDLE, &url)));
+        }
         if target["kind"] == "claude-project-thread" {
             return Ok(navigation::session_url(target)
                 .is_some_and(|url| os::open_url_in_app("com.anthropic.claudefordesktop", &url)));

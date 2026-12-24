@@ -13,6 +13,7 @@ mod clients;
 pub(crate) use clients::unsupported_notice_on;
 pub use clients::{launches_here, launches_on, os_name, system_name};
 mod completion;
+pub mod custom;
 mod endpoint;
 mod entry;
 pub(crate) mod failures;
@@ -21,6 +22,8 @@ mod hand_over_tests;
 mod held;
 mod inbox;
 mod install;
+mod inventory;
+pub use inventory::paused;
 pub mod mailbox;
 mod statusline_install;
 pub use statusline_install::AntigravityCliChange;
@@ -255,6 +258,13 @@ impl Hooks {
     }
     pub fn drain_events(&mut self) -> Vec<HookEvent> {
         let mut events = self.inbox.drain();
+        events.append(
+            &mut self
+                .reminders
+                .reports
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner),
+        );
         if let Some(observers) = &mut self.observers {
             events.extend(observers.drain());
         }

@@ -89,12 +89,20 @@ pub(super) fn run(
             Turn::Reminder | Turn::Look => {}
         }
         drop(changed);
-        let _turn = worker_collection
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let _turn = worker_collection.lock();
         let mut backend = worker_backend
             .lock_last()
             .unwrap_or_else(PoisonError::into_inner);
+        // Task controls can change without a filesystem event. A stream of
+        // unrelated passes must not postpone checking them indefinitely.
+        // Only a pass or look also checks open logs. Requests and hook
+        // reminders must not reset this clock.
+        let task_changed = if matches!(turn, Turn::Pass | Turn::Look) && look_at <= Instant::now() {
+            look_at = Instant::now() + LOOK;
+            backend.runtime.look_task_permissions()
+        } else {
+            false
+        };
         let method = match turn {
             Turn::Pass => Some("snapshot"),
             Turn::Request => Some("request_snapshot"),
@@ -104,7 +112,7 @@ pub(super) fn run(
                 .reminder_look()
                 .then_some("request_snapshot"),
             Turn::Look => {
-                if backend.runtime.look() {
+                if backend.runtime.look() || task_changed {
                     Some("snapshot")
                 } else {
                     // Nothing changed: the windows and the menu
@@ -127,13 +135,6 @@ pub(super) fn run(
                 method,
                 serde_json::json!({ "changesOnly": changes_only }),
             );
-        }
-        // Only a pass or a look checks the logs clients hold open.
-        // Requests and hooks' reminders arrive every few seconds
-        // while other sessions run, and must not keep postponing
-        // it (a VS Code Codex rollout waited 23 s, 2026-10-26).
-        if method == Some("snapshot") || matches!(turn, Turn::Look) {
-            look_at = Instant::now() + LOOK;
         }
         reminder_at = backend.runtime.next_log_reminder();
         due_at = backend.runtime.next_snapshot_due();

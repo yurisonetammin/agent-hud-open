@@ -70,6 +70,25 @@ pub(crate) async fn native_request(
                     params.get("params").cloned().unwrap_or(Value::Null),
                 );
         }
+        if method == "custom_agents" {
+            if !in_settings {
+                return Err("Custom agents are managed in Settings".into());
+            }
+            crate::demo::leaves_clients_alone(&app)?;
+            if let Some(pick) = params["pick"].as_str() {
+                return system::pick_agent_path(&app, pick);
+            }
+            let hooks = hooks.lock().unwrap_or_else(PoisonError::into_inner);
+            return hooks.custom_agents(&params);
+        }
+        if method == "standard_plugins" {
+            if !in_settings {
+                return Err("Plugins are managed in Settings".into());
+            }
+            crate::demo::leaves_clients_alone(&app)?;
+            let mut backend = backend.lock().unwrap_or_else(PoisonError::into_inner);
+            return backend.runtime.standard_plugin_settings(&params);
+        }
         if method == "set_agent_switch" {
             if !in_settings {
                 return Err("An agent's switch is turned in Settings".into());
@@ -167,7 +186,7 @@ pub(crate) async fn native_request(
             return result;
         }
         let _turn = matches!(method.as_str(), "snapshot" | "refresh" | "request_snapshot")
-            .then(|| collection.lock().unwrap_or_else(PoisonError::into_inner));
+            .then(|| collection.lock());
         let mut backend = backend.lock().unwrap_or_else(PoisonError::into_inner);
         // Success and failure notifications share this serial application owner.
         let edited=if method=="set_setting"{params["key"].as_str().map(str::to_owned)}else{None};

@@ -5,20 +5,25 @@
 //! desktop app, a terminal's Codex, another app's. A thread nobody holds is
 //! woken in the desktop app. On a computer without the desktop app nothing
 //! would ever run it, so a thread nobody holds runs the message in
-//! `codex exec resume` instead (`exec.rs`). A turn is never steered or
-//! stopped, and a message names no model or settings.
+//! `codex exec resume` instead (`exec.rs`). Only a live owner in managed.rs controls a turn.
 use super::*;
 use agent_hud_agents::brand::Kind;
 use std::path::Path;
 
+pub(super) mod approvals;
 mod archive;
 mod exec;
+pub(super) mod managed;
 pub(super) use exec::running;
 mod session;
+
+// An update prompt blocks resume before Codex opens the thread.
+pub(super) const RESUME_CONFIG: &str = "check_for_update_on_startup=false";
 pub(in crate::delivery) use session::SessionDriver;
 mod threads;
 #[cfg(all(test, unix))]
 pub(super) use threads::between_turns;
+pub(super) use threads::completed;
 pub use threads::{open_threads_excluding, thread_active, thread_archived, thread_open};
 mod model_list;
 #[cfg(windows)]
@@ -36,9 +41,6 @@ pub use route::QueueRoute;
 
 /// Agent HUD sends to Codex on every system.
 pub(crate) const SUPPORTED: bool = true;
-/// A new thread's first message runs in the model of whichever Codex takes
-/// it from the queue: none can be named for it.
-pub(crate) const MODEL_AT_START: bool = false;
 /// What a send may ask for: a message, a new thread, and the queue itself.
 pub(crate) const OPERATIONS: &[Operation] =
     &[Operation::Automatic, Operation::Start, Operation::Enqueue];
@@ -85,8 +87,9 @@ pub trait CodexTransport: Send + Sync {
 }
 /// The installed clients, reached through the Codex `queue` names; none
 /// where no Codex is installed.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct NativeCodexTransport {
+    pub requests: Option<agent_hud_core::requests::Requests>,
     pub queue: Option<QueueRoute>,
 }
 impl CodexTransport for NativeCodexTransport {
@@ -114,11 +117,11 @@ impl CodexTransport for NativeCodexTransport {
         _timeout: Duration,
     ) -> Result<Receipt> {
         deliver_own(
-            &process::NativeProcessRunner,
             data,
             target,
             request,
             self.queue.as_ref(),
+            self.requests.clone(),
         )
     }
     fn archives(&self) -> bool {
@@ -180,11 +183,13 @@ pub(super) fn deliver(
         &message_id,
         timeout,
     )?;
+    let channel = Some(handed.channel());
     let (state, reason) = match handed {
         Handed::Queued(reason) => (DeliveryState::Queued, reason),
         Handed::Running => (DeliveryState::Started, Some(exec::RUNNING.into())),
     };
     Ok(Receipt {
+        channel,
         provider: Provider::Codex,
         session_id: target.session_id.clone(),
         thread_id: target.thread_id.clone(),
@@ -205,6 +210,16 @@ pub(super) enum Handed {
     Queued(Option<String>),
     /// Into a `codex exec resume` started for it.
     Running,
+}
+
+impl Handed {
+    pub(super) fn channel(&self) -> agent_hud_agents::brand::Means {
+        use agent_hud_agents::brand::Means;
+        match self {
+            Self::Queued(_) => Means::Queue,
+            Self::Running => Means::Run,
+        }
+    }
 }
 
 /// The way a message takes to a thread.
@@ -272,14 +287,14 @@ pub fn desktop_installed(applications: &[std::path::PathBuf]) -> bool {
 /// Runs `request` in a `codex exec resume` of Agent HUD's own, for a thread
 /// it took over; refused while another program holds the thread again.
 pub(super) fn deliver_own(
-    runner: &dyn process::ProcessRunner,
     data: &Path,
     target: &SessionTarget,
     request: &SendRequest,
     queue: Option<&QueueRoute>,
+    requests: Option<agent_hud_core::requests::Requests>,
 ) -> Result<Receipt> {
     // A thread Agent HUD has takes a model, thinking level and permission
-    // level with each message; never a steer or a stop (Open: later).
+    // level with each message; live controls go directly to the owner.
     if matches!(request.operation, Operation::Steer | Operation::Interrupt) {
         return Err(Failure::Unsupported(QUEUE_ONLY.into()));
     }
@@ -293,19 +308,36 @@ pub(super) fn deliver_own(
     if thread_open(data, thread) {
         return Err(Failure::Unavailable(undelivered::REOPENED.into()));
     }
-    let settings = exec::settings(request);
-    exec::run_resumed(runner, route, data, thread, &request.text, &settings)?;
+    let mut server = process::StdioServer::for_turn(
+        &route.program()?,
+        data,
+        &route.environment,
+        Duration::from_secs(20),
+    )?;
+    let mut params = serde_json::json!({"threadId":thread});
+    model_list::thread_options(
+        &mut params,
+        request.model.as_deref(),
+        request.reasoning_effort.as_deref(),
+        request.permission.as_deref(),
+    );
+    let resumed = server.request("thread/resume", params)?;
+    if resumed["thread"]["id"] != thread {
+        return Err(Failure::Rejected("staleThread".into()));
+    }
+    let turn = managed::start(server, data, thread, &request.text, requests)?;
     Ok(Receipt {
+        channel: Some(agent_hud_agents::brand::Means::Run),
         provider: Provider::Codex,
         session_id: target.session_id.clone(),
         thread_id: target.thread_id.clone(),
         request_id: request.request_id.clone(),
         client_request_id: format!("agent-hud:{}", request.request_id),
-        turn_id: None,
+        turn_id: Some(turn),
         owner_client_id: None,
         state: DeliveryState::Started,
         at_ms: millis(SystemTime::now()),
-        reason: Some(exec::RUNNING.into()),
+        reason: None,
     })
 }
 

@@ -38,7 +38,7 @@ const hostInterval =
     : 15_000;
 
 serveStdio(() => {
-  const server = new McpServer({ name: "agent-hud", version: "0.1.1" });
+  const server = new McpServer({ name: "agent-hud", version: "0.1.2" });
   server.registerTool(
     "get_hud",
     {

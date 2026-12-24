@@ -72,6 +72,7 @@ impl Runtime {
         }
         Ok(Self {
             core,
+            subscriptions: None,
             platform,
             discover_host: false,
             path_reads: 0,
@@ -79,6 +80,7 @@ impl Runtime {
             accounts: None,
             legacy_database: None,
             hooks,
+            gemini_tasks: Default::default(),
             log_reminders: crate::log_reminders::LogReminders::default(),
             gate: crate::CollectionGate::default(),
             demo: Some(demo),

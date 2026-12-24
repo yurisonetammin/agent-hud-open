@@ -232,14 +232,32 @@ test("words a turn takes at once, or on a Harness with no inbox to read, start a
 });
 
 /** Leaves a steer for `session`, as the app does (`leave_steer`). */
-function leaveSteer(channel, id, text) {
+function leaveSteer(channel, id, text, turn) {
   const dir = path.join(channel, "prompts", session);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(
     path.join(dir, `${id}.json`),
-    JSON.stringify({ id, text, at: 1, expiresAt: Date.now() + 8_000, asUser: false, mode: "steer" }),
+    JSON.stringify({ id, text, at: 1, expiresAt: Date.now() + 8_000, asUser: false, mode: "steer", turn }),
   );
 }
+
+test("a delayed steer cannot enter a replacement Harness turn", async (t) => {
+  const { h, plugin, channel, json } = setup(t);
+  let sent = 0;
+  h.ctx.controller = { prompt: async () => { sent++; } };
+  h.agents.set(session, { id: session, status: "running", phase: { turn: 8 } });
+  leaveSteer(channel, "old", "old", "7");
+  leaveSteer(channel, "race", "race", "8");
+  plugin.tick();
+  assert.equal(json("sessions", session + ".json").turn, "8");
+  h.agents.set(session, { id: session, status: "running", phase: { turn: 9 } });
+  await until(() => json("prompts", session, "race.json").refused);
+  assert.match(json("prompts", session, "old.json").refused, /changed/);
+  assert.equal(sent, 0);
+  h.agents.set(session, { id: session, status: "idle" });
+  plugin.tick();
+  assert.equal(json("sessions", session + ".json").turn, null);
+});
 
 test("a steer goes into the turn in progress and names it", async (t) => {
   const { h, plugin, channel, json } = setup(t);
@@ -1100,4 +1118,34 @@ test("a broken loader or tools service never throws out of a check-in", (t) => {
   plugin.tick();
   assert.equal(typeof json("hosts", "4242.json").at, "number");
   assert.equal(typeof json("sessions", `${session}.json`).at, "number");
+});
+
+test("a live Harness turn receives a steer before either poll, exactly once", async (t) => {
+  let notify;
+  let closed = false;
+  const watch = (_, options, onChange) => {
+    notify = onChange;
+    return { on() {}, close() { closed = true; } };
+  };
+  const { h, plugin, channel, json } = setup(t, { transitionMs: 60_000, watch });
+  const agent = { id: session, status: "running", phase: { turn: 11 } };
+  h.agents.set(session, agent);
+  const calls = [];
+  h.ctx.controller = { prompt: async (item) => { calls.push(item.mode); return { accepted: true }; } };
+  plugin.tick();
+  if (process.platform === "win32") assert.equal(fs.existsSync(path.join(channel,"prompts",session)), false);
+  leaveSteer(channel, "wake", "correction", "11");
+  const name = process.platform === "win32" ? path.join(session, "wake.json") : "wake.json";
+  if (process.platform === "win32") {
+    notify("rename", path.join("other", "wake.json"));
+    assert.equal(calls.length, 0);
+  }
+  notify("rename", name);
+  notify("change", name);
+  await until(() => json("prompts", session, "wake.json").steeredInto === "11");
+  plugin.tick();
+  assert.deepEqual(calls, ["steer"]);
+  agent.status = "idle";
+  plugin.tick();
+  assert.equal(closed, true);
 });

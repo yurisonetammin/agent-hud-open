@@ -46,32 +46,28 @@ impl SessionStarts {
         if !self.antigravity_service() {
             return true;
         }
-        // Its brand lists its command line first.
-        let first = by_id(Provider::Antigravity.as_str())
-            .and_then(|brand| brand.engines.first())
-            .is_some_and(|engine| engine.kind == Kind::Cli);
+        // In smart mode only a managed start outranks an available app.
+        let brand = by_id(Provider::Antigravity.as_str()).expect("Antigravity brand");
         let open = closed_entirely(self.access, Provider::Antigravity, Use::CommandLine).is_none();
-        first && open && self.agy().is_ok()
-    }
-    /// Whether a Smart start goes to the running Antigravity app rather
-    /// than its command line (#246): the person then sees the session in
-    /// the app. Only with the language server's route open, no engine chosen
-    /// alone, and a start that names no model or permission level, which
-    /// are offered as the command line names them.
-    pub(super) fn antigravity_in_app(&self, request: &StartRequest) -> bool {
-        let named = request.model.is_some() || request.permission.is_some();
-        if named || pinned_kind().is_some() || !self.antigravity_service() {
-            return false;
-        }
-        match &self.applications {
-            Some(_) => self.antigravity_app,
-            None => crate::clients::antigravity::service::app_running(),
-        }
-    }
-    /// Tests say whether the Antigravity app runs.
-    #[cfg(any(test, feature = "fixtures"))]
-    pub fn set_antigravity_app(&mut self, running: bool) {
-        self.antigravity_app = running;
+        let ready = open && self.starts_over_acp(Provider::Antigravity) && self.agy().is_ok();
+        let here = crate::brand::Here {
+            os: crate::brand::OS,
+            record: &[],
+            known: &|_| true,
+            on: &|_| true,
+            chosen: &crate::brand::chosen,
+        };
+        crate::brand::for_start(brand, &here, false, &|engine, way| {
+            if engine.kind == Kind::Cli {
+                way.starts_managed() && ready
+            } else {
+                self.desktop(Provider::Antigravity)
+            }
+        })
+        .took
+        .map_or(open && self.agy().is_ok(), |(engine, _)| {
+            engine.kind == Kind::Cli
+        })
     }
     pub(super) fn start_antigravity_headless(
         &self,
@@ -126,6 +122,7 @@ impl SessionStarts {
                 }
             };
             return Ok(StartReceipt {
+                channel: Some(agent_hud_agents::brand::Means::Run),
                 code: None,
                 words: None,
                 provider: Provider::Antigravity,

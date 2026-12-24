@@ -59,8 +59,14 @@ fn a_steer_reads_taken_until_claude_code_takes_it_into_the_turn() {
     let service = fixture.service(Provider::Claude);
     let handed = json!({"takenAt":1,"queuedAt":2,"steering":TURN});
     let answering = plugin(&fixture, handed.clone());
-    let sent = service.send(steer()).unwrap();
+    let sent = service
+        .send(SendRequest {
+            expected_turn_id: Some(TURN.into()),
+            ..steer()
+        })
+        .unwrap();
     let left = answering.join().unwrap();
+    assert_eq!(left["turn"], TURN);
     assert_eq!(left["mode"], "steer");
     assert_eq!(left["asUser"], true, "the person's own words stay theirs");
     assert_eq!(left["text"], "fixture prompt only");
@@ -162,6 +168,13 @@ fn only_a_session_whose_plugin_takes_a_steer_is_offered_one() {
     };
     assert_eq!(steers(), takes);
     let sessions = fixture.paths().claude_channel.join("sessions");
+    for entry in [
+        json!({"steers":true,"stopTurn":null}),
+        json!({"steers":true,"asleep":true}),
+    ] {
+        atomic_json(&sessions.join(format!("{SESSION}.json")), &entry).unwrap();
+        assert_eq!(steers(), TurnControls::default());
+    }
     atomic_json(
         &sessions.join(format!("{SESSION}.json")),
         &json!({"ended":1}),
@@ -192,4 +205,74 @@ fn a_message_that_changes_the_session_is_no_steer() {
         assert!(service.send(request).is_err());
     }
     assert!(!fixture.prompt().exists());
+}
+
+#[test]
+fn claude_stop_requires_a_live_turn_and_returns_the_plugin_receipt() {
+    let fixture = Fixture::new();
+    steerable(&fixture);
+    let service = fixture.service(Provider::Claude);
+    let stop = SendRequest {
+        operation: Operation::Interrupt,
+        text: String::new(),
+        ..steer()
+    };
+    assert!(!service.turn_controls(Provider::Claude, SESSION).stop);
+    assert!(service.send(stop.clone()).is_err());
+    assert!(!fixture.prompt().exists());
+    let file = fixture
+        .paths()
+        .claude_channel
+        .join("sessions")
+        .join(format!("{SESSION}.json"));
+    atomic_json(
+        &file,
+        &json!({"stopTurn":TURN,"steers":true,"at":millis(SystemTime::now())}),
+    )
+    .unwrap();
+    assert_eq!(
+        service.turn_controls(Provider::Claude, SESSION),
+        TurnControls {
+            steer: true,
+            stop: true
+        }
+    );
+    let answering = plugin(&fixture, json!({"takenAt":1,"stoppedAt":2,"stopped":TURN}));
+    let receipt = service.send(stop.clone()).unwrap();
+    let left = answering.join().unwrap();
+    assert_eq!(left["mode"], "stop");
+    assert_eq!(left["turn"], TURN);
+    assert_eq!(receipt.state, DeliveryState::Interrupted);
+    assert_eq!(receipt.turn_id.as_deref(), Some(TURN));
+    atomic_json(&file, &json!({"ended":true})).unwrap();
+    assert!(!service.turn_controls(Provider::Claude, SESSION).stop);
+    assert_eq!(
+        service.send(stop).unwrap().state,
+        DeliveryState::Interrupted
+    );
+}
+
+#[test]
+fn sleeping_desktop_queues_words_but_never_a_turn_control() {
+    let fixture = Fixture::new();
+    fixture.checkin();
+    let service = fixture.service(Provider::Claude);
+    let file = fixture
+        .paths()
+        .claude_channel
+        .join("sessions")
+        .join(format!("{SESSION}.json"));
+    atomic_json(
+        &file,
+        &json!({"at":millis(SystemTime::now()),"asleep":true,"steers":true,"channelVersion":2}),
+    )
+    .unwrap();
+    assert!(service.send(steer()).is_err());
+    assert!(!fixture.prompt().exists());
+    let send = || service.send(request(Provider::Claude)).unwrap();
+    assert_eq!(send().state, DeliveryState::Waiting);
+    assert!(fixture.prompt().is_file());
+    fixture.checkin();
+    atomic_json(&fixture.prompt(), &json!({"takenAt":1,"startedAt":2})).unwrap();
+    assert_eq!(send().state, DeliveryState::Started);
 }

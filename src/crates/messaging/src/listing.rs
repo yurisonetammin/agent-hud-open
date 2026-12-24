@@ -181,6 +181,10 @@ impl Messaging {
             "claude" if by != By::Agent && self.clients.would_take_over(Provider::Claude, id) => {
                 (json!(true), words::claude_ready(language))
             }
+            "claude" if self.clients.asleep(Provider::Claude, id) => (
+                Value::Null,
+                agent_hud_core::l10n::tr_in(language, "Claude Desktop is waiting for your first message in this session. Queued messages will follow it."),
+            ),
             "claude" => (json!(false), words::claude_not_loaded(language)),
             "deepseek" if !self.preferences.deepseek => {
                 (json!(false), DEEPSEEK_MESSAGES_OFF.into())
@@ -203,7 +207,15 @@ impl Messaging {
             // One Agent HUD started goes to its agy server, whatever the
             // language server's switch says.
             "antigravity" if self.clients.to_server(Provider::Antigravity, id) => {
-                (Value::Null, words::antigravity_started(language))
+                let ready = self.clients.managed_antigravity_ready(id);
+                let reason = match ready {
+                    Some(false) => agent_hud_core::l10n::tr_in(
+                        language,
+                        "Agent HUD does not drive Antigravity CLI here",
+                    ),
+                    _ => words::antigravity_started(language),
+                };
+                (json!(ready), reason)
             }
             // On its command line's route only its ACP server can say
             // whether it started the session.

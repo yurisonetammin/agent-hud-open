@@ -22,6 +22,17 @@ impl LocalClients {
         asked: Asked<'_>,
         now: SystemTime,
     ) -> Result<Receipt> {
+        self.send_linked(request, asked, now, None)
+    }
+
+    /// Carry an existing message id to subscribers without changing request identity.
+    pub fn send_linked(
+        &self,
+        request: SendRequest,
+        asked: Asked<'_>,
+        now: SystemTime,
+        message_id: Option<&str>,
+    ) -> Result<Receipt> {
         if let Some(refused) = self.codex_turn_refused(&request) {
             return Err(refused);
         }
@@ -106,6 +117,7 @@ impl LocalClients {
             request_id: request.request_id.clone(),
             client_request_id: format!("agent-hud:{}", request.request_id),
             turn_id: None,
+            channel: None,
             owner_client_id: None,
             state: DeliveryState::Uncertain,
             at_ms: millis(now),
@@ -114,12 +126,16 @@ impl LocalClients {
         // Persist before any mutation. A crash can leave an uncertain attempt, never a
         // fresh send with the same identity. The journal intentionally stores no text.
         let attempt = Attempt {
+            trace: (request.operation != Operation::Interrupt)
+                .then(|| lifecycle::Trace::new(&request.text, message_id, receipt.at_ms)),
             fingerprint,
             receipt,
             settled: false,
         };
         let seized = match self.seizes(&request, &target, asked.by) {
-            Seize::AfterTurn => return self.keep(&request, &target, asked, (&file, attempt)),
+            Seize::AfterTurn => {
+                return self.keep(&request, &target, asked, (&file, attempt), message_id)
+            }
             Seize::Now => self.seize(&request),
             Seize::No => Ok(()),
         };
@@ -128,6 +144,7 @@ impl LocalClients {
         self.check_ready(&request, asked, now)
             .map_err(|not| seized.err().unwrap_or(not))?;
         write_attempt(&file, &attempt, true)?;
+        events::submitted(&file, &request, asked, message_id);
         self.hand(&request, &target, asked, (&file, attempt), now)
     }
     /// Whether the client can be handed `request` now.
@@ -138,6 +155,9 @@ impl LocalClients {
         now: SystemTime,
     ) -> Result<()> {
         if request.provider == Provider::Claude {
+            if self.claude_sessions.owns(&request.session_id) {
+                return claude::managed::check(request);
+            }
             self.check_slash(request, asked.by)?;
             ClaudeChannel::new(self.paths.claude_channel.clone()).check_request(request, now)?;
         }
@@ -167,7 +187,10 @@ impl LocalClients {
         // A session Agent HUD started with the client's own server is
         // that server's; a way behind a switch is on as the rules in use
         // say (the saved switches, outside tests).
-        let ours = self.to_server(request.provider, &request.session_id);
+        let ours = taken
+            || (request.provider == Provider::Claude
+                && self.claude_sessions.owns(&request.session_id))
+            || self.to_server(request.provider, &request.session_id);
         let service_on =
             closed_entirely(self.access, Provider::Antigravity, Use::LocalService).is_none();
         let on = |switch: &agent_hud_agents::brand::Switch| {
@@ -180,10 +203,18 @@ impl LocalClients {
         let way = way_of(request, ours, &on);
         let sent = match request.provider {
             Provider::Claude => match way {
+                Some(Ok(Means::Run)) => self.claude_sessions.send(request).map(|(state, turn)| {
+                    receipt.state = state;
+                    receipt.turn_id = turn;
+                    receipt.channel = Some(Means::Run);
+                    receipt.reason = None;
+                    receipt.clone()
+                }),
                 Some(Ok(Means::Plugin)) => ClaudeChannel::new(self.paths.claude_channel.clone())
                     .leave(request, now)
                     .map(|(state, turn)| {
                         receipt.state = state;
+                        receipt.channel = Some(Means::Plugin);
                         receipt.turn_id = turn;
                         receipt.reason = None;
                         receipt.clone()
@@ -193,7 +224,22 @@ impl LocalClients {
             },
             // Codex's transport is asked only where the brand has a way.
             Provider::Codex => match way {
-                Some(Err(why)) if !taken => Err(Failure::Unsupported(why)),
+                Some(Err(why)) => Err(Failure::Unsupported(why)),
+                Some(Ok(Means::Run))
+                    if matches!(request.operation, Operation::Steer | Operation::Interrupt) =>
+                {
+                    codex::managed::control(&self.paths.codex_data, request).map(|turn| {
+                        receipt.turn_id = Some(turn);
+                        receipt.channel = Some(Means::Run);
+                        receipt.reason = None;
+                        receipt.state = if request.operation == Operation::Interrupt {
+                            DeliveryState::Interrupted
+                        } else {
+                            DeliveryState::Steered
+                        };
+                        receipt.clone()
+                    })
+                }
                 _ => self.send_to_codex(target, request),
             },
             // Its ACP server for the sessions Agent HUD started with it;
@@ -213,6 +259,7 @@ impl LocalClients {
             .and_then(|channel| channel.leave(request, now))
             .map(|(state, turn)| {
                 receipt.state = state;
+                receipt.channel = Some(Means::Plugin);
                 receipt.turn_id = turn;
                 receipt.reason = None;
                 receipt.clone()
@@ -250,6 +297,11 @@ impl LocalClients {
                 };
                 receipt.reason = Some(error.to_string());
             }
+        }
+        // Managed Claude owns the queue. Its accepted steer has no plugin
+        // file and must not expire as a missing plugin acknowledgement.
+        if receipt.provider == Provider::Claude && receipt.channel == Some(Means::Run) {
+            attempt.settled = true;
         }
         attempt.receipt = receipt.clone();
         // The transport has already been called. If recording its result fails,
@@ -351,9 +403,11 @@ fn validate(request: &SendRequest, taken: bool) -> Result<()> {
         return Err(Failure::InvalidInput("session/request/text".into()));
     }
     // Codex says itself what it never takes, before anything is recorded.
-    if let Some(why) = (request.provider == Provider::Codex && !taken)
-        .then(|| codex::refusal(request))
-        .flatten()
+    if let Some(why) = (request.provider == Provider::Codex
+        && !taken
+        && !matches!(request.operation, Operation::Steer | Operation::Interrupt))
+    .then(|| codex::refusal(request))
+    .flatten()
     {
         return Err(why);
     }

@@ -63,6 +63,7 @@ impl CodexTransport for Codex {
             request_id: request.request_id.clone(),
             client_request_id: format!("agent-hud:{}", request.request_id),
             turn_id: None,
+            channel: None,
             owner_client_id: None,
             state: DeliveryState::Queued,
             at_ms: 0,
@@ -100,6 +101,7 @@ impl AntigravityTransport for Antigravity {
             request_id: request.request_id.clone(),
             client_request_id: format!("agent-hud:{}", request.request_id),
             turn_id: None,
+            channel: None,
             owner_client_id: None,
             state: DeliveryState::Queued,
             at_ms: 0,
@@ -1924,6 +1926,23 @@ fn with_no_limit_the_passes_go_on() {
 }
 
 #[test]
+fn a_sleeping_claude_desktop_keeps_the_agent_message_until_the_plugin_wakes() {
+    let mut world = World::on();
+    world.check_in(CLAUDE);
+    std::fs::write(
+        world.channel.join(format!("sessions/{CLAUDE}.json")),
+        br#"{"at":1,"asleep":true,"channelVersion":2}"#,
+    )
+    .unwrap();
+    let sent = world.send(("codex", CODEX), CLAUDE, "Wait for the desktop");
+    assert_eq!(sent["state"], "queued", "{sent}");
+    let id = sent["id"].as_str().unwrap();
+    world.check_in(CLAUDE);
+    world.plugin_began(CLAUDE, id);
+    assert_eq!(world.read(&sent["id"])["state"], "started");
+}
+
+#[test]
 fn as_the_user_a_message_still_counts_because_agent_hud_knows_its_own_words() {
     let mut world = World::new(Preferences {
         enabled: true,
@@ -2061,7 +2080,7 @@ fn words_sent_as_the_user_never_start_a_session_with_a_slash_command() {
 }
 
 #[test]
-fn a_claude_job_bound_for_the_desktop_app_is_handed_on_to_follow() {
+fn a_default_claude_start_stays_on_the_cli_even_with_desktop_installed() {
     let mut world = World::on();
     world.fixture.install("Claude.app", false, true);
     let started = world.call(
@@ -2070,10 +2089,8 @@ fn a_claude_job_bound_for_the_desktop_app_is_handed_on_to_follow() {
         json!({"client":"claude","text":"Run the whole suite"}),
     );
     assert_eq!(started["state"], "started", "{started}");
-    let followed = world.followed.lock().unwrap().clone();
-    assert_eq!(followed.len(), 1);
-    assert!(followed[0].handoff_pending);
-    assert_eq!(followed[0].session_id.as_deref(), Some(STARTED));
+    assert_eq!(started["sessionId"], STARTED);
+    assert!(world.followed.lock().unwrap().is_empty());
 }
 
 #[test]

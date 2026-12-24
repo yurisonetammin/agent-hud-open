@@ -102,7 +102,12 @@ impl Pending {
                 agent: Some(&self.message.to.client),
             };
             clients
-                .send_as(request.clone(), asked, std::time::SystemTime::now())
+                .send_linked(
+                    request.clone(),
+                    asked,
+                    std::time::SystemTime::now(),
+                    Some(&self.message.id),
+                )
                 .map_err(|e| e.to_string())
         };
         match &self.work {
@@ -145,7 +150,7 @@ impl Pending {
                 offers,
             } => {
                 let receipt = starts
-                    .start_as(request.clone(), offers, By::Agent)
+                    .start_linked(request.clone(), offers, By::Agent, Some(&self.message.id))
                     .map_err(|e| e.to_string());
                 if let Ok(receipt) = &receipt {
                     clients.started(receipt, &self.surface, now);
@@ -283,6 +288,9 @@ impl Messaging {
             .or_else(|| self.waits_for_its_hook(&message, language));
         message.code = outcome_code(&delivered, state);
         // Its record and the person's are kept together, then the journal's.
+        if again && start {
+            return self.finish_redirect(message, language);
+        }
         if let (true, Some(draft)) = (again, &draft) {
             if let Some((bubble, to, left)) = plane.filter(|_| state != "refused") {
                 (self.fly)(flight(&bubble, &to, left, false, false));

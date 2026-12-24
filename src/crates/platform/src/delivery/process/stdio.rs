@@ -1,14 +1,14 @@
-//! A short-lived Codex app-server on stdio: one JSON-RPC request at a time,
+//! A Codex app-server on stdio: one JSON-RPC request at a time,
 //! each bounded by the server's timeout for both its write and its answer.
 use super::*;
+use crate::delivery::codex::approvals::Approvals;
 use std::{
     io::{Read, Write},
     path::Path,
     process::Child,
 };
 
-/// One short-lived stdio app-server, to create a thread or queue a message;
-/// never a session's own client or a background collector.
+/// Short-lived for queries and queue writes, retained for managed turns.
 pub(in crate::delivery) struct StdioServer {
     child: Child,
     /// Ends the server's descendants with it, where the host can.
@@ -18,6 +18,9 @@ pub(in crate::delivery) struct StdioServer {
     input: Option<std::sync::mpsc::Sender<Vec<u8>>>,
     written: std::sync::mpsc::Receiver<std::io::Result<()>>,
     lines: std::sync::mpsc::Receiver<std::result::Result<String, String>>,
+    completed: Option<serde_json::Value>,
+    approvals: Option<Approvals>,
+    early: Option<Vec<serde_json::Value>>,
     next: u64,
     timeout: Duration,
 }
@@ -28,12 +31,32 @@ impl StdioServer {
         environment: &BTreeMap<String, String>,
         timeout: Duration,
     ) -> Result<Self> {
+        Self::launch(executable, data, environment, timeout, false)
+    }
+    /// A real turn uses the user's configured tools, unlike metadata probes.
+    pub fn for_turn(
+        executable: &Path,
+        data: &Path,
+        environment: &BTreeMap<String, String>,
+        timeout: Duration,
+    ) -> Result<Self> {
+        Self::launch(executable, data, environment, timeout, true)
+    }
+    fn launch(
+        executable: &Path,
+        data: &Path,
+        environment: &BTreeMap<String, String>,
+        timeout: Duration,
+        live: bool,
+    ) -> Result<Self> {
         let mut arguments = vec![
             "app-server".to_owned(),
             "--listen".into(),
             "stdio://".into(),
         ];
-        arguments.extend(mcp_servers_off(data));
+        if !live {
+            arguments.extend(mcp_servers_off(data));
+        }
         let mut command =
             crate::os::engine_command(executable, &arguments).map_err(Failure::Unsupported)?;
         command
@@ -42,6 +65,18 @@ impl StdioServer {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
+        let mut server = Self::piped(command, timeout)?;
+        server.request("initialize",serde_json::json!({"clientInfo":{"name":"agent_hud","title":"Agent HUD","version":env!("CARGO_PKG_VERSION")},"capabilities":{"experimentalApi":true}}))?;
+        let deadline = Instant::now() + server.timeout;
+        server.post(serde_json::json!({"method":"initialized"}), deadline)?;
+        Ok(server)
+    }
+
+    /// Bounded line transport shared by Codex JSON-RPC and Claude stream-json.
+    pub(in crate::delivery) fn piped(
+        mut command: std::process::Command,
+        timeout: Duration,
+    ) -> Result<Self> {
         crate::os::configure_command(&mut command);
         let job = children::Job::new()?;
         let mut child = crate::os::spawn(&mut command)?;
@@ -93,24 +128,27 @@ impl StdioServer {
                 }
             }
         });
-        let mut server = Self {
+        Ok(Self {
             child,
             job: Some(job),
             input,
             written,
             lines,
+            completed: None,
+            approvals: None,
+            early: None,
             next: 1,
             timeout,
-        };
-        server.request("initialize",serde_json::json!({"clientInfo":{"name":"agent_hud","title":"Agent HUD","version":env!("CARGO_PKG_VERSION")},"capabilities":{"experimentalApi":true}}))?;
-        let deadline = Instant::now() + server.timeout;
-        server.post(serde_json::json!({"method":"initialized"}), deadline)?;
-        Ok(server)
+        })
     }
     /// Writes one line by `deadline`. A write still running then ends the
     /// server, which is what lets the write go; part of the line may have
     /// reached it, so callers treat that as uncertain.
-    fn post(&mut self, value: serde_json::Value, deadline: Instant) -> Result<()> {
+    pub(in crate::delivery) fn post(
+        &mut self,
+        value: serde_json::Value,
+        deadline: Instant,
+    ) -> Result<()> {
         let mut bytes = serde_json::to_vec(&value).map_err(|e| Failure::Protocol(e.to_string()))?;
         bytes.push(b'\n');
         let unavailable = || Failure::Unavailable("App-server stdin".into());
@@ -131,6 +169,105 @@ impl StdioServer {
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => Err(unavailable()),
         }
     }
+    // The server may ask before it has replied with the native turn id.
+    pub fn begin_turn(&mut self) {
+        self.early = Some(Vec::new());
+    }
+    pub fn bind_turn(&mut self, approvals: Option<Approvals>) -> Result<()> {
+        self.approvals = approvals;
+        for event in self.early.take().unwrap_or_default() {
+            self.dispatch(&event)?;
+        }
+        Ok(())
+    }
+
+    fn dispatch(&mut self, value: &serde_json::Value) -> Result<()> {
+        if self.approvals.as_mut().is_some_and(|a| a.receive(value)) {
+            return Ok(());
+        }
+        if value.get("id").is_some() {
+            self.post(serde_json::json!({"id":value["id"],"error":{"code":-32601,"message":"Interactive request unavailable"}}), Instant::now()+self.timeout)?;
+        }
+        Ok(())
+    }
+
+    fn flush_answers(&mut self) -> Result<()> {
+        while let Some((id, reply, answered)) = self.approvals.as_mut().and_then(Approvals::ready) {
+            let result = self.post(reply, Instant::now() + self.timeout);
+            if answered {
+                if let Some(cards) = &self.approvals {
+                    cards.delivered(&id, result.is_ok());
+                }
+            }
+            result?;
+        }
+        Ok(())
+    }
+
+    pub(in crate::delivery) fn frame(
+        &mut self,
+        wait: Duration,
+    ) -> Result<Option<serde_json::Value>> {
+        use std::sync::mpsc::RecvTimeoutError;
+        let line = match self.lines.recv_timeout(wait) {
+            Ok(line) => line.map_err(Failure::Protocol)?,
+            Err(RecvTimeoutError::Timeout) => return Ok(None),
+            Err(_) => return Err(Failure::Unavailable("App-server closed".into())),
+        };
+        let value: serde_json::Value =
+            serde_json::from_str(&line).map_err(|_| Failure::Protocol("App-server JSON".into()))?;
+        Ok(Some(value))
+    }
+
+    fn read(&mut self, wait: Duration) -> Result<Option<serde_json::Value>> {
+        let Some(value) = self.frame(wait)? else {
+            return Ok(None);
+        };
+        if value["method"] == "turn/completed" {
+            self.completed = Some(value["params"].clone());
+        } else if value.get("method").is_some()
+            && (value.get("id").is_some()
+                || value["method"] == "serverRequest/resolved"
+                || value["method"] == "item/fileChange/patchUpdated"
+                || (value["method"] == "item/started"
+                    && value["params"]["item"]["type"] == "fileChange"))
+        {
+            if let Some(early) = &mut self.early {
+                early.push(value.clone());
+            } else {
+                self.dispatch(&value)?;
+            }
+        }
+        Ok(Some(value))
+    }
+
+    /// Completion may arrive before the response to an interrupt or steer.
+    pub fn completion(
+        &mut self,
+        thread: &str,
+        turn: &str,
+        wait: Duration,
+    ) -> Result<Option<String>> {
+        let until = Instant::now() + wait;
+        loop {
+            if let Some(event) = self.completed.take() {
+                if event["threadId"] == thread && event["turn"]["id"] == turn {
+                    return Ok(Some(
+                        event["turn"]["status"]
+                            .as_str()
+                            .unwrap_or_default()
+                            .to_owned(),
+                    ));
+                }
+            }
+            self.flush_answers()?;
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() || self.read(left)?.is_none() {
+                return Ok(None);
+            }
+        }
+    }
+
     pub fn request(
         &mut self,
         method: &str,
@@ -149,13 +286,7 @@ impl StdioServer {
             if remaining.is_zero() {
                 return Err(Failure::TimedOut);
             }
-            let line = self
-                .lines
-                .recv_timeout(remaining)
-                .map_err(|_| Failure::TimedOut)?
-                .map_err(Failure::Protocol)?;
-            let value: serde_json::Value = serde_json::from_str(&line)
-                .map_err(|_| Failure::Protocol("App-server JSON".into()))?;
+            let value = self.read(remaining)?.ok_or(Failure::TimedOut)?;
             if value.get("method").is_some() || value["id"].as_u64() != Some(id) {
                 continue;
             }
@@ -192,7 +323,8 @@ impl StdioServer {
     pub fn finish(&mut self) {
         self.finish_within(Duration::from_secs(3));
     }
-    fn finish_within(&mut self, wait: Duration) {
+    pub(in crate::delivery) fn finish_within(&mut self, wait: Duration) {
+        self.approvals.take();
         self.input.take();
         let deadline = Instant::now() + wait;
         while Instant::now() < deadline {
@@ -329,6 +461,9 @@ mod tests {
                 input: Some(input),
                 written,
                 lines,
+                completed: None,
+                approvals: None,
+                early: None,
                 next: 1,
                 timeout: Duration::from_secs(5),
             }

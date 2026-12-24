@@ -199,6 +199,12 @@ fn serve(
     if !running.load(Ordering::Acquire) {
         return;
     }
+    if flag == "hook" {
+        if super::custom::receive(data, source, payload, &reminders) {
+            wake();
+        }
+        return;
+    }
     if flag != "--permission-hook" {
         // Reporting facts were atomically committed by the callback, even if
         // the application was absent. This connection merely accelerates wake,
@@ -220,7 +226,7 @@ fn serve(
     // An app that is going away says nothing: the hook then hands the request
     // to the next app (`held`). A live app that leaves it to the client says so.
     let Some(response) =
-        super::wait_for_answer(&requests, &reminders, source, flag, payload, waiting)
+        super::wait_for_answer(data, &requests, &reminders, source, flag, payload, waiting)
             .or_else(|| waiting().then(super::held::no_answer))
     else {
         return;

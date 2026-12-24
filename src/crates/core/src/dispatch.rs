@@ -29,9 +29,16 @@ impl AgentHudCore {
                 // A Claude desktop question's answer goes into its session
                 // first; a refusal leaves the card waiting with the reason.
                 self.answer_desktop_ask(id, &decision, now)?;
-                self.requests.answer(id, &decision, now)?;
+                // Origin is notification metadata only. Never pass it to the agent.
+                let by = if params["answeredBy"] == "phone" {
+                    "phone"
+                } else {
+                    "hud"
+                };
+                self.requests.answer_by(id, &decision, now, by)?;
                 Ok(json!({"kind":"ack"}))
             }
+            "reindex" => self.reindex(),
             "refresh" => {
                 self.reads.listing.note_changes(None);
                 self.snapshot()

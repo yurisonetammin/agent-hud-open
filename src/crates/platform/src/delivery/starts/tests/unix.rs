@@ -40,8 +40,15 @@ for line in sys.stdin:
         continue
     log.write(json.dumps(message) + "\n")
     log.flush()
-    if message["method"] == "thread/start":
+    if message["method"] in ("thread/start", "thread/resume"):
         reply = {{"result": {{"thread": {{"id": "{THREAD}"}}}}}}
+    elif message["method"] == "turn/start":
+        reply = {{"result": {{"turn": {{"id":"live"}}}}}}
+    elif message["method"] == "turn/steer":
+        reply = {{"result": {{"turnId":"live"}}}}
+    elif message["method"] == "turn/interrupt":
+        print(json.dumps({{"method":"turn/completed","params":{{"threadId":"{THREAD}","turn":{{"id":"live","status":"interrupted"}}}}}}),flush=True)
+        reply = {{"result": {{}}}}
     elif message["method"] == "thread/queue/add":
         reply = {{"result": {{"queuedSubmission": {{"id": "q1"}}}}}}
     else:
@@ -69,28 +76,48 @@ fn requests(log: &Path, method: &str) -> Vec<Value> {
 
 /// A new Codex thread starts with the permission level's approval policy
 /// and sandbox, and its first message goes the way any message does: with
-/// no desktop app, into a `codex exec resume` of the new thread; with the
-/// app, into Codex's queue, and the app is asked to open the thread.
+/// the CLI by default even when Desktop is present, or through the
+/// desktop queue when explicitly requested.
 #[test]
-fn a_codex_start_hands_its_first_message_to_exec_or_to_the_queue() {
-    for app in [false, true] {
+fn a_codex_start_keeps_the_cli_turn_or_uses_the_desktop_queue() {
+    for (app, managed) in [(false, false), (true, false), (false, true)] {
         let fixture = StartFixture::new();
         let log = codex_app_server(&fixture);
-        fixture.install("Codex.app", false, app);
+        fixture.install("Codex.app", false, true);
         let mut starts = fixture.starts();
-        starts.update_offers(&[]);
-        let receipt = starts
-            .start(StartRequest {
-                provider: Provider::Codex,
-                folder: String::new(),
-                ..fixture.request()
-            })
-            .unwrap();
+        let offers = starts.update_offers(&[]);
+        let request = StartRequest {
+            provider: Provider::Codex,
+            app: if managed {
+                Some(StartApp::Cli)
+            } else {
+                app.then_some(StartApp::Desktop)
+            },
+            model: (!app).then(|| "model".to_string()),
+            folder: String::new(),
+            ..fixture.request()
+        };
+        let launch = |request| {
+            if managed {
+                starts.start_managed(request, &offers, By::Remote)
+            } else {
+                starts.start(request)
+            }
+        };
+        let receipt = launch(request.clone()).unwrap();
         assert_eq!(receipt.state, "started", "{:?}", receipt.reason);
         assert_eq!(receipt.thread_id.as_deref(), Some(THREAD));
+        use agent_hud_agents::brand::Means;
+        let expected = if app { Means::Queue } else { Means::Run };
+        assert_eq!(receipt.channel, Some(expected));
+        assert_eq!(launch(request).unwrap().channel, receipt.channel);
+        assert_eq!(requests(&log, "thread/start").len(), 1);
         let started = requests(&log, "thread/start");
         assert_eq!(started[0]["params"]["approvalPolicy"], "on-request");
         assert_eq!(started[0]["params"]["sandbox"], "workspace-write");
+        if !app {
+            assert_eq!(started[0]["params"]["model"], "model");
+        }
         let launches = fixture.fake.launches();
         let queued = requests(&log, "thread/queue/add");
         if app {
@@ -103,12 +130,61 @@ fn a_codex_start_hands_its_first_message_to_exec_or_to_the_queue() {
             );
         } else {
             assert!(queued.is_empty());
-            let [(plan, input)] = launches.as_slice() else {
-                panic!("{launches:?}");
+            assert!(launches.is_empty());
+            assert_eq!(
+                requests(&log, "turn/start")[0]["params"]["input"][0]["text"],
+                fixture.request().text
+            );
+            let data = &starts.config.codex_data;
+            let mut request = SendRequest {
+                provider: Provider::Codex,
+                session_id: THREAD.into(),
+                request_id: "control".into(),
+                text: "change".into(),
+                operation: Operation::Steer,
+                form: PromptForm::Own,
+                expected_turn_id: Some("old".into()),
+                model: None,
+                reasoning_effort: None,
+                permission: None,
+                images: vec![],
             };
-            assert_eq!(plan.arguments[..2], ["exec", "resume"]);
-            assert!(plan.arguments.contains(&THREAD.to_owned()));
-            assert_eq!(input, &fixture.request().text);
+            assert!(codex::managed::control(data, &request).is_err());
+            request.expected_turn_id = Some("live".into());
+            codex::managed::control(data, &request).unwrap();
+            assert_eq!(requests(&log, "turn/steer").len(), 1);
+            request.operation = Operation::Interrupt;
+            codex::managed::control(data, &request).unwrap();
+            assert!(codex::managed::current(data, THREAD).is_none());
+            let route = codex::QueueRoute {
+                executable: starts.config.codex(),
+                environment: Default::default(),
+                applications: vec![],
+            };
+            let target = SessionTarget {
+                provider: Provider::Codex,
+                session_id: THREAD.into(),
+                thread_id: Some(THREAD.into()),
+                parent_id: None,
+            };
+            let mut next = request.clone();
+            next.operation = Operation::Automatic;
+            next.expected_turn_id = None;
+            next.model = Some("model".into());
+            next.reasoning_effort = Some("low".into());
+            next.permission = Some("read-only".into());
+            let receipt = codex::deliver_own(data, &target, &next, Some(&route), None).unwrap();
+            assert_eq!(receipt.turn_id.as_deref(), Some("live"));
+            let params = &requests(&log, "thread/resume")[0]["params"];
+            assert_eq!(params["sandbox"], "read-only");
+            assert_eq!(params["approvalPolicy"], "on-request");
+            assert_eq!(params["model"], "model");
+            assert_eq!(params["config"]["model_reasoning_effort"], "low");
+            codex::managed::control(data, &request).unwrap();
+            assert_eq!(
+                requests(&log, "turn/interrupt")[0]["params"]["turnId"],
+                "live"
+            );
         }
     }
 }

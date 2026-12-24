@@ -1,4 +1,5 @@
 //! The application service shared by desktop, CLI and MCP transports.
+pub use agent_hud_core::StandardEvent;
 use agent_hud_core::{AccountProjection, AgentHudCore, SourceRoot};
 pub use agent_hud_platform::WebSignInDesk;
 use agent_hud_platform::{AccountService, FileChanges, NativePlatform};
@@ -16,7 +17,6 @@ mod routes;
 mod startup;
 #[cfg(test)]
 mod tests;
-pub use agent_hud_core::conversation_feed;
 pub use agent_hud_core::demo::DemoScript;
 pub use agent_hud_core::l10n;
 pub use agent_hud_core::projects;
@@ -24,6 +24,7 @@ pub use agent_hud_core::replies;
 /// What waits on the person (approvals and questions), for host parts that
 /// put their own requests to the person (the clients driven over ACP).
 pub use agent_hud_core::requests::Requests;
+pub use agent_hud_core::{conversation_feed, ConversationFeed};
 pub use agent_hud_platform::app_ancestors;
 pub use agent_hud_platform::brand;
 pub use agent_hud_platform::claude_plugin;
@@ -31,6 +32,7 @@ pub use agent_hud_platform::client_executable;
 pub use agent_hud_platform::client_program;
 pub use agent_hud_platform::deepseek_plugin;
 pub use agent_hud_platform::delivery;
+pub use agent_hud_platform::gemini_accessibility;
 pub use agent_hud_platform::hooks;
 pub use agent_hud_platform::hud_tools;
 pub use agent_hud_platform::installs;
@@ -77,6 +79,7 @@ pub use startup::{
 
 pub struct Runtime {
     core: AgentHudCore,
+    subscriptions: Option<agent_hud_platform::standard_plugins::Subscriptions>,
     platform: NativePlatform,
     discover_host: bool,
     /// The count of shell `PATH` reads the client list was last made with
@@ -86,6 +89,7 @@ pub struct Runtime {
     accounts: Option<AccountService>,
     legacy_database: Option<PathBuf>,
     hooks: Arc<Mutex<hooks::Hooks>>,
+    gemini_tasks: agent_hud_platform::GeminiTasks,
     log_reminders: log_reminders::LogReminders,
     gate: CollectionGate,
     demo: Option<demo::Demo>,
@@ -159,6 +163,7 @@ impl Runtime {
         };
         Ok(Self {
             core,
+            subscriptions: None,
             platform,
             discover_host: true,
             path_reads: installs::shell_path_reads(),
@@ -166,6 +171,7 @@ impl Runtime {
             accounts,
             legacy_database,
             hooks,
+            gemini_tasks: Default::default(),
             log_reminders: log_reminders::LogReminders::default(),
             gate,
             demo: None,
@@ -184,6 +190,7 @@ impl Runtime {
         core.set_claude_pids(platform.claude_pids());
         Ok(Self {
             core,
+            subscriptions: None,
             platform,
             discover_host: false,
             path_reads: 0,
@@ -191,6 +198,7 @@ impl Runtime {
             accounts: None,
             legacy_database: None,
             hooks,
+            gemini_tasks: Default::default(),
             log_reminders: log_reminders::LogReminders::default(),
             gate: CollectionGate::default(),
             demo: None,
@@ -223,9 +231,33 @@ impl Runtime {
     pub fn set_session_replies(&mut self, replies: Option<Arc<dyn replies::SessionReplies>>) {
         self.core.set_session_replies(replies);
     }
-    /// The store that keeps conversations (`conversation_feed`).
-    pub fn set_conversation_sink(&mut self, sink: Option<conversation_feed::Sink>) {
-        self.core.set_conversation_sink(sink);
+    /// Only the desktop instance delivers events. CLI readers stay passive.
+    pub fn install_standard_plugins(&mut self) {
+        self.subscriptions = Some(agent_hud_platform::standard_plugins::install(
+            &mut self.core,
+            self.platform.home_dir(),
+        ));
+    }
+
+    pub fn standard_plugin_settings(
+        &mut self,
+        params: &serde_json::Value,
+    ) -> Result<serde_json::Value, String> {
+        self.subscriptions
+            .as_mut()
+            .ok_or("Plugin settings are unavailable")?
+            .settings(&mut self.core, self.platform.home_dir(), params)
+    }
+    /// Subscribe before collection. Dispatch must enqueue without blocking.
+    pub fn on_standard_event(&mut self, dispatch: impl Fn(StandardEvent) + Send + Sync + 'static) {
+        self.core.on_standard_event(dispatch);
+    }
+    pub fn observe_turns(&mut self, observer: Arc<dyn conversation_feed::TurnObserver>) {
+        self.core.observe_turns(observer);
+    }
+
+    pub fn conversation_sources(&self) -> Vec<agent_hud_core::ConversationLocation> {
+        self.core.conversation_sources()
     }
     /// Configure/stop this independent owner outside the desktop Backend lock.
     /// It uses the core's existing Requests; it never creates another Runtime.
@@ -270,6 +302,15 @@ impl Runtime {
     /// The look between passes (`AgentHudCore::look`): true when a pass is due.
     pub fn look(&mut self) -> bool {
         self.core.look()
+    }
+    /// Called on the same clock even when other clients keep the collector busy.
+    pub fn look_task_permissions(&mut self) -> bool {
+        if self.discover_host && !self.is_demo() {
+            if let Some(waiting) = self.gemini_tasks.look(self.core.gemini_window_enabled()) {
+                return self.core.gemini_task_permission(waiting);
+            }
+        }
+        false
     }
     /// When a pass is due with no event (`AgentHudCore::next_pass_due`).
     pub fn next_pass_due(&self) -> Option<std::time::Instant> {

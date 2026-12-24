@@ -102,7 +102,7 @@ impl LocalClients {
     /// wait for the same session waits behind them.
     pub(super) fn seizes(&self, request: &SendRequest, target: &SessionTarget, by: By) -> Seize {
         if !matches!(request.operation, Operation::Automatic | Operation::Enqueue)
-            || (by == By::Agent && !self.own_codex(target))
+            || (by == By::Agent && !self.own_codex(target) && !self.managed_claude(target))
         {
             return Seize::No;
         }
@@ -115,6 +115,10 @@ impl LocalClients {
         }
     }
 
+    fn managed_claude(&self, target: &SessionTarget) -> bool {
+        target.provider == Provider::Claude && self.claude_sessions.owns(&target.session_id)
+    }
+
     fn own_codex(&self, target: &SessionTarget) -> bool {
         target.provider == Provider::Codex && self.taken_over(target.provider, &target.session_id)
     }
@@ -122,6 +126,13 @@ impl LocalClients {
     // Manual takeovers also queue, even with automatic takeover switched off.
     // Never seize again or wake the desktop app for a thread we already run.
     fn before_send(&self, target: &SessionTarget, by: By) -> Seize {
+        if self.managed_claude(target) {
+            return if self.claude_sessions.turn(&target.session_id).is_some() {
+                Seize::AfterTurn
+            } else {
+                Seize::No
+            };
+        }
         if self.own_codex(target) {
             return match target.thread_id.as_deref() {
                 Some(id) if codex::running(&self.paths.codex_data, id) => Seize::AfterTurn,
@@ -129,6 +140,23 @@ impl LocalClients {
             };
         }
         if by == By::Agent {
+            return Seize::No;
+        }
+        // A live channel can carry the words without ending its owner.
+        if target.provider == Provider::Claude
+            && ClaudeChannel::new(self.paths.claude_channel.clone())
+                .loaded(SystemTime::now())
+                .contains(&target.session_id)
+        {
+            return Seize::No;
+        }
+        if target.provider == Provider::Codex
+            && (codex_pinned() == Some(agent_hud_agents::brand::Kind::Desktop)
+                || target
+                    .thread_id
+                    .as_deref()
+                    .is_some_and(|id| codex::thread_open(&self.paths.codex_data, id)))
+        {
             return Seize::No;
         }
         self.may_seize(target.provider, &target.session_id)
@@ -146,7 +174,7 @@ impl LocalClients {
             eprintln!("{} {session} was not taken over: {why}", provider.as_str());
             return Err(not_taken_over(why));
         }
-        if provider != Provider::Claude {
+        if provider != Provider::Claude || self.claude_sessions.owns(session) {
             return Ok(());
         }
         let channel = ClaudeChannel::new(self.paths.claude_channel.clone());
@@ -165,10 +193,12 @@ impl LocalClients {
         target: &SessionTarget,
         asked: Asked<'_>,
         (file, mut attempt): (&Path, Attempt),
+        message_id: Option<&str>,
     ) -> Result<Receipt> {
         attempt.receipt.state = DeliveryState::Waiting;
         attempt.receipt.reason = Some(WAITS.into());
         write_attempt(file, &attempt, true)?;
+        events::submitted(file, request, asked, message_id);
         // The session gate orders arrivals, including several in one millisecond.
         // Keep that order on disk instead of breaking ties by directory order.
         let at_ms = self

@@ -33,6 +33,9 @@ export type Page =
  * compressed logs.
  */
 export interface IndexingStatus {
+  startedAtMs?: number | null;
+  lastDurationMs?: number | null;
+  recentRead?: { agent: string; title?: string | null } | null;
   complete: boolean;
   pending: number;
   kind?: "first" | "reindex" | null;
@@ -163,6 +166,7 @@ export type NativeMethod =
   | "plan_value"
   | "sessions"
   | "refresh"
+  | "reindex"
   | "set_setting"
   | "antigravity_cli_status"
   | "agent_route_notice"
@@ -171,6 +175,8 @@ export type NativeMethod =
   | "set_program_path"
   | "client_installs"
   | "agent_rows"
+  | "custom_agents"
+  | "standard_plugins"
   | "brand_rows"
   | "set_agent_switch"
   | "set_agent_engine"

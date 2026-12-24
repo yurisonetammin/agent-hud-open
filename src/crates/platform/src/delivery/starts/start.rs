@@ -21,6 +21,46 @@ impl SessionStarts {
         offers: &[StartOffer],
         by: By,
     ) -> Result<StartReceipt> {
+        self.start_linked(request, offers, by, None)
+    }
+
+    /// Carry an existing message id to subscribers without changing request identity.
+    pub fn start_linked(
+        &self,
+        request: StartRequest,
+        offers: &[StartOffer],
+        by: By,
+        message_id: Option<&str>,
+    ) -> Result<StartReceipt> {
+        self.start_checked(request, offers, by, message_id, false)
+    }
+
+    /// Start through Agent HUD's own writer only. A normal CLI start may
+    /// instead use a background job or a one-shot command.
+    pub fn start_managed(
+        &self,
+        request: StartRequest,
+        offers: &[StartOffer],
+        by: By,
+    ) -> Result<StartReceipt> {
+        self.start_checked(request, offers, by, None, true)
+    }
+
+    fn start_checked(
+        &self,
+        request: StartRequest,
+        offers: &[StartOffer],
+        by: By,
+        message_id: Option<&str>,
+        managed: bool,
+    ) -> Result<StartReceipt> {
+        if managed
+            && (request.app != Some(StartApp::Cli) || !choices::managed_cli(request.provider))
+        {
+            return Err(Failure::Unsupported(
+                "This launch cannot be managed by Agent HUD".into(),
+            ));
+        }
         if request.provider.abilities().starts == crate::delivery::Starts::Nobody {
             return Err(Failure::Unsupported(format!(
                 "Agent HUD does not start {} sessions",
@@ -37,8 +77,14 @@ impl SessionStarts {
             ));
         }
         let key = receipt_path(&self.receipts, request.provider, &request.request_id);
-        let fingerprint =
-            digest(&serde_json::to_vec(&request).map_err(|e| Failure::Protocol(e.to_string()))?);
+        // A previously accepted background start must never count as a
+        // managed one. Preserve the identity of all ordinary starts.
+        let identity = if managed {
+            serde_json::to_vec(&("managed", &request))
+        } else {
+            serde_json::to_vec(&request)
+        };
+        let fingerprint = digest(&identity.map_err(|e| Failure::Protocol(e.to_string()))?);
         if let Ok(bytes) = fs::read(&key) {
             let value: Value =
                 serde_json::from_slice(&bytes).map_err(|e| Failure::Protocol(e.to_string()))?;
@@ -153,19 +199,12 @@ impl SessionStarts {
             None
         };
         let mut receipt = StartReceipt {
-            code: None,
-            words: None,
-            provider: request.provider,
-            request_id: request.request_id.clone(),
-            session_id: None,
-            thread_id: None,
             state: "uncertain".into(),
             reason: Some("Creation attempt recorded; no client identity confirmed".into()),
-            job_id: None,
-            handoff_pending: false,
-            permission: None,
+            ..StartReceipt::blank(request.provider, request.request_id.clone())
         };
-        let intent = json!({"fingerprint":fingerprint,"receipt":receipt});
+        let trace = lifecycle::Trace::new(&request.text, message_id, millis(SystemTime::now()));
+        let intent = json!({"fingerprint":fingerprint,"receipt":receipt,"trace":trace});
         {
             use std::io::Write;
             match host::new_file_options().open(&key) {
@@ -194,13 +233,17 @@ impl SessionStarts {
         }
         // One engine alone chosen for the agent, which cannot start this:
         // refused with the choice named, never started another way.
+        let _starting = lifecycle::starting(&key, request.provider);
+        let notify = events::starting(&key, &request, by, message_id);
         let refused = refused_by_choice(request.provider, request.model.is_some());
         let result = match request.provider {
             _ if refused.is_some() => Err(Failure::Unsupported(refused.unwrap())),
             // Claude starts the way its brand says: a run of its command
             // line, the first way that starts a session.
             Provider::Claude => match start_way(request.provider, request.model.is_some()) {
-                Some(agent_hud_agents::brand::Means::Run) => self.start_claude(&folder, &request),
+                Some(agent_hud_agents::brand::Means::Run) => {
+                    self.start_claude(&folder, &request, managed)
+                }
                 _ => Err(Failure::Unsupported(
                     "Agent HUD has no way to start a Claude session here".into(),
                 )),
@@ -211,6 +254,12 @@ impl SessionStarts {
                     "Agent HUD has no way to start a Codex session here".into(),
                 )),
             },
+            Provider::Antigravity if managed && self.managed_start_available(request.provider) => {
+                self.start_over_acp(&folder, &request)
+            }
+            _ if managed => Err(Failure::Unsupported(
+                "This client cannot start a session managed by Agent HUD".into(),
+            )),
             Provider::Antigravity => self.start_antigravity(&folder, &request),
             Provider::DeepSeek => match start_way(request.provider, request.model.is_some()) {
                 Some(agent_hud_agents::brand::Means::Plugin) => {
@@ -268,24 +317,46 @@ impl SessionStarts {
                 }
             }
         }
-        atomic_json(&key, &json!({"fingerprint":fingerprint,"receipt":receipt}))?;
+        atomic_json(
+            &key,
+            &json!({"fingerprint":fingerprint,"receipt":receipt,"trace":trace}),
+        )?;
+        lifecycle::changed(
+            &key,
+            receipt.provider,
+            receipt.session_id.as_deref().unwrap_or_default(),
+        );
+        if let Some(notify) = notify {
+            notify(&receipt);
+        }
         Ok(receipt)
     }
 }
 
-fn receipt_path(receipts: &Path, provider: Provider, request_id: &str) -> PathBuf {
+pub(in crate::delivery) fn receipt_path(
+    receipts: &Path,
+    provider: Provider,
+    request_id: &str,
+) -> PathBuf {
     receipts.join(format!("start-{provider:?}-{request_id}.json"))
 }
 /// Replaces a start's receipt and keeps the request fingerprint beside it.
 pub(super) fn save_receipt(receipts: &Path, receipt: &StartReceipt) -> Result<()> {
     let key = receipt_path(receipts, receipt.provider, &receipt.request_id);
+    let _guard = lifecycle::start_guard();
     let mut value = read_json(&key);
     if !value.is_object() || value["fingerprint"].as_str().is_none() {
         return Err(Failure::Protocol("Start receipt".into()));
     }
     value["receipt"] =
         serde_json::to_value(receipt).map_err(|e| Failure::Protocol(e.to_string()))?;
-    atomic_json(&key, &value)
+    atomic_json(&key, &value)?;
+    lifecycle::changed(
+        &key,
+        receipt.provider,
+        receipt.session_id.as_deref().unwrap_or_default(),
+    );
+    Ok(())
 }
 
 /// Why a new session of `provider` is not started, where the person chose

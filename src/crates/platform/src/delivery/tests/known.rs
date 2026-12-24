@@ -10,6 +10,7 @@ fn receipt(state: DeliveryState, at_ms: u64) -> Receipt {
         request_id: REQUEST.into(),
         client_request_id: format!("agent-hud:{REQUEST}"),
         turn_id: None,
+        channel: None,
         owner_client_id: None,
         state,
         at_ms,
@@ -30,6 +31,7 @@ fn a_receipt_file_is_read_again_once_it_changed_and_forgotten_once_gone() {
         let mut receipt = receipt(state, now);
         receipt.reason = reason.map(str::to_owned);
         let attempt = Attempt {
+            trace: None,
             fingerprint: "f".into(),
             receipt,
             settled: false,

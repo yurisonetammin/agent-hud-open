@@ -19,11 +19,13 @@
 //! The host's `sessions` is the one entry above this: it looks the session
 //! up, asks here, and keeps what no agent could do.
 use super::*;
+use agent_hud_core::SessionAction;
 use std::path::Path;
 
 mod answers;
 pub(in crate::delivery) mod failures;
 pub(in crate::delivery) mod record;
+mod return_to;
 pub use answers::{Along, Came, Cannot, Hold, Holder, SessionRef, Takeover, WayIn, Why};
 
 /// Whether Agent HUD itself runs a session.
@@ -107,14 +109,16 @@ pub(in crate::delivery) trait SessionDriver: Send + Sync {
         Ok(())
     }
     /// Lets `session` go, for the program the person goes on with it in.
-    /// Nothing to do for one Agent HUD does not run.
-    fn release(&self, _session: &str) -> Result<()> {
-        Ok(())
+    /// True when handed back, false when there was nothing to release.
+    fn release(&self, _session: &str) -> Result<bool> {
+        Ok(false)
     }
 }
 
 /// Every agent's driver, over the senders and the starts of this app.
 pub struct SessionDrivers {
+    config: StartConfig,
+    claude_sessions: Arc<claude::managed::Pool>,
     /// Where the starts keep their receipts, and the drivers their notes.
     receipts: PathBuf,
     /// Each agent that has a driver here, by its id.
@@ -126,6 +130,7 @@ impl SessionDrivers {
     pub fn new(clients: &LocalClients, starts: &SessionStarts) -> Self {
         use agent_hud_agents as agents;
         let (config, receipts, runner) = starts.parts();
+        let _ = starts.claude_sessions.set(clients.claude_sessions.clone());
         let mut drivers: Vec<(&'static str, Box<dyn SessionDriver>)> = vec![
             (
                 agents::claude::AGENT.id,
@@ -134,6 +139,7 @@ impl SessionDrivers {
                     receipts.to_path_buf(),
                     Arc::clone(runner),
                     crate::claude_plugin::ClaudeChannel::new(clients.paths.claude_channel.clone()),
+                    clients.claude_sessions.clone(),
                 )),
             ),
             (
@@ -163,6 +169,8 @@ impl SessionDrivers {
             drivers.push((agents::kimi::AGENT.id, Box::new(driver)));
         }
         Self {
+            config: config.clone(),
+            claude_sessions: clients.claude_sessions.clone(),
             receipts: receipts.to_path_buf(),
             drivers,
         }
@@ -336,10 +344,16 @@ impl SessionDrivers {
     /// Takes `session` over for the person's message, the process that has
     /// it ended first. Why it failed is kept (`failures`).
     pub(in crate::delivery) fn seize(&self, provider: Provider, session: &str) -> Result<()> {
+        // Capture the actual owner before it releases its lock.
+        let mut target = SessionRef::new(session);
+        target.client = self
+            .held_by(provider.as_str(), session)
+            .and_then(|holder| holder.client(provider))
+            .map(str::to_owned);
         let taken = self
             .of(provider.as_str())
             .map_or(Ok(()), |driver| driver.end_holder(session))
-            .and_then(|()| self.take_free(provider, &SessionRef::new(session)));
+            .and_then(|()| self.take_free(provider, &target));
         if let Err(why) = &taken {
             failures::keep(&self.receipts, "takeOver", provider, session, why);
         }
@@ -362,10 +376,11 @@ impl SessionDrivers {
             return Err(unsupported());
         }
         let driver = self.of(provider.as_str()).ok_or_else(unsupported)?;
-        Ok(Takeover {
-            hold: driver.take(session)?,
-            ..now
-        })
+        let hold = driver.take(session)?;
+        if hold.taken() {
+            events::session_action(SessionAction::TakenOver, provider, &session.id);
+        }
+        Ok(Takeover { hold, ..now })
     }
 
     /// Lets session `session` go, so the person goes on in the program they
@@ -375,24 +390,36 @@ impl SessionDrivers {
     pub fn release(&self, provider: Provider, session: &str) -> Result<()> {
         let back = self
             .of(provider.as_str())
-            .map_or(Ok(()), |driver| driver.release(session));
-        if let Err(why) = &back {
-            failures::keep(&self.receipts, "handBack", provider, session, why);
+            .map_or(Ok(false), |driver| driver.release(session));
+        match &back {
+            Ok(true) => events::session_action(SessionAction::Returned, provider, session),
+            Ok(false) => {}
+            Err(why) => failures::keep(&self.receipts, "handBack", provider, session, why),
         }
-        back
+        back.map(drop)
     }
 
     /// `release`, answered as every action is, with where the session stands
     /// then.
     pub fn let_go(&self, provider: Provider, session: &str) -> (Came, Option<Takeover>) {
-        let back = self.release(provider, session);
-        (Came::of(&back), self.takeover(provider, session))
+        self.hand_back(provider, &SessionRef::new(session))
+    }
+
+    pub fn hand_back(&self, provider: Provider, target: &SessionRef) -> (Came, Option<Takeover>) {
+        let back = self.return_to_origin(provider, target);
+        if let Err(why) = &back {
+            failures::keep(&self.receipts, "handBack", provider, &target.id, why);
+        }
+        (Came::of(&back), self.takeover(provider, &target.id))
     }
 
     /// Whether Agent HUD took session `session` over and still runs its
     /// messages itself. The processes are looked at only for one with a note
     /// of it.
     pub fn taken_over(&self, provider: Provider, session: &str) -> bool {
+        if provider == Provider::Claude {
+            return self.claude_sessions.owns(session);
+        }
         record::read(&self.receipts, provider, session).is_some()
             && matches!(
                 self.takeover(provider, session),

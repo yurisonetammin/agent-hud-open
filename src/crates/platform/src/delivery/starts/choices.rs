@@ -5,6 +5,15 @@
 //! is one the client itself offers, never one that skips every request.
 use super::*;
 use crate::delivery::models;
+use agent_hud_agents::brand::{by_id, Can, Kind, OptionKind, Way};
+
+fn start_way(provider: Provider, desktop: bool) -> Option<&'static Way> {
+    by_id(provider.as_str())?.start_way(if desktop { Kind::Desktop } else { Kind::Cli })
+}
+
+pub(super) fn managed_cli(provider: Provider) -> bool {
+    start_way(provider, false).is_some_and(Way::starts_managed)
+}
 
 /// One permission level a client offers a new session, by the client's own
 /// name for it.
@@ -45,6 +54,9 @@ pub struct AppChoices {
 #[serde(rename_all = "camelCase")]
 pub struct ClientChoices {
     pub client: Provider,
+    /// The CLI can start a session that Agent HUD itself continues.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub managed_start: bool,
     /// The model a session gets when none is named.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default: Option<String>,
@@ -60,12 +72,38 @@ pub struct ClientChoices {
 }
 
 impl SessionStarts {
+    /// Require a declared managed writer and its local driver. A launch
+    /// checks again: the CLI or its server may have changed since listing.
+    pub(super) fn managed_start_available(&self, provider: Provider) -> bool {
+        if !managed_cli(provider) {
+            return false;
+        }
+        match provider {
+            Provider::Codex => self.config.codex().is_some(),
+            Provider::Claude => self.config.claude().is_some_and(|path| {
+                self.managed_claude_pool(&path, None)
+                    .ok()
+                    .flatten()
+                    .is_some()
+            }),
+            Provider::Antigravity => {
+                self.agy_starts() && self.agy().is_ok() && self.starts_over_acp(provider)
+            }
+            _ => false,
+        }
+    }
     /// The ways a new session of `provider` may start when the client has
     /// both here. Claude Code's background job runs either as it is (the
     /// command line) or until its first turn ends and then in the desktop
-    /// app. Codex starts one way: its first message goes into Codex's queue
-    /// (`codex::hand`). Empty where there is only one way.
+    /// app. Codex can also keep its own writer for CLI turns.
     pub fn start_apps(&self, provider: Provider) -> Vec<StartApp> {
+        if provider == Provider::Codex
+            && self.desktop(provider)
+            && codex_pinned().is_none()
+            && self.config.codex().is_some()
+        {
+            return vec![StartApp::Cli, StartApp::Desktop];
+        }
         let both = match provider {
             Provider::Claude => self.desktop(provider) && self.config.claude().is_some(),
             _ => false,
@@ -76,10 +114,24 @@ impl SessionStarts {
             Vec::new()
         }
     }
+    pub(super) fn default_desktop(&self, provider: Provider) -> bool {
+        match provider {
+            Provider::Claude => self.config.claude().is_none() && self.desktop(provider),
+            Provider::Codex => {
+                self.desktop(provider)
+                    && match codex_pinned() {
+                        Some(kind) => kind != agent_hud_agents::brand::Kind::Cli,
+                        None => self.config.codex().is_none(),
+                    }
+            }
+            Provider::Antigravity if self.agy_starts() => false,
+            _ => self.desktop(provider),
+        }
+    }
     /// Whether a start runs in the client's desktop app: the one it names,
     /// where the client has it, else the client's usual way.
     pub(super) fn runs_in_desktop(&self, request: &StartRequest) -> Result<bool> {
-        let usual = self.desktop(request.provider);
+        let usual = self.default_desktop(request.provider);
         match request.app {
             None => Ok(usual),
             Some(app) if (app == StartApp::Desktop) == usual => Ok(usual),
@@ -101,8 +153,9 @@ impl SessionStarts {
     /// model (`model_at_start`, for one way).
     pub fn model_at_start_in(&self, provider: Provider, desktop: bool) -> bool {
         match provider {
-            Provider::Codex => codex::MODEL_AT_START,
-            Provider::Claude => !desktop,
+            Provider::Codex | Provider::Claude => {
+                start_way(provider, desktop).is_some_and(|w| w.can(Can::StartModel))
+            }
             Provider::Antigravity => true,
             Provider::DeepSeek => !crate::delivery::deepseek::no_session_selector(),
             // Its ACP server takes a model before the first prompt; over KAP
@@ -115,9 +168,9 @@ impl SessionStarts {
     /// independent thinking level.
     pub fn effort_at_start_in(&self, provider: Provider, desktop: bool) -> bool {
         match provider {
-            Provider::Codex | Provider::Kimi | Provider::DeepSeek => {
-                self.model_at_start_in(provider, desktop)
-            }
+            Provider::Codex | Provider::Claude => start_way(provider, desktop)
+                .is_some_and(|w| w.options.contains(&OptionKind::StartEffort)),
+            Provider::Kimi | Provider::DeepSeek => self.model_at_start_in(provider, desktop),
             _ => false,
         }
     }
@@ -249,7 +302,10 @@ impl SessionStarts {
                 app
             })
             .collect();
-        let anything = per_message
+        let managed_start = apps.iter().any(|way| way.app == StartApp::Cli)
+            && self.managed_start_available(provider);
+        let anything = managed_start
+            || per_message
             || apps.len() > 1
             || apps
                 .iter()
@@ -267,6 +323,7 @@ impl SessionStarts {
         };
         Some(ClientChoices {
             client: provider,
+            managed_start,
             default,
             default_reasoning_effort,
             models,

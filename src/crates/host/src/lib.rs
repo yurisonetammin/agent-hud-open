@@ -135,6 +135,7 @@ pub fn run_with_options(
                 picture::picture_resize,
                 capture::native_capture_webview,
                 system::native_system_status,
+                system::native_gemini_accessibility,
                 activity::window_activity,
                 hud::hud_monitors,
                 hud::hud_geometry,
@@ -232,6 +233,7 @@ pub fn run_with_options(
                     true,
                     legacy.as_ref().and_then(|v| v.get("settings")).cloned(),
                 )?;
+                runtime.install_standard_plugins();
                 // Client hooks add to the app; it starts without them, and Settings says what is missing (Open #16).
                 if let Some(path) = &options.canonical_executable {
                     if let Err(error) = runtime.delegate_hook_owner(path.clone()) {

@@ -102,6 +102,24 @@ fn read(core: &mut AgentHudCore, params: Value) -> (Vec<String>, Value) {
 }
 
 #[test]
+fn claude_3p_tabs_supply_both_listed_and_archived_states() {
+    let home = Home::new();
+    for n in 1..=2 {
+        home.claude(n, 1, "claude-desktop-3p", None);
+        home.tab(n, n == 2, None);
+    }
+    let support = home.temp.path().join("Library/Application Support");
+    fs::create_dir_all(&support).unwrap();
+    fs::rename(home.temp.path().join("Claude"), support.join("Claude-3p")).unwrap();
+    let mut core = home.core();
+    let (rows, page) = read(&mut core, json!({}));
+    assert_eq!(rows, [id(1)]);
+    assert!(page["sessions"][0].get("state").is_none());
+    let entry = core.request("session_entry", json!({"id":id(2)})).unwrap();
+    assert_eq!(entry["state"], "archived");
+}
+
+#[test]
 fn every_listed_session_is_there_whatever_its_age() {
     let home = Home::new();
     home.claude(1, 0, "claude-desktop", None);
@@ -116,14 +134,14 @@ fn every_listed_session_is_there_whatever_its_age() {
     home.tab(3, true, None);
     let mut core = home.core();
     let (all, page) = read(&mut core, json!({}));
-    assert_eq!(all, [id(1), id(4), id(2)], "the latest first");
-    assert_eq!(page["total"], 3);
+    assert_eq!(all, [id(1), id(6), id(4), id(5), id(2)], "the latest first");
+    assert_eq!(page["total"], 5);
 
     // A reader with the last days from elsewhere takes the rest, and hears
-    // which of those days' sessions the directory leaves out.
+    // which sessions the client omits.
     let week = json!({"before":home.now - 7 * DAY});
     let (older, page) = read(&mut core, week);
-    assert_eq!(older, [id(4), id(2)]);
+    assert_eq!(older, [id(4), id(5), id(2)]);
     assert_eq!(page["unlisted"], json!([{"source":"claude","id":id(6)}]));
 
     // A search finds those the app's list leaves out, and says so; never an
@@ -259,7 +277,7 @@ fn a_run_from_the_apps_shell_is_listed_under_the_session_that_ran_it() {
     fs::write(file(2), format!("{from}\n{run}")).unwrap();
     let mut core = home.core();
     let (all, page) = read(&mut core, json!({}));
-    assert_eq!(all, [id(1), id(2)], "the third says nothing of itself");
+    assert_eq!(all, [id(1), id(2), id(3)]);
     assert_eq!(page["sessions"][1]["startedBy"], id(1));
     let later = json!({"before":home.now - 5 * DAY});
     let (_, page) = read(&mut core, later);
@@ -267,13 +285,13 @@ fn a_run_from_the_apps_shell_is_listed_under_the_session_that_ran_it() {
     // Its agent took the log away: the run went with it.
     fs::remove_file(file(2)).unwrap();
     core.file_changes(None);
-    assert_eq!(read(&mut core, json!({})).0, [id(1)]);
+    assert_eq!(read(&mut core, json!({})).0, [id(1), id(3)]);
 }
 
 /// Codex lists what a person talks to: its rollouts say on their first line
 /// what started them, and one it archived is archived whatever that was.
 #[test]
-fn codex_exec_runs_are_found_by_a_search_and_not_listed() {
+fn codex_exec_runs_keep_their_unlisted_label_in_history() {
     let home = Home::new();
     let rollout = |n: u32, days: i64, source: Value, archived: bool, compressed: bool| {
         let at = home.now - days * DAY;
@@ -331,7 +349,10 @@ fn codex_exec_runs_are_found_by_a_search_and_not_listed() {
     rollout(5, 50, json!("vscode"), false, true);
     rollout(6, 60, json!("exec"), true, false);
     let mut core = home.core();
-    assert_eq!(read(&mut core, json!({})).0, [id(1), id(5)]);
+    assert_eq!(
+        read(&mut core, json!({})).0,
+        [id(1), id(2), id(3), id(4), id(5)]
+    );
     let (found, page) = read(&mut core, json!({"search":"task"}));
     assert_eq!(found, [id(1), id(2), id(3), id(4), id(5)]);
     let states = page["sessions"].as_array().unwrap().iter();
@@ -349,7 +370,7 @@ fn codex_exec_runs_are_found_by_a_search_and_not_listed() {
     // here, hears of each such run among its own.
     let older = json!({"before":home.now - 5 * DAY,"held":home.now - 8 * DAY});
     let (older, page) = read(&mut core, older);
-    assert_eq!(older, [id(5)]);
+    assert_eq!(older, [id(3), id(4), id(5)]);
     let named = [2, 3].map(|n| json!({"source":"codex","id":id(n)}));
     assert_eq!(page["unlisted"], json!(named));
 
@@ -522,4 +543,31 @@ fn what_the_app_archives_along_is_known_before() {
         assert_eq!(here["asked"]["listedAs"], Value::Null);
         assert_eq!(here["takes"], Value::Null);
     }
+}
+
+#[test]
+fn missing_codex_entry_reminds_the_collector_before_reconciliation() {
+    let home = Home::new();
+    let mut core = home.core();
+    core.request("snapshot", json!({})).unwrap();
+    let day = chrono::Local::now().format("%Y/%m/%d").to_string();
+    let folder = home.temp.path().join(".codex/sessions").join(day);
+    fs::create_dir_all(&folder).unwrap();
+    let path = folder.join(format!("rollout-2026-01-01T00-00-00-{}.jsonl", id(1)));
+    let at = crate::iso(home.now);
+    let meta = json!({"type":"session_meta","timestamp":at,"payload":{"id":id(1),"timestamp":at,"cwd":"/w/app","originator":"codex_cli_rs","source":"cli"}});
+    let user = json!({"type":"event_msg","timestamp":at,"payload":{"type":"user_message","message":"hello"}});
+    fs::write(&path, format!("{meta}\n{user}\n")).unwrap();
+    let lookup = json!({"source":"codex","id":id(1)});
+    core.request("session_entry", json!({"source":"codex","id":id(2)}))
+        .unwrap();
+    assert!(!core.has_reminded_reads());
+    assert!(core
+        .request("session_entry", lookup.clone())
+        .unwrap()
+        .is_null());
+    assert!(core.has_reminded_reads());
+    core.request("reminder_snapshot", json!({})).unwrap();
+    let entry = core.request("session_entry", lookup).unwrap();
+    assert_eq!(entry["session"]["id"], id(1));
 }

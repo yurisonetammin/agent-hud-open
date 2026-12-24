@@ -27,6 +27,26 @@ const NEVER: Duration = Duration::from_secs(365 * 86_400);
 /// are read once.
 const SETTLE_MS: i64 = 5_000;
 
+/// A missing restart copy must not trigger an unsolicited manual reading.
+pub(super) fn next_read(facts: &Provider, state: &Control) -> Duration {
+    if let Some(entry) = state.entries.get(facts.id) {
+        return due_after(facts, entry, state);
+    }
+    if waits_for_refresh(facts, state) {
+        NEVER
+    } else {
+        Duration::ZERO
+    }
+}
+
+/// With no sample yet, use the same clock in the worker and in Settings.
+pub(super) fn waits_for_refresh(facts: &Provider, state: &Control) -> bool {
+    let empty = agent_hud_agents::account::Reading::empty(facts.id);
+    state.asking != Some(facts.id)
+        && !state.force.contains(facts.id)
+        && pace_of(&state.paces, facts.id, &empty).interval().is_none()
+}
+
 /// When a provider's next reading is due, at its pace (`Pace`): every
 /// step, two thirds of it while a turn of its sources runs (120 s and 180 s
 /// at the default 3 minutes), and 5–15 s after the last of its sources'
@@ -87,7 +107,10 @@ pub(super) fn due_after(facts: &Provider, entry: &Entry, state: &Control) -> Dur
     // a refresh the user asked for tries at once, and a turn ending as above
     // (signing in again and working is how many failures end).
     if entry.failures > 0 {
-        let most = if entry.failure == Some("transient") {
+        let most = if matches!(
+            entry.failure,
+            Some(agent_hud_agents::account::Unread::Transient { .. })
+        ) {
             MOST_TRANSIENT_BACKOFF
         } else {
             MOST_BACKOFF

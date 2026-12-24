@@ -166,6 +166,37 @@ fn a_start_on_its_route_goes_to_its_server_first() {
     acp.stop();
 }
 
+#[test]
+fn managed_start_requires_an_acp_writer_even_when_it_turns_out_to_be_too_old() {
+    for old in [false, true] {
+        let fixture = StartFixture::new();
+        let fake = Fake::new(Offers::default());
+        if old {
+            fake.refuse("session_1", crate::acp::AcpError::Old("1.5.20".into()));
+        }
+        let acp = driver(&fixture, &fake);
+        let mut starts = starts(&fixture, Some(acp.clone()), Access::with_route(Some(&AGY)));
+        let offers = starts.update_offers(&[]);
+        let provider = Provider::Antigravity;
+        let offer = offers.iter().find(|offer| offer.provider == provider);
+        let choices = starts.choices(offer, provider, false).unwrap();
+        assert_eq!(serde_json::to_value(choices).unwrap()["managedStart"], true);
+        let request = StartRequest {
+            provider,
+            app: Some(StartApp::Cli),
+            folder: String::new(),
+            ..fixture.request()
+        };
+        let receipt = starts.start_managed(request, &offers, By::Remote).unwrap();
+        assert_eq!(receipt.state, if old { "rejected" } else { "started" });
+        assert!(fixture.fake.launches().is_empty());
+        if !old {
+            waited(&fake, "prompt session_1 Look at the failing test");
+        }
+        acp.stop();
+    }
+}
+
 /// With no route on nothing starts, and on the language server's route the
 /// command line's server is never started.
 #[test]
@@ -300,6 +331,8 @@ fn a_turn_that_failed_fails_its_message_with_the_servers_reason() {
     let fixture = StartFixture::new();
     let fake = Fake::new(Offers::default());
     let clients = started(&fixture, &fake, Access::with_route(Some(&AGY)));
+    let starts = fixture.starts();
+    let tracker = Lifecycle::install(&clients, &fixture.receipts());
     let ends = |words: &str| TurnEnd {
         stop: Some("end_turn".into()),
         error: None,
@@ -316,6 +349,15 @@ fn a_turn_that_failed_fails_its_message_with_the_servers_reason() {
     waited(&fake, &format!("prompt {CONVERSATION} And the other test"));
     thread::sleep(Duration::from_millis(100));
     assert_eq!(read("m-1").state, DeliveryState::Started);
+    tracker.maintain(&clients, &starts, |_, _| None);
+    let progress = clients
+        .send_progress(
+            Provider::Antigravity,
+            &format!("antigravity:{CONVERSATION}"),
+            "m-1",
+        )
+        .unwrap();
+    assert_eq!(progress["state"], "completed");
     // The next turn fails, which says nothing of the one before.
     thread::sleep(Duration::from_millis(20));
     fake.end(
@@ -409,6 +451,7 @@ fn a_steer_goes_into_the_running_turn_as_a_second_prompt() {
     let clients = started(&fixture, &fake, Access::with_route(Some(&AGY)));
     let idle = clients.send(message("m-0", Operation::Steer)).unwrap();
     assert_eq!(idle.state, DeliveryState::Failed);
+    assert!(idle.reason.as_deref().unwrap().contains(NO_TURN_TO_STEER));
     let first = clients.send(message("m-1", Operation::Automatic)).unwrap();
     assert_eq!(first.state, DeliveryState::Started);
     let steered = clients.send(message("m-2", Operation::Steer)).unwrap();
@@ -798,4 +841,52 @@ fn a_question_of_its_is_never_approved_automatically() {
     let (chosen, card) = answered(&requests, ask("interaction_7"), &tried);
     assert_eq!(card["kind"], "question");
     assert_eq!(chosen.as_deref(), Some("reject_once"));
+}
+
+#[test]
+fn a_missing_note_can_only_be_recovered_from_a_managed_root_conversation() {
+    use agent_hud_agents::antigravity::acp::OWN_FOLDER;
+    let fixture = StartFixture::new();
+    let fake = Fake::new(Offers::default());
+    let clients = clients(&fixture, &fake, Access::with_route(Some(&AGY)));
+    let session = format!("antigravity:{CONVERSATION}");
+    let path = fixture.home().to_string_lossy().replace('\\', "/");
+    let cwd = format!("file:///{}", path.trim_start_matches('/'));
+    let mut blob = vec![58, u8::try_from(cwd.len()).unwrap()];
+    blob.extend_from_slice(cwd.as_bytes());
+    let store = |name: &str, bytes: &[u8]| {
+        let dir = fixture
+            .home()
+            .join(".gemini")
+            .join(name)
+            .join("conversations");
+        crate::os::private_directory(&dir).unwrap();
+        let db = rusqlite::Connection::open(dir.join(format!("{CONVERSATION}.db"))).unwrap();
+        db.execute_batch("CREATE TABLE IF NOT EXISTS trajectory_metadata_blob(data BLOB); DELETE FROM trajectory_metadata_blob;").unwrap();
+        db.execute("INSERT INTO trajectory_metadata_blob VALUES (?)", [bytes])
+            .unwrap();
+    };
+    let own = || {
+        clients
+            .acp()
+            .unwrap()
+            .is_own(Provider::Antigravity, &session)
+    };
+    store("antigravity", &blob);
+    assert!(!own());
+    let mut child = blob.clone();
+    child.extend_from_slice(&[42, 1, b'p']);
+    store(OWN_FOLDER, &child);
+    assert!(!own());
+    store(OWN_FOLDER, &blob);
+    assert!(own());
+    let sent = clients
+        .send(message("recovered", Operation::Automatic))
+        .unwrap();
+    assert_eq!(sent.state, DeliveryState::Started);
+    assert!(fixture
+        .receipts()
+        .join(format!("acp-sessions/antigravity-{CONVERSATION}.json"))
+        .is_file());
+    clients.stop();
 }

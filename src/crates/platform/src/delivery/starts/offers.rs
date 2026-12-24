@@ -135,9 +135,7 @@ impl SessionStarts {
             // Each client also offers a task with no project, in a folder of
             // its own under the task folder. Claude Code starts only in a
             // folder it trusts, so that start trusts the task folder first.
-            let app = if self.desktop(provider)
-                && (provider != Provider::Antigravity || !self.agy_starts())
-            {
+            let app = if self.default_desktop(provider) {
                 StartApp::Desktop
             } else {
                 StartApp::Cli
@@ -168,6 +166,26 @@ impl SessionStarts {
             });
         }
         offers
+    }
+    /// A project picker shared by clients may offer any folder already offered
+    /// to this person. Keep each client's own choices first and respect trust.
+    pub fn share_project_folders(&self, offers: &mut [StartOffer]) {
+        let folders = offers
+            .iter()
+            .flat_map(|offer| offer.folders.iter().cloned())
+            .collect::<std::collections::BTreeSet<_>>();
+        for offer in offers {
+            let trust = (offer.provider == Provider::Claude).then(|| self.claude_trust());
+            let own = offer.folders.iter().cloned().collect();
+            for folder in folders.difference(&own) {
+                if trust.as_ref().is_none_or(|settings| {
+                    self.offered_path(folder)
+                        .is_some_and(|path| super::trust::trusts(settings, &path))
+                }) {
+                    offer.folders.push(folder.clone());
+                }
+            }
+        }
     }
     /// Whether `provider` can start a session here now. Each only where it
     /// is installed: Antigravity's app alone will do while its language

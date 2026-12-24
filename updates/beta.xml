@@ -45,14 +45,14 @@ Requires an Apple Silicon Mac running macOS 14 or later.
       <agenthudMinimumIOSVersion>1.7.2</agenthudMinimumIOSVersion>
     </item>
     <item>
-      <title>0.7.12</title>
-      <pubDate>Sat, 19 Dec 2026 21:24:49 +0800</pubDate>
-      <link>https://github.com/jazzenchen/agent-hud-open/releases/tag/v0.7.12</link>
-      <sparkle:version>529</sparkle:version>
-      <sparkle:shortVersionString>0.7.12</sparkle:shortVersionString>
+      <title>0.7.16</title>
+      <pubDate>Wed, 23 Dec 2026 01:27:53 +0800</pubDate>
+      <link>https://github.com/jazzenchen/agent-hud-open/releases/tag/v0.7.16</link>
+      <sparkle:version>533</sparkle:version>
+      <sparkle:shortVersionString>0.7.16</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <description sparkle:format="markdown"># Agent HUD 0.7.12
+      <description sparkle:format="markdown"># Agent HUD 0.7.16
 
 ## Compatibility
 
@@ -64,34 +64,12 @@ Requires an Apple Silicon Mac running macOS 14 or later.
 
 ## Changes
 
-### HUD and panel
-
-- Choose **Settings → HUD → Usage style → Logos only** to keep just the agent icons on the Floating HUD. Rings, bars and numbers disappear, and the dock adjusts its spacing in both horizontal and vertical layouts.
-- You can also ask an agent to show just the logos. The HUD tools now describe all five usage styles and accept `hud.simpleStyle` set to `logos`.
-- **Reset panel** now restores the layout and appearance together, including custom blocks, filters, width, spacing, background image, colours, glass, transparency and corners.
-- Resetting one screen makes its panel follow the appearance set for All screens again. **Undo** restores that screen's previous settings until you leave the page or select another screen.
-- Fixed a blank token chart when switching from **24h** to **7d** and back before the animation finished. The total could stay visible while the bars disappeared.
-
-### Codex subagents in Web Remote
-
-- The sidebar now groups subagents that Codex starts for a task under their parent session. If a subagent delegates work again, you can follow the next level in the same tree.
-- Subagents stay out of the top-level session count and disappear from the sidebar when their parent is filtered out. Internal threads such as context compaction stay out of the tree.
-- The session directory and sync records now identify which Codex threads belong in the tree.
-
-### Antigravity 2.42
-
-- Fixed a problem that could leave quotas out of date and messages undelivered even with Antigravity Desktop open and signed in. Agent HUD now recognises the local service when it listens only on HTTP.
-- Quota refreshes keep the reason each source failed, even when the CLI supplies a reading or the whole refresh fails.
-- Settings explains which existing Desktop and IDE conversations the local language server can reach. It cannot send messages to CLI sessions.
-- Web Remote now labels Antigravity sessions started in your terminal as read-only. Continue in that terminal, or start a new Antigravity session in Agent HUD to chat remotely.
-
-### Building and testing
-
-- Added a Chromium regression test for the token chart to CI. You can run it locally with `pnpm run test:browser`.
-- Updated the test setup for fresh checkouts, Web Remote, the relay, sync notifications and updater signatures.
-- Corrected the DeepSeek settings path in the READMEs and clarified when the MCP tools are enabled.
+- Attach photos and files when starting a conversation or replying from a paired iPhone or iPad. This requires the upcoming Agent HUD 1.7.25 for iOS.
+- If a transfer stops, select the same file on the same device and computer to resume. Partial uploads expire after 24 hours of inactivity. Completed files stay on the computer for seven days, even if you leave the message unsent.
+- On Mac, send image and video dimensions with the conversation so the phone can reserve space while media loads.
+- Web Remote now uses a consistent text size across messages, the file browser and the composer on wide screens.
 </description>
-      <enclosure url="https://github.com/jazzenchen/agent-hud-open/releases/download/v0.7.12/Agent-HUD-0.7.12-arm64.dmg" length="63434184" type="application/octet-stream" sparkle:edSignature="u/FXMZ8b61biXKyYgLFhQbZ6j3BoAJgk/tCxQR3M3wlndY0SKWcqT4pXoXXkaacmoRkeYrH8JBBDXku3AhHUDA==" />
+      <enclosure url="https://github.com/jazzenchen/agent-hud-open/releases/download/v0.7.16/Agent-HUD-0.7.16-arm64.dmg" length="64844804" type="application/octet-stream" sparkle:edSignature="pVe5JZgoItknriY61wBKzQ9FiMUKNlCxq4tXioZpkETt77atNDUOnDXEBL7oL9MDgVunOXSv98cZ7KmQSw3IAg==" />
       <agenthudMacOnly>false</agenthudMacOnly>
       <agenthudMinimumIOSVersion>1.7.2</agenthudMinimumIOSVersion>
     </item>

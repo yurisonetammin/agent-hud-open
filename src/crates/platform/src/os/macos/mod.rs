@@ -11,6 +11,7 @@ use std::{
     path::{Path, PathBuf},
     process::Command,
 };
+pub(crate) mod gemini;
 mod git;
 pub(crate) use git::git_command;
 mod app_cookies;
@@ -29,8 +30,8 @@ pub(crate) use engines::engine_places;
 pub use launch_services::registered_applications;
 pub(crate) use launch_services::{default_browser, registered_bundle, registered_url};
 pub(crate) use process::{
-    app_ancestors, codex_cli_on_port, parent_processes, process_runs, process_stamp, process_start,
-    terminal_io, terminal_of,
+    app_ancestors, codex_cli_on_port, desktop_resumes, parent_processes, process_runs,
+    process_stamp, process_start, terminal_io, terminal_of,
 };
 pub(crate) use secrets::stored_secret;
 /// Darwin exposes another process's environment through KERN_PROCARGS2.
@@ -158,6 +159,7 @@ pub(crate) fn processes() -> Result<Vec<ProcessInfo>, String> {
         include_str!("../../../scripts/macos/process-arguments.sh"),
     )
 }
+pub(crate) use processes as codex_processes;
 /// This user's processes a DeepSeek Harness may run as
 /// (`deepseek_plugin::harness_runs`).
 pub(crate) fn harness_processes() -> Result<Vec<ProcessInfo>, String> {

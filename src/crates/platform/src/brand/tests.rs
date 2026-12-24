@@ -54,13 +54,13 @@ fn claude_goes_by_its_plugin_its_command_line_and_its_hooks() {
         (nothing.means(), nothing.reason),
         (None, Reason::NothingReady)
     );
-    // Its plugin steers too; nothing stops its turn.
+    // The same plugin can steer or stop when the session reports support.
     let into_a_turn = |can| {
         let ask = message_ask(std::slice::from_ref(can), Some("claude"), false);
         for_message(claude, &here, ask, &|_, _| true)
     };
     assert_eq!(into_a_turn(&Can::Steer).means(), Some(Means::Plugin));
-    assert_eq!(into_a_turn(&Can::Stop).reason, Reason::CannotDo);
+    assert_eq!(into_a_turn(&Can::Stop).means(), Some(Means::Plugin));
 }
 
 #[test]
@@ -413,4 +413,27 @@ fn a_way_the_installed_version_does_not_offer_is_passed_over_as_such() {
     // Where its version offers it, the command line starts through it.
     let receipt = ability(&rows::rows(&cli, &|_, _| true));
     assert_eq!(receipt.means, Some(Means::Queue));
+}
+
+#[test]
+fn a_shared_session_prefers_desktop_and_a_new_one_prefers_managed() {
+    let brand = brand::by_id("codex").unwrap();
+    let record = [
+        found("codex", Kind::Cli),
+        found("codex-desktop", Kind::Desktop),
+    ];
+    let here = chosen_here(&record, &|_| Choice::Smart);
+    let ask = message_ask(&[Can::Idle], Some("codex"), false);
+    assert_eq!(
+        took(&for_message(brand, &here, ask, &|_, _| true)).0,
+        Some("codex-desktop")
+    );
+    assert_eq!(
+        took(&for_start(brand, &here, false, &|_, _| true)).0,
+        Some("codex")
+    );
+    assert_eq!(
+        took(&for_start(brand, &here, false, &|engine, _| engine.kind != Kind::Cli)).0,
+        Some("codex-desktop")
+    );
 }

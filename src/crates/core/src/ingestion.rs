@@ -25,6 +25,8 @@ pub(crate) use lines::{line, read_lines};
 /// The logs waiting to be read, and how the listing finds them.
 #[derive(Default)]
 pub(crate) struct Reads {
+    pub(crate) timing: Option<crate::data_version::Timing>,
+    pub(crate) recent_input: Option<PathBuf>,
     pub(crate) listing: crate::LogFiles,
     pub(crate) active_checked_at: Option<std::time::Instant>,
     pub(crate) pending: HashSet<PathBuf>,
@@ -37,8 +39,6 @@ pub(crate) struct Reads {
     /// which file: the client says nothing when a turn ends, so quiet is only
     /// seen by looking again.
     pub(crate) bot_poll: Option<(i64, PathBuf)>,
-    /// No log waited once since the launch: the logs it found are read.
-    pub(crate) settled: bool,
     /// How many bytes the next pass may read (`pace_reads`); None for 16 MB.
     pub(crate) budget: Option<u64>,
     /// How long a pass may read; None for `PASS_TIME`.
@@ -180,6 +180,7 @@ impl AgentHudCore {
     /// Codex's index. Read from memory; stat-checked by passes and looks.
     pub(crate) fn active_logs(&self) -> Vec<PathBuf> {
         let cutoff = Utc::now().timestamp_millis() - 86_400_000;
+        let mut paths = Vec::new();
         let recent: Vec<(&PathBuf, i64)> = self
             .logs
             .values()
@@ -196,6 +197,13 @@ impl AgentHudCore {
                 // session at work (2026-12-06, a Codex rollout under 453
                 // of Antigravity's).
                 let container = source_db::accepts(&log.path, &log.source);
+                // Gemini holds one SQLite WAL open per profile. The Mac can
+                // defer its events until the five-minute reconciliation.
+                // Check the container's stamp outside the recent-session cap.
+                if container && log.source == "gemini" {
+                    paths.push(log.path.clone());
+                    return None;
+                }
                 let begun = (!container && (log.waiting_for_more || !log.observed))
                     .then_some(log.modified)
                     .flatten()
@@ -208,10 +216,7 @@ impl AgentHudCore {
                     .map(|at| (&log.path, at))
             })
             .collect();
-        let mut paths = top_recent_paths(recent, 64)
-            .into_iter()
-            .cloned()
-            .collect::<Vec<_>>();
+        paths.extend(top_recent_paths(recent, 64).into_iter().cloned());
         paths.extend(
             self.provider_roots
                 .iter()
@@ -294,7 +299,7 @@ impl AgentHudCore {
 
     pub(crate) fn pending_meter_bounds(&self) -> HashMap<&str, Option<i64>> {
         let mut bounds = HashMap::<&str, Option<i64>>::new();
-        for path in &self.reads.pending {
+        for path in self.historical_reads() {
             let Some(file) = self.reads.listing.files.get(path) else {
                 continue;
             };

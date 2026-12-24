@@ -50,6 +50,14 @@ pub(crate) fn valid_session(session: &str) -> bool {
 pub struct DeepSeekChannel(Plugin);
 
 impl DeepSeekChannel {
+    pub(super) fn live_turn(&self, session: &str) -> Option<serde_json::Value> {
+        self.0.turn(bare(session), SystemTime::now())
+    }
+
+    pub(super) fn live_turns(&self) -> impl Iterator<Item = (String, String)> {
+        self.0.turns(SystemTime::now())
+    }
+
     pub fn new(directory: PathBuf) -> Self {
         Self(Plugin::new(directory))
     }
@@ -63,7 +71,7 @@ impl DeepSeekChannel {
     }
     /// Whether `session` (either form) runs the plugin now.
     pub fn runs(&self, session: &str, now: SystemTime) -> bool {
-        self.loaded(now).contains(bare(session))
+        self.0.takes_words(bare(session), now)
     }
     /// Whether `session` (either form) has no Agent HUD tools because its
     /// host's entry for them is turned off, failed or never connected: it
@@ -121,8 +129,14 @@ impl DeepSeekChannel {
         }
         if request.operation == Operation::Steer {
             self.0
-                .leave_steer(session, &request.request_id, &request.text, now)
-                .map_err(failure)?;
+                .leave_pinned(
+                    session,
+                    &request.request_id,
+                    &request.text,
+                    request.expected_turn_id.as_deref(),
+                    now,
+                )
+                .map_err(publish_failure)?;
             return self.steered(session, &request.request_id);
         }
         self.0
@@ -133,7 +147,7 @@ impl DeepSeekChannel {
                 selection(request.model.as_deref(), None)?.as_ref(),
                 now,
             )
-            .map_err(failure)?;
+            .map_err(publish_failure)?;
         Ok((DeliveryState::Waiting, None))
     }
     /// The models Harness offers, as its plugin last listed them at a
@@ -206,11 +220,29 @@ const MODEL_VERSION: u64 = 2;
 const START_REASONING_VERSION: u64 = 4;
 const OLD_PLUGIN: &str = "DeepSeek Harness runs an older Agent HUD plugin that cannot choose a model; restart DeepSeek Harness to load the new one";
 
+// Only on the atomic prompt publication path: no file was committed.
+// An I/O error reading a receipt later says nothing about acceptance.
+fn publish_failure(refusal: Refusal) -> Failure {
+    match refusal {
+        Refusal::Io(why) => {
+            Failure::Unavailable(format!("DeepSeek inbox could not be written: {why}"))
+        }
+        other => failure(other),
+    }
+}
+
 fn failure(refusal: Refusal) -> Failure {
     match refusal {
         Refusal::NotLoaded => Failure::Unavailable(UNAVAILABLE_REASON.into()),
         other => other.into(),
     }
+}
+
+#[test]
+fn only_a_failed_inbox_write_is_definitely_unsent() {
+    let io = || Refusal::Io("inbox owner".into());
+    assert!(matches!(publish_failure(io()), Failure::Unavailable(_)));
+    assert!(matches!(failure(io()), Failure::Io(_)));
 }
 
 /// What the plugin says where its Harness has no model selector for one

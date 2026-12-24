@@ -31,7 +31,7 @@ mod kap;
 mod offers;
 mod request;
 mod runs;
-mod start;
+pub(super) mod start;
 mod trust;
 #[cfg(any(test, feature = "fixtures"))]
 pub(in crate::delivery) use trust::claude_key;
@@ -126,10 +126,11 @@ const DESKTOP_CACHE_TTL: Duration = Duration::from_secs(60);
 pub(super) type Finds = fn(&StartConfig, &str) -> Option<PathBuf>;
 
 pub struct SessionStarts {
+    pub(super) claude_sessions: std::sync::OnceLock<Arc<claude::managed::Pool>>,
     config: StartConfig,
-    receipts: PathBuf,
+    pub(super) receipts: PathBuf,
     offers: Vec<StartOffer>,
-    runner: Arc<dyn ProcessRunner>,
+    pub(super) runner: Arc<dyn ProcessRunner>,
     /// Test override for desktop app entries (`set_application_folders`); none
     /// asks the host adapter (`host::desktop_installed`) with a 60s TTL cache.
     applications: Option<Vec<PathBuf>>,
@@ -144,16 +145,19 @@ pub struct SessionStarts {
     /// The clients' ACP servers, shared with sends (`LocalClients::acp`);
     /// none, and no session is offered or started over ACP.
     acp: Option<super::acp::AcpDriver>,
+    codex_requests: Option<agent_hud_core::requests::Requests>,
     /// Kimi Code's KAP server, shared with sends (`LocalClients::kap`);
     /// where it is set, Kimi starts through it and never over ACP.
     kap: Option<super::kap::KapDriver>,
     /// What Agent HUD has closed; tests of closed code open it.
     access: Access,
-    /// Whether the Antigravity app runs, while tests look for apps in
-    /// fixture folders (`applications`); otherwise its process says.
-    antigravity_app: bool,
 }
 impl SessionStarts {
+    pub fn with_codex_requests(mut self, requests: agent_hud_core::requests::Requests) -> Self {
+        self.codex_requests = Some(requests);
+        self
+    }
+
     pub fn new(config: StartConfig, receipts: PathBuf) -> Result<Self> {
         Self::with_runner(config, receipts, Arc::new(NativeProcessRunner))
     }
@@ -176,6 +180,7 @@ impl SessionStarts {
         Ok(Self {
             config,
             receipts,
+            claude_sessions: Default::default(),
             offers: Vec::new(),
             runner,
             applications: None,
@@ -184,9 +189,9 @@ impl SessionStarts {
             deepseek: None,
             commands: None,
             acp: None,
+            codex_requests: None,
             kap: None,
             access: Access::BUILT_IN,
-            antigravity_app: false,
         })
     }
     /// Harness sessions start through Agent HUD's plugin and the folder it
@@ -263,7 +268,7 @@ impl SessionStarts {
     /// Whether the client's desktop app is installed (cached for 60s when
     /// probing the host live): Claude (macOS), Codex/ChatGPT,
     /// Antigravity/Antigravity IDE, DeepSeek Harness.
-    fn desktop(&self, provider: Provider) -> bool {
+    pub(super) fn desktop(&self, provider: Provider) -> bool {
         if let Some(entries) = &self.applications {
             return desktop_in(entries, provider);
         }
@@ -294,11 +299,9 @@ impl SessionStarts {
 
 /// Whether `entries` (macOS application folders, Windows desktop executable
 /// paths, or folders containing them) includes `provider`'s desktop app.
-/// Windows Claude Desktop is intentionally omitted until `claude://resume`
-/// hand-off is verified on Windows.
 pub(crate) fn desktop_in(entries: &[PathBuf], provider: Provider) -> bool {
     let (bundles, executables): (&[&str], &[&str]) = match provider {
-        Provider::Claude => (&["Claude.app"], &[]),
+        Provider::Claude => (&["Claude.app"], &["Claude.exe"]),
         Provider::Codex => (&["Codex.app", "ChatGPT.app"], &["Codex.exe", "ChatGPT.exe"]),
         Provider::Antigravity => (
             &["Antigravity.app", "Antigravity IDE.app"],
@@ -327,7 +330,11 @@ pub(crate) fn desktop_in(entries: &[PathBuf], provider: Provider) -> bool {
         if !entry.is_dir() {
             return false;
         }
-        bundles.iter().any(|bundle| entry.join(bundle).is_dir())
+        (provider == Provider::Claude
+            && entry
+                .file_name()
+                .is_some_and(|n| n.eq_ignore_ascii_case("Claude_pzs8sxrjxfjjc")))
+            || bundles.iter().any(|bundle| entry.join(bundle).is_dir())
             || executables.iter().any(|exe| entry.join(exe).is_file())
     })
 }

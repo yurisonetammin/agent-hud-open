@@ -61,34 +61,7 @@ impl AgentHudCore {
             self.queue_changed_logs();
             handovers
         };
-        let mut found = self
-            .reads
-            .pending
-            .iter()
-            .filter(|path| only.as_ref().is_none_or(|only| only.contains(*path)))
-            .filter_map(|path| {
-                self.reads
-                    .listing
-                    .files
-                    .get(path)
-                    .map(|file| (path.clone(), *file))
-            })
-            .collect::<Vec<_>>();
-        found.sort_unstable_by_key(|(_, file)| std::cmp::Reverse(file.modified));
-        // A log that could not be read waits out its pause; its failure is
-        // still reported meanwhile.
-        let started = Utc::now().timestamp_millis();
-        if !reminder_only {
-            self.reads.failed.keep(&self.reads.listing.files);
-        }
-        found.retain(|(path, _)| {
-            if self.reads.failed.pausing(path, started) {
-                errors.extend(self.reads.failed.reason(path).map(str::to_owned));
-                false
-            } else {
-                true
-            }
-        });
+        let found = self.reads.ready(only.as_ref(), &mut errors);
         let mut removed = if reminder_only {
             HashSet::new()
         } else {
@@ -233,11 +206,15 @@ impl AgentHudCore {
             if log.offset == 0 {
                 log.read_kept_name();
             }
-            // What this read holds of the session's conversation, for the
-            // store that keeps it; none is gathered without one.
-            let mut conversation = (self.conversation_sink.is_some() && source != "codex-index")
+            // Only lifecycle observers consume the parser's transitions. Native
+            // conversations have a separate reader and cursor.
+            let mut conversation = ((self.island_events.subscribed()
+                || self
+                    .turn_observer
+                    .as_ref()
+                    .is_some_and(|observer| observer.interested(&log.source, &log.id)))
+                && source != "codex-index")
                 .then(|| self.conversation_gathering(&path));
-            let line_start = log.offset;
             let result = (|| -> std::io::Result<()> {
                 if archive {
                     if !self
@@ -453,12 +430,20 @@ impl AgentHudCore {
             let Some(facts_changed) = committed else {
                 continue;
             };
-            if let (Some(sink), Some(gathered)) = (self.conversation_sink.clone(), conversation) {
+            if let Some(gathered) = conversation {
                 let facts = self.conversation_gathered(&path, gathered);
-                if let Err(error) = self.deliver_conversation(sink, &path, &log, line_start, facts)
-                {
-                    errors.push(error);
+                if let Some(observer) = &self.turn_observer {
+                    observer.observe(&log.source, &log.id, &facts, &|turn| {
+                        log.live
+                            .turns
+                            .iter()
+                            .rev()
+                            .find(|t| t.id.as_deref() == Some(turn))
+                            .and_then(|t| t.started)
+                    });
                 }
+                self.island_events
+                    .record_turns(&log, &facts, self.database.as_ref());
             }
             if let Some(old_vpath) = adopted_vpath {
                 self.logs.remove(&old_vpath);
@@ -491,6 +476,9 @@ impl AgentHudCore {
                 head.set_list_cost(costs.0);
             }
             let held = path.to_string_lossy().into_owned();
+            if self.indexing_run.is_some() && !reminder_only {
+                self.reads.recent_input = Some(path.clone());
+            }
             self.logs.insert(path, head);
             self.parser_cache.insert(log, payload_bytes);
             let _ = self.sync_holding(&[&held]);

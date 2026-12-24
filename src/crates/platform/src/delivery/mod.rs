@@ -18,11 +18,14 @@ pub fn codex_pinned() -> Option<agent_hud_agents::brand::Kind> {
 }
 mod deepseek;
 mod driver;
+pub(crate) mod events;
 mod files;
 #[cfg(any(test, feature = "fixtures"))]
 pub mod fixtures;
 mod handoffs;
 mod journal;
+mod lifecycle;
+pub use lifecycle::Lifecycle;
 pub mod kap;
 pub mod models;
 pub mod process;
@@ -233,6 +236,10 @@ impl SendRequest {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Receipt {
+    /// The transport used for this request. A shared mailbox can be claimed
+    /// by several transports, so it has no channel until one takes the words.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<agent_hud_agents::brand::Means>,
     pub provider: Provider,
     pub session_id: String,
     pub thread_id: Option<String>,
@@ -282,6 +289,7 @@ pub struct LocalClients {
     /// again only once it changed (`journal::Known`).
     known: Mutex<journal::Known>,
     /// Taking sessions over for the person's messages (`seize`).
+    claude_sessions: Arc<claude::managed::Pool>,
     seizing: seize::Seizing,
 }
 

@@ -22,6 +22,39 @@ const PASS_TIME: Duration = Duration::from_millis(400);
 const PASS_TIME: Duration = Duration::MAX;
 
 impl super::Reads {
+    /// Newest first, keeping paused failures visible without retrying them.
+    pub(super) fn ready(
+        &mut self,
+        only: Option<&HashSet<PathBuf>>,
+        errors: &mut Vec<String>,
+    ) -> Vec<(PathBuf, log_files::FileStamp)> {
+        let mut found = self
+            .pending
+            .iter()
+            .filter(|path| only.is_none_or(|only| only.contains(*path)))
+            .filter_map(|path| {
+                self.listing
+                    .files
+                    .get(path)
+                    .map(|file| (path.clone(), *file))
+            })
+            .collect::<Vec<_>>();
+        found.sort_unstable_by_key(|(_, file)| std::cmp::Reverse(file.modified));
+        let started = Utc::now().timestamp_millis();
+        if only.is_none() {
+            self.failed.keep(&self.listing.files);
+        }
+        found.retain(|(path, _)| {
+            if self.failed.pausing(path, started) {
+                errors.extend(self.failed.reason(path).map(str::to_owned));
+                false
+            } else {
+                true
+            }
+        });
+        found
+    }
+
     /// How many bytes this pass may read.
     pub(crate) fn budget(&self) -> u64 {
         self.budget.unwrap_or(PASS_BUDGET)
@@ -65,6 +98,21 @@ impl AgentHudCore {
             .iter()
             .filter(|path| !self.reads.failed.pausing(path, now))
             .count()
+    }
+
+    /// The collector still schedules every pending page. A reader that has
+    /// already committed a watermark only follows the live tail, so it need
+    /// not hold the historical run open. Failed reads stay visible.
+    pub(crate) fn historical_reads(&self) -> impl Iterator<Item = &PathBuf> {
+        self.reads.pending.iter().filter(|path| {
+            self.reads.failed.retry_at(path).is_some()
+                || !self.logs.get(*path).is_some_and(|log| {
+                    log.has_watermark
+                        && !log.gone
+                        && log.parser_version == crate::PARSER_VERSION
+                        && log.reader_version == crate::source_db::reader_version(path, &log.source)
+                })
+        })
     }
 
     /// Paces reading after a pass whose reading took `took`. While logs wait,

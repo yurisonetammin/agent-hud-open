@@ -21,7 +21,7 @@ mod client_switches;
 mod clients;
 mod compressed;
 mod conversation;
-mod conversation_catchup;
+pub use conversation::native::{Feed as ConversationFeed, Location as ConversationLocation};
 mod conversation_collect;
 pub mod conversation_feed;
 mod data_version;
@@ -75,6 +75,7 @@ pub(crate) use database::{
 };
 pub use discovery::ProviderDiscovery;
 pub(crate) use ingestion::{line, needs_read};
+pub use island_events::{MessagePhase, SessionAction, StandardEvent};
 pub(crate) use legacy::{carried_usage, legacy_database, legacy_quota};
 pub(crate) use log_files::{FileStamp, LogFiles};
 pub(crate) use usage::UsageProjection;
@@ -167,13 +168,7 @@ pub struct AgentHudCore {
     claude_projects_supported: bool,
     /// The host's way into a session (`replies`); None in the public build.
     session_replies: Option<std::sync::Arc<dyn replies::SessionReplies>>,
-    /// The store that keeps conversations (`conversation_feed`); None in the
-    /// public build, which keeps none.
-    conversation_sink: Option<conversation_feed::Sink>,
-    /// Where the store's knowledge of each log ends, read from it once and
-    /// moved on by each delivery; and the spans it lacks, to read again.
-    conversation_positions: Option<HashMap<PathBuf, u64>>,
-    conversation_gaps: BTreeMap<PathBuf, (u64, u64)>,
+    turn_observer: Option<std::sync::Arc<dyn conversation_feed::TurnObserver>>,
     /// Each log's turn that started without the user's words, until its
     /// first prompt line names them (`conversation_collect::Gathered`).
     conversation_awaiting: HashMap<PathBuf, String>,
@@ -198,6 +193,7 @@ impl AgentHudCore {
         settings["takeOver"] = json!(true);
         settings["takeOverOn"] = json!([]);
         settings["takeOverOff"] = json!([]);
+        settings[agent_hud_agents::gemini::WINDOW_ACCESS] = json!(false);
         settings[agent_hud_agents::grok::account::CONSENT] = json!(false);
         // The way each provider's quota is read through, and whether its
         // accounts show apart or as one (agents `ways`, `together`).
@@ -325,9 +321,7 @@ impl AgentHudCore {
             claude_desktop: Default::default(),
             claude_projects_supported: false,
             session_replies: None,
-            conversation_sink: None,
-            conversation_positions: None,
-            conversation_gaps: BTreeMap::new(),
+            turn_observer: None,
             conversation_awaiting: HashMap::new(),
             conversation_calls: HashMap::new(),
             workbuddy_metering: Default::default(),
