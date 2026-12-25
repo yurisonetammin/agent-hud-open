@@ -42,6 +42,10 @@ pub(crate) const MOVES_CLAUDE_JOBS: bool = true;
 /// A Claude Desktop Project thread opens from its `claude://` link, sent to
 /// Claude itself so the link keeps its `?thread=` (agent-hud-open #43).
 pub(crate) const OPENS_CLAUDE_PROJECTS: bool = true;
+/// macOS application identity comes from the bundle, not the program folder.
+pub(crate) fn host_application_root(_path: &Path) -> Option<PathBuf> {
+    None
+}
 mod legacy_preferences;
 pub(crate) fn legacy_preferences() -> Option<serde_json::Value> {
     legacy_preferences::read()

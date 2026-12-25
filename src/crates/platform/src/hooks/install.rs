@@ -291,3 +291,7 @@ mod tests;
 #[cfg(all(test, unix))]
 #[path = "install_tests_unix.rs"]
 mod unix_tests;
+
+#[cfg(all(test, windows))]
+#[path = "install_tests_windows.rs"]
+mod windows_tests;
