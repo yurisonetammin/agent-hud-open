@@ -171,7 +171,7 @@ fn key_code(code: &str) -> Option<u32> {
         };
         return byte
             .is_ascii_uppercase()
-            .then(|| LETTERS[usize::from(byte - b'A')]);
+            .then_some(LETTERS[usize::from(byte - b'A')]);
     }
     if let Some(digit) = code.strip_prefix("Digit") {
         let [byte] = digit.as_bytes() else {
@@ -179,11 +179,11 @@ fn key_code(code: &str) -> Option<u32> {
         };
         return byte
             .is_ascii_digit()
-            .then(|| DIGITS[usize::from(byte - b'0')]);
+            .then_some(DIGITS[usize::from(byte - b'0')]);
     }
     if let Some(number) = code.strip_prefix('F') {
         let number: usize = number.parse().ok()?;
-        return (1..=12).contains(&number).then(|| FUNCTIONS[number - 1]);
+        return (1..=12).contains(&number).then_some(FUNCTIONS[number - 1]);
     }
     Some(match code {
         "Space" => 0x31,
