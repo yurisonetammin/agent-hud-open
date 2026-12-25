@@ -31,7 +31,14 @@ const HIDDEN: [&str; 3] = [
 
 pub(crate) fn change_count() -> Option<i64> {
     let count = unsafe { GetClipboardSequenceNumber() };
-    (count != 0).then_some(i64::from(count))
+    if count != 0 {
+        return Some(i64::from(count));
+    }
+    // Zero is the sequence at session start, and also what the API returns
+    // when this process has no WINSTA_ACCESSCLIPBOARD access. Opening the
+    // clipboard tells those two cases apart.
+    let _guard = CLIPBOARD.lock().ok()?;
+    Open::now().map(|_| 0)
 }
 
 pub(crate) fn peek() -> Option<ClipKind> {
@@ -318,6 +325,10 @@ mod tests {
 
     #[test]
     fn change_count_is_known_on_this_host() {
-        assert!(change_count().is_some());
+        if Open::now().is_some() {
+            assert!(change_count().is_some());
+        } else {
+            assert!(change_count().is_none());
+        }
     }
 }
