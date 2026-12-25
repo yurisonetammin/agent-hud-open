@@ -449,6 +449,29 @@ bc-1f8689a8 队列没有这条消息
 本会话再给自己发 HUD-M1 A3-TO-A 仍被拒绝：这是你自己的会话。
 ```
 
+2026-12-25 14:11 再查：
+
+```text
+用户要求结束 bc-1f8689a8 当前轮
+14:11:22.238 completion turnId run-fbad5917-fddd-4552-bf0d-759121195586
+随后 stop 领取 m-411bd837269e
+队列留下 m-411bd837269e.claim
+messages.json state started
+961b58bb 队列没有这条消息
+本会话队列没有这条消息
+
+14:12:43 bc-1f8689a8 send_message
+reply_to m-411bd837269e
+正文 A3-C-OK
+message m-49835e6f4e8f
+只进入 cursor--bc-70167d40-... 队列
+本轮尚未领取
+
+961b58bb 仍 idle，reachable 仍 null
+m-208557155df3.json 仍在，takenAt 空
+没有 reply_to=m-208557155df3 的回信
+```
+
 ### A4 空闲 Cursor 收件
 
 ```text
@@ -561,7 +584,7 @@ exit code: 0xc0000139, STATUS_ENTRYPOINT_NOT_FOUND
 - 已把空闲 Cursor 消息过期且 `untaken` 记成 A4 限制证据
 - 已把 Cursor 领取 `A2-CLI-2` 并真实回信记成通过
 - 已把 Cursor 领取 A1 Desktop 回信 `A1-DESKTOP-OK` 和 A1 CLI 回信 `A1-CLI-OK` 记成通过
-- 未把 A3 记成通过。961b58bb 已领取 m-4ad4fb93765a，但回信没有带 reply_to。本会话已在 14:07:51 领取该完成回信。14:00 的 A3-TO-C 与 A3-TO-B2 仍在各自队列，等待下一轮结束
+- 未把 A3 记成通过。bc-1f8689a8 已领取 A3-TO-C 并用 reply_to 回了 A3-C-OK。本会话尚未领取该回信。961b58bb 仍未领取 A3-TO-B2
 - 未把空闲 Cursor 即时收件记成通过。A4-IDLE-2 已过期 untaken。14:00 发给 idle 目标的消息也没有唤醒它们
 - 未把 Codex Desktop 的结果记成 CLI 通过
 - 未把 PATH 阻塞写成已解除
