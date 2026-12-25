@@ -552,4 +552,34 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn a_console_host_counts_as_terminal_io_and_an_invalid_pid_does_not() {
+        assert!(!terminal_io(0));
+        assert!(!terminal_io(-1));
+        assert!(terminal_of(0).is_none());
+        let system = std::env::var_os("SystemRoot").unwrap();
+        let cmd = PathBuf::from(system).join("System32\\cmd.exe");
+        let mut child = Command::new(&cmd)
+            .args(["/D", "/C", "ping -n 6 127.0.0.1"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let pid = child.id() as i32;
+        let terminal = terminal_of(pid);
+        let io = terminal_io(pid);
+        let _ = child.kill();
+        let _ = child.wait();
+        assert!(io, "cmd.exe should count as a terminal host");
+        assert!(
+            terminal
+                .as_ref()
+                .and_then(|path| path.file_name())
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.eq_ignore_ascii_case("cmd.exe")),
+            "{terminal:?}"
+        );
+    }
 }

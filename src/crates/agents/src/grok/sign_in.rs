@@ -53,20 +53,11 @@ fn sealed(host: &dyn Host, slot: &str) -> Option<Vec<u8>> {
     sealed_payload(payload).then_some(blob)
 }
 
-/// macOS Electron wraps AES-128-CBC, whose payload is a multiple of 16.
-/// Windows wraps AES-256-GCM: a 12-byte nonce and a 16-byte tag.
+/// Electron `v10` blobs wrap either AES-128-CBC (payload a multiple of 16) or
+/// AES-256-GCM (12-byte nonce and 16-byte tag). Accept either length here;
+/// unsealing still fails when the host cannot open the blob.
 fn sealed_payload(payload: &[u8]) -> bool {
-    if payload.is_empty() {
-        return false;
-    }
-    #[cfg(windows)]
-    {
-        payload.len() >= 28
-    }
-    #[cfg(not(windows))]
-    {
-        payload.len().is_multiple_of(16)
-    }
+    !payload.is_empty() && (payload.len() >= 28 || payload.len().is_multiple_of(16))
 }
 
 fn access(host: &dyn Host, slot: &str, blob: &[u8]) -> Option<String> {

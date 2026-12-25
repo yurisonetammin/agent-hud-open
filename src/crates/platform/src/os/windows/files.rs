@@ -167,7 +167,7 @@ pub(crate) fn stand_in_launcher(dir: &Path, name: &str) -> io::Result<std::path:
 
 #[cfg(test)]
 mod tests {
-    use super::{complete_json, user_transcript};
+    use super::{complete_json, small_file, user_transcript};
 
     /// What this process writes is owned by the user, or for an elevated
     /// process by the Administrators group; a transcript read accepts both.
@@ -217,5 +217,21 @@ mod tests {
         assert!(!complete_json(b"{\"a\":{\"b\":[1,2]"));
         assert!(!complete_json(b""));
         assert!(!complete_json(b"{\"text\":\"a } inside\""));
+    }
+
+    #[test]
+    fn a_small_owned_file_is_read_and_an_oversize_or_missing_one_is_not() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("note.txt");
+        std::fs::write(&path, b"hello").unwrap();
+        let metadata = std::fs::metadata(&path).unwrap();
+        if super::owned_by_user(&path, &metadata) {
+            assert_eq!(small_file(&path, 16).as_deref(), Some(&b"hello"[..]));
+            assert!(small_file(&path, 4).is_none());
+        } else {
+            assert!(small_file(&path, 16).is_none());
+        }
+        assert!(small_file(&temp.path().join("missing.txt"), 16).is_none());
+        assert!(small_file(temp.path(), 16).is_none());
     }
 }

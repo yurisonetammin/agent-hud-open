@@ -13,13 +13,13 @@
 | W03 | 审批与问题 | 各客户端 permission hook | CodeBuddy / Qwen / Devin / Droid 启动与品牌 ways | HUD 能回答这些客户端的审批 | 启动契约和品牌 ways 已接到 Windows；未对真实客户端发卡 | 部分 | 需 live 审批回合；Goose 仍无 Windows 启动 |
 | W04 | 会话、历史、Token | Cursor stop 用量日志 | `cursor/mod.rs`、`navigation.rs` | 看到逐轮 Token，本地会话能打开 Windows 文件夹 | Cursor 源路径仍是 `~/.agenthud/data/clients/cursor`；`cursor_folder` 接受盘符路径 | 部分 | 需真实 Cursor stop 写出日志后核对 |
 | W05 | Claude Desktop | 桌面移交与 Project 定位 | `cookies.rs`、`secrets.rs` | 读桌面 Cookie / 打开 Project 线程 | Cookie 库只读解密；本机有 `Claude-Data` 与 Cookie 库 | 部分 | `claude://` 没有 open command；`OPENS_CLAUDE_PROJECTS` 仍为 false；后台任务移交未验证 |
-| W06 | Codex 与终端 | 队列、Desktop 唤醒、终端定位 | `holder.rs`、`process.rs` | 认出锁文件持有者和终端宿主 | Restart Manager 返回 pid；父进程链识别 Windows Terminal / cmd / PowerShell | 部分 | 无 iTerm 式窗格定位；PATH 仍无 `codex`；不结束进程 |
+| W06 | Codex 与终端 | 队列、Desktop 唤醒、终端定位 | `holder.rs`、`process.rs` | 认出锁文件持有者和终端宿主 | Restart Manager 能指出持有锁文件的另一进程；`cmd.exe` 计为终端宿主 | 部分 | 无 iTerm 式窗格定位；PATH 仍无 `codex`；不结束进程 |
 | W07 | 账户、机器人、Gemini | Mac Gemini 与 Grok Bot 登录 | `grok/sign_in.rs` | 用 Bot 自己的登录读周额度 | 本机 `sand-secrets.json` 为 v10 AES-GCM；路径标 Unverified | 部分 | 未在同意后做真实额度请求；Windows Gemini 是 Chromium 配置，没有 Mac SwiftData 会话源 |
-| W08 | 剪贴板和选取 | Mac 监听与标注 | `inspect/clipboard/windows.rs` | 气泡与选取 | 实现序号、种类、文本、PNG/DIB、文件和前台进程；种类与 DIB 测试已写 | 部分 | host 测试进程仍 `0xc0000139`，剪贴板实机气泡未跑 |
+| W08 | 剪贴板和选取 | Mac 监听与标注 | `inspect/clipboard/windows.rs` | 气泡与选取 | host 库测试已启动；种类、DIB→PNG、剪贴板序号测试通过 | 部分 | 剪贴板实机气泡未跑 |
 | W09 | 浏览器宿主 | Chromium 原生宿主 | `inspect/hosts/windows.rs` | 扩展通信 | 清单写到数据目录，并为已装 Chrome/Edge/Brave 等写 HKCU 键 | 部分 | 未装扩展做一次真实 native messaging |
-| W10 | HUD 和桌面交互 | 托盘、快捷键、多屏 | `shell/windows_hotkey.rs` | 快捷键唤回剪贴板窗口 | RegisterHotKey 线程与虚拟键映射测试 | 部分 | 设置全局快捷键仍走托盘；未做多屏实机 |
+| W10 | HUD 和桌面交互 | 托盘、快捷键、多屏 | `shell/windows_hotkey.rs` | 快捷键唤回剪贴板窗口 | host 库测试已跑通 Alt+Z 虚拟键映射 | 部分 | 设置全局快捷键仍走托盘；未做多屏实机 |
 | W11 | 会话控制与生命周期 | 接管、归档、归还 | `ENDS_PROCESSES = false` | 不结束无关进程 | 锁持有者 pid 已接上；Windows 仍拒绝结束进程 | 等效方案通过 | 接管需要结束进程的路径继续拒绝 |
-| W12 | 发布与通用功能 | 安装升级卸载 | `main.rs` | 安装后能装 Hook | 确认入口仍 `run_with_context(..., None)` | 部分 | 开发/便携构建继续拒绝自动写客户端配置；未做安装包烟测 |
+| W12 | 发布与通用功能 | 安装升级卸载 | `main.rs` | 安装后能装 Hook | 已产出 debug NSIS `Agent HUD_0.1.2_x64-setup.exe`；未安装，避免碰到 live HUD | 部分 | 开发/便携构建继续拒绝自动写客户端配置；未做安装、升级、卸载实机 |
 
 ## M6 扫描到的空实现
 

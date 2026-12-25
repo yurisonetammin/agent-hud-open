@@ -2,7 +2,7 @@
 
 当前分支：`cursor/windows-m6-parity-99dd`  
 基线提交：`80c5cc2b`（`cursor/windows-m2-adapters-f87c`）  
-记录时间：2026-12-25 上午（Asia/Shanghai）  
+记录时间：2026-12-25 13:11（Asia/Shanghai）  
 范围：M6 Windows 对齐同一提交的 macOS Open 功能，按 W01–W12 实施。
 
 未改 `E:\agentgongztai\hud`、`E:\agentgongztai\hud-m2`，也未改 live Hook / MCP。
@@ -16,6 +16,7 @@
 - `src/crates/host/src/inspect/clipboard/windows.rs`
 - `src/crates/host/src/inspect/hosts/{windows.rs,../hosts.rs}`
 - `src/crates/host/src/shell/{windows.rs,windows_hotkey.rs}`
+- `src/crates/host/{build.rs,windows.manifest}`
 - `src/crates/platform/src/os/windows/{mod,apps,cookies,files,holder,process,secrets}.rs`
 - `src/crates/agents/src/{trae,kimi,buddy,qwen,devin,droid,hermes,qoder,grok,cursor}/`
 - `docs/windows-macos-parity-tracker.zh-CN.md`、`docs/windows-evidence/m6-parity.zh-CN.md`
@@ -26,20 +27,23 @@
 |---|---|
 | `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-agents --lib --offline` | 765 通过，1 忽略 |
 | `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-agents --test golden --offline` | 通过 |
-| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-platform --lib --offline` | 696 通过，11 忽略 |
+| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-platform --lib --offline` | 699 通过，11 忽略 |
 | `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-messaging --lib --offline` | 258 通过 |
 | `cargo +stable-x86_64-pc-windows-gnu check -p agent-hud-host --offline` | 通过 |
-| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-host --lib --offline` | `0xc0000139`，不记通过 |
+| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-host --lib --offline` | 120 通过 |
+| `pnpm run test:installer` | 10 通过 |
+| `pnpm run build:windows -- --debug` | 产出 `target/debug/Agent HUD.exe` |
+| `pnpm run build:windows -- --debug --bundle` | 产出 debug NSIS，未安装 |
 
 ### M6 阻塞
 
-1. host 测试进程仍无法启动。
-2. 新 Hook 启动未做 live 客户端回合，保持 Unverified。
-3. Grok Bot 登录读取需要用户同意，本轮没有发额度请求。
-4. Windows Gemini 没有 Mac 会话缓存。
-5. Claude `claude://` 没有 open command，Project 精确跳转仍关闭。
-6. A3/A4、PATH 上的 `codex`、安装包烟测仍未完成。
-7. 无 Mac 实机。
+1. 新 Hook 启动未做 live 客户端回合，保持 Unverified。live Hook 需要已暂停的 M1 配置，本轮未改。
+2. Grok Bot 登录读取需要用户同意，本轮没有发额度请求。
+3. Windows Gemini 没有 Mac 会话缓存。
+4. Claude `claude://` 没有 open command，Project 精确跳转仍关闭。
+5. A3/A4、PATH 上的 `codex` 仍未完成。
+6. 无 Mac 实机，不能做并排对照。
+7. 安装包只做到产出 debug NSIS，没有安装到本机。
 
 ### M6 回滚
 
@@ -47,7 +51,7 @@
 
 ### M6 下一条
 
-在隔离配置里对 TRAE / Kimi / CodeBuddy 做一次真实 Hook 回合，再决定是否把对应启动改为 Verified。
+在隔离配置里对 TRAE / Kimi / CodeBuddy 做一次真实 Hook 回合，再决定是否把对应启动改为 Verified。live 回合仍依赖已暂停的 M1 配置，不能在本轮改 Hook/MCP。
 
 ---
 

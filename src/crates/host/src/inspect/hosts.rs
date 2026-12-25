@@ -60,12 +60,10 @@ pub(super) fn install(executable: &Path) {
     for folder in host::folders(&home) {
         let file = folder.join(format!("{NAME}.json"));
         if std::fs::read(&file).is_ok_and(|current| current == bytes) {
-            #[cfg(target_os = "windows")]
             host::register(&file);
             continue;
         }
         if std::fs::create_dir_all(&folder).is_ok() && std::fs::write(&file, &bytes).is_ok() {
-            #[cfg(target_os = "windows")]
             host::register(&file);
         }
     }

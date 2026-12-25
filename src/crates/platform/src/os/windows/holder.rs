@@ -115,3 +115,49 @@ fn processes() -> HashMap<u32, (u32, String)> {
     unsafe { CloseHandle(snapshot) };
     found
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::process::{Command, Stdio};
+
+    #[test]
+    fn restart_manager_names_the_other_process_holding_a_file() {
+        if std::env::var_os("AGENT_HUD_TEST_HOLDER_CHILD").is_some() {
+            let path = std::env::var_os("AGENT_HUD_TEST_HOLDER_PATH").unwrap();
+            let _file = std::fs::File::open(&path).unwrap();
+            std::thread::sleep(std::time::Duration::from_secs(8));
+            return;
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("held.lock");
+        std::fs::write(&path, b"lock").unwrap();
+        let name = format!(
+            "{}::restart_manager_names_the_other_process_holding_a_file",
+            module_path!().split_once("::").unwrap().1
+        );
+        let mut child = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", &name, "--nocapture"])
+            .env("AGENT_HUD_TEST_HOLDER_CHILD", "1")
+            .env("AGENT_HUD_TEST_HOLDER_PATH", &path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let child_pid = child.id() as i32;
+        let started = std::time::Instant::now();
+        let mut found = None;
+        while started.elapsed() < std::time::Duration::from_secs(5) {
+            found = file_holder_pid(&path);
+            if found == Some(child_pid) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+        assert_eq!(found, Some(child_pid));
+        assert!(file_holder_pid(&temp.path().join("missing.lock")).is_none());
+    }
+}
