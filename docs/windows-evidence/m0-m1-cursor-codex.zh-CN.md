@@ -465,11 +465,24 @@ reply_to m-411bd837269e
 正文 A3-C-OK
 message m-49835e6f4e8f
 只进入 cursor--bc-70167d40-... 队列
-本轮尚未领取
 
 961b58bb 仍 idle，reachable 仍 null
 m-208557155df3.json 仍在，takenAt 空
 没有 reply_to=m-208557155df3 的回信
+```
+
+2026-12-25 14:14:37 本会话真实 stop 领取了这条回信：
+
+```text
+delivered m-49835e6f4e8f
+takenAt 2026-12-25 14:14:37.753
+正文 A3-C-OK
+replyTo m-411bd837269e
+发送方 cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1
+队列留下 m-49835e6f4e8f.claim
+messages.json state started
+961b58bb 队列没有这条回信
+m-208557155df3 仍未领取
 ```
 
 ### A4 空闲 Cursor 收件
@@ -584,7 +597,7 @@ exit code: 0xc0000139, STATUS_ENTRYPOINT_NOT_FOUND
 - 已把空闲 Cursor 消息过期且 `untaken` 记成 A4 限制证据
 - 已把 Cursor 领取 `A2-CLI-2` 并真实回信记成通过
 - 已把 Cursor 领取 A1 Desktop 回信 `A1-DESKTOP-OK` 和 A1 CLI 回信 `A1-CLI-OK` 记成通过
-- 未把 A3 记成通过。bc-1f8689a8 已领取 A3-TO-C 并用 reply_to 回了 A3-C-OK。本会话尚未领取该回信。961b58bb 仍未领取 A3-TO-B2
+- 未把 A3 记成通过。bc-1f8689a8 已领取 A3-TO-C 并用 reply_to 回了 A3-C-OK。本会话已在 14:14:37 领取该回信。961b58bb 仍未领取 A3-TO-B2
 - 未把空闲 Cursor 即时收件记成通过。A4-IDLE-2 已过期 untaken。14:00 发给 idle 目标的消息也没有唤醒它们
 - 未把 Codex Desktop 的结果记成 CLI 通过
 - 未把 PATH 阻塞写成已解除
