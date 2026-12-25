@@ -1,7 +1,7 @@
 # Windows 实施进度 · M6
 
 当前分支：`cursor/windows-m6-parity-99dd`  
-基线提交：`5b008771`（`cursor/windows-m2-adapters-f87c`）  
+基线提交：`539bf5fb`（`cursor/windows-m2-adapters-f87c`）  
 记录时间：2026-12-25 13:11（Asia/Shanghai）  
 范围：M6 Windows 对齐同一提交的 macOS Open 功能，按 W01–W12 实施。
 
