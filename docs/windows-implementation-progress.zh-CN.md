@@ -2,7 +2,7 @@
 
 当前分支：`cursor/windows-cursor-codex-m1-112f`  
 基线提交：`92c1d9a2`（Agent HUD Open 0.1.2）  
-记录时间：2026-12-25 10:08 前后（Asia/Shanghai）  
+记录时间：2026-12-25 10:13 前后（Asia/Shanghai）  
 范围：M0 基线与 M1 Cursor ↔ Codex 双向通道。用户已授权改 Hook / MCP 并发真实测试任务。
 
 用户原先未跟踪的任务书、验收表和 OpenAPI 草案保持原样，没有纳入本次代码提交。
@@ -11,7 +11,7 @@
 
 Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方的明确回信。Codex CLI 与 Codex Desktop 分开记录。
 
-本轮继续查用户报告的实机阻塞，并做真实双向发送。Cursor 收件仍取决于回合结束后的 `stop` → `followup_message`。A1、A2 Desktop 和 A2-CLI-2 都已由真实 `stop` 交给本会话，并用 `send_message` 回了信。
+本轮继续查用户报告的实机阻塞，并做真实双向发送。Cursor 收件仍取决于回合结束后的 `stop` → `followup_message`。A1、A2 Desktop 和 A2-CLI-2 都已由真实 `stop` 交给本会话，并用 `send_message` 回了信。A3 未能拉起第二个正在跑的 Cursor 会话。A4 再次确认空闲会话不会被唤醒。
 
 ## 差距（实施前）
 
@@ -80,6 +80,8 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 - 原 `A2-CLI` `m-4dc0b19911f9` 已过期未领取。Codex CLI 另发了 `HUD-M1 A2-CLI-2`，消息 `m-3a99d6638f72`
 - 2026-12-25 10:06 真实 `stop` 把 `A2-CLI-2` 交给本会话。本会话用 `send_message` 回了 `完成`，消息 id `m-72c3dd36def3`。CLI 拉起的线程 `01a2aaf0-8d5c-7540-b49a-bc2466cc43dc` 收到该回信并结束该轮
 - 发给空闲 Cursor 会话的旧测试消息仍是过期未领取。没有把 `reachable` 写成 true
+- 2026-12-25 10:12 向空闲会话 `cursor:3a6f80da-4c34-4e9c-8746-b9e6b7311e35` 发出 `HUD-M1 A4-IDLE-2`，消息 `m-17b5eee91098`。该会话仍是 idle，`reachable` 仍为 null。消息进入该会话自己的队列，没有进入本会话队列
+- A3 仍只有本会话在跑。`cursor-agent status` 为未登录；`cursor-agent -p` 返回 Authentication required。HUD `start_session` 不能新建 Cursor 会话
 
 ### 本轮四项阻塞
 
@@ -110,8 +112,8 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 | 项 | 结果 |
 |---|---|
 | A2 CLI 原消息 | `m-4dc0b19911f9` 在 00:37 过期，claim 为 `untaken`。没有把它记成已领取 |
-| A3：两个 Cursor 会话并行 | 当前只有一个 `state=running` 的 Cursor 会话。另一个 Cursor 会话空闲。不能验证不串话 |
-| A4：空闲 Cursor 收件 | 空闲会话 `reachable` 仍为 null。旧消息过期未领取。没有把 `reachable` 写成 true |
+| A3：两个 Cursor 会话并行 | 2026-12-25 10:12 `list_sessions` 仍只有本会话 `state=running`。空闲会话 `cursor:3a6f80da-...` 不能当作第二个正在跑的会话。本机无法再开第二个真实 Cursor 回合：CLI 未登录，HUD 不能 `start_session` Cursor，`cursor.cmd agent` 没有拉起新会话。发给空闲会话的 `m-17b5eee91098` 只进了该空闲队列，没有进本会话队列。这只能证明定向入队，不能记 A3 通过 |
+| A4：空闲 Cursor 收件 | 空闲会话 `reachable` 仍为 null。10:12 新消息 `m-17b5eee91098` 已排队且 `waitsForUser`，空闲会话没有开始新一轮。旧消息仍是过期未领取。没有把 `reachable` 写成 true |
 | PATH 上的独立 Codex CLI | `where.exe codex` 仍找不到 |
 | host 库测试 | 仍是 `0xc0000139`，不记通过 |
 
@@ -134,26 +136,26 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 |---|---|---|
 | Cursor IDE | 3.36.4，`D:\cursor\Cursor.exe` | 已安装并在运行。窗口日志已加载 20 条用户 Hook |
 | Cursor Agent Worker | `cursor-agent-worker-e4354ae2c4` | 本会话实际执行面。载荷里的 `cursor_version` 为 `1.0.0` |
-| Cursor Agent CLI | worker 自带 `cursor-agent` | 此前 `status` 为未登录，不能新开 CLI 回合 |
+| Cursor Agent CLI | worker 自带 `cursor-agent` | 2026-12-25 10:12 `status` 仍为未登录。`cursor-agent -p` 返回 Authentication required，不能新开 CLI 回合 |
 | Codex CLI（PATH） | 无 | `codex` 不在 PATH |
 | Codex Desktop 商店版 | `OpenAI.Codex` 26.1218.6710.0 | 已安装并在运行 |
 | Codex Desktop 内置 CLI | `...\resources\codex.exe`，`codex-cli 0.180.0-alpha.5.1` | 已用完整路径跑 `exec` |
 
 ## 未完成与阻塞
 
-1. A3 需要第二个真实 Cursor 会话同时在跑。
-2. 空闲 Cursor 会话没有受支持的即时唤醒。旧测试消息已过期且未被领取。
+1. A3 需要第二个真实 Cursor 会话同时在跑。本机 Cursor Agent CLI 未登录，HUD 不能新建 Cursor 会话。
+2. 空闲 Cursor 会话没有受支持的即时唤醒。旧测试消息已过期且未被领取。10:12 的新空闲探测仍在排队，截止 11:12。
 3. 隔夜重连后主 HUD 需要重新启动，MCP 才能真正发消息。
 4. `codex` 仍不在 PATH。
 5. host 测试仍以 `0xc0000139` 退出。
 6. MSVC 仍缺 `link.exe`。
 
-A1 与 A2 的 Cursor ↔ Codex 双向回信已经闭环。A 批仍不记全部通过，因为 A3 和空闲收件还没过。
+A1 与 A2 的 Cursor ↔ Codex 双向回信已经闭环。A 批仍不记全部通过，因为 A3 没有第二个正在跑的 Cursor 会话，空闲收件也没有即时唤醒。
 
 ## 回滚
 
-代码回到 `92c1d9a2` 并丢弃本分支改动。客户端配置用 `E:\agentgongztai\hud-m1-live-backup\` 覆盖回去，并重新启动原来的 `E:\agentgongztai\Agent HUD\bin\agent-hud.exe`。当前故意留着 live 配置，便于继续做 A3。
+代码回到 `92c1d9a2` 并丢弃本分支改动。客户端配置用 `E:\agentgongztai\hud-m1-live-backup\` 覆盖回去，并重新启动原来的 `E:\agentgongztai\Agent HUD\bin\agent-hud.exe`。当前故意留着 live 配置，便于在出现第二个 Cursor 会话后继续做 A3。
 
 ## 下一条可执行任务
 
-准备第二个真实 Cursor 会话做 A3。空闲 Cursor 收件继续按现有 `stop` 限制记录，不把 `reachable` 写成 true。host 测试仍需先解决 `0xc0000139`。M2 之前不铺开 Web 工作台。
+要完成 A3，需要先让本机出现第二个正在跑的 Cursor 主会话，例如登录 Cursor Agent CLI，或由用户在 Cursor 里再开一个 Agent 回合。空闲 Cursor 收件继续按现有 `stop` 限制记录，不把 `reachable` 写成 true。host 测试仍需先解决 `0xc0000139`。M2 之前不铺开 Web 工作台。

@@ -305,7 +305,34 @@ CLI 与 Desktop 仍分开记。该线程由 `codex exec` 拉起；回信时 `exe
 
 ### A3 两个 Cursor 会话并行
 
-2026-12-25 10:08 `list_sessions` 仍只有一个 `state=running` 的 Cursor 会话：`cursor:bc-70167d40-593f-58bf-aadc-608fb656112f`。`cursor:3a6f80da-...` 为空闲。没有第二个正在跑的 Cursor 会话，A3 未做。
+2026-12-25 10:12 `list_sessions` 仍只有一个 `state=running` 的 Cursor 会话：`cursor:bc-70167d40-593f-58bf-aadc-608fb656112f`。`cursor:3a6f80da-4c34-4e9c-8746-b9e6b7311e35` 为空闲。`hud_sessions` active 也只有这一条 running。
+
+本机尝试再开第二个真实 Cursor 回合：
+
+```text
+cursor-agent status
+Not logged in
+
+cursor-agent -p "HUD-M1 A3 probe..."
+Error: Authentication required. Please run 'agent login' first, or set CURSOR_API_KEY environment variable, or pass --api-key-file, or set CURSOR_API_KEY_FILE.
+exit 1
+
+环境变量 CURSOR_API_KEY / GROK_BUILD_API_KEY / CURSOR_API_KEY_FILE 均未设置
+未执行 agent login，避免弹出登录
+
+HUD start_session client=cursor
+delivered false
+原因：只能发给 Claude Code、Codex、DeepSeek Harness、Cursor、TRAE、WorkBuddy、ZCode、Qoder、Kimi Code、Pi 和 OpenCode 会话。
+list_sessions.startFolders 没有 cursor
+
+cursor.cmd --help 列出子命令 agent
+cursor.cmd agent -h 仍打印桌面主帮助，没有拉起新会话
+
+本机 self-hosted worker 4 个，同机不同仓库目录
+当前云端 Cursor 会话只有 bc-70167d40-593f-58bf-aadc-608fb656112f 在跑
+```
+
+因此 A3 不能做两个正在跑的 Cursor 会话并行，也不能验证同名会话不串话。已观察到的定向入队：`m-17b5eee91098` 只出现在 `cursor--3a6f80da-...` 队列，本会话队列没有这条消息。这不是 A3 通过。
 
 ### A4 空闲 Cursor 收件
 
@@ -319,9 +346,21 @@ reachable null
 m-e11dabb74a96.json cancelledAt/untakenAt 已写入
 m-e11dabb74a96.claim 内容为 untaken
 空闲会话没有领取 HUD-M1 CLI-TO-CURSOR-3
+
+2026-12-25 10:12（Asia/Shanghai）本会话再发：
+send_message to cursor:3a6f80da-4c34-4e9c-8746-b9e6b7311e35
+text HUD-M1 A4-IDLE-2
+message m-17b5eee91098
+delivered true
+waitsForUser true
+排队文件 cursor--3a6f80da-.../m-17b5eee91098.json
+expiresAt 2026-12-25 11:12:01
+发送后该会话仍 idle，reachable 仍 null
+updatedAt 仍是 2026-12-24T15:24:33.675Z
+本会话没有收到这条消息
 ```
 
-支持的收件通道只有回合结束时的 `stop` / `followup_message`。`cursor://` 在 Windows 上仍未验证。没有找到可让空闲 Cursor 会话立即开一轮的官方接口。
+支持的收件通道只有回合结束时的 `stop` / `followup_message`。官方文档把 `followup_message` 定义在 `stop` 且回合完成后，用来自动提交下一条用户消息。没有空闲唤醒接口。`cursor://` 在 Windows 上仍未验证，而且它只用于打开会话，不是收件通道。没有把 `reachable` 写成 true。
 
 收件速度的实际限制：
 
@@ -386,8 +425,8 @@ exit code: 0xc0000139, STATUS_ENTRYPOINT_NOT_FOUND
 - 已把空闲 Cursor 消息过期且 `untaken` 记成 A4 限制证据
 - 已把 Cursor 领取 `A2-CLI-2` 并真实回信记成通过
 - 已把 Cursor 领取 A1 Desktop 回信 `A1-DESKTOP-OK` 和 A1 CLI 回信 `A1-CLI-OK` 记成通过
-- 未把 A3 记成通过
-- 未把空闲 Cursor 即时收件记成通过
+- 未把 A3 记成通过。本机未能拉起第二个正在跑的 Cursor 会话
+- 未把空闲 Cursor 即时收件记成通过。10:12 的 A4-IDLE-2 仍在空闲队列，会话没有被唤醒
 - 未把 Codex Desktop 的结果记成 CLI 通过
 - 未把 PATH 阻塞写成已解除
 - 未把 host 测试失败记成通过
