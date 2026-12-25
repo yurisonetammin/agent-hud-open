@@ -34,6 +34,10 @@
 | `cargo +stable-x86_64-pc-windows-gnu check -p agent-hud-host --offline` | 通过 |
 | `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-host --lib --offline` | 失败：`0xc0000139` / `STATUS_ENTRYPOINT_NOT_FOUND`，不记通过 |
 
+## GitHub 检查
+
+2026-12-25 11:42（Asia/Shanghai）复查时，PR #3 的 head `55bc2d1e` 上还没有 check run。本条只补这一句，用来再推一次，让 GitHub Actions 有机会启动。
+
 ## 明确未做
 
 - 没有把任何新 Hook 启动改成 Verified
