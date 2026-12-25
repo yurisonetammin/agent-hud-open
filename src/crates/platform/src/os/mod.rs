@@ -107,7 +107,7 @@ pub(crate) fn application_root(path: &Path) -> Option<PathBuf> {
     if let Some(bundle) = outer_bundle(path) {
         return Some(bundle);
     }
-    target::application_folder(path)
+    host_application_root(path)
 }
 
 /// The directory a client's variable moves its files to: the value without

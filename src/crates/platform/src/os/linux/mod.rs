@@ -34,8 +34,8 @@ pub(crate) const READS_PROCESS_ENVIRONMENT: bool = false;
 pub(crate) const MOVES_CLAUDE_JOBS: bool = false;
 /// Claude has no desktop app on this host to open a Project thread in.
 pub(crate) const OPENS_CLAUDE_PROJECTS: bool = false;
-/// Linux has no application-bundle or helper-folder identity for this lookup.
-pub(crate) fn application_folder(_path: &Path) -> Option<PathBuf> {
+/// Linux has no application bundle or shared program folder for this match.
+pub(crate) fn host_application_root(_path: &Path) -> Option<PathBuf> {
     None
 }
 /// `text` as this file system compares folder names: plain text, with no

@@ -369,6 +369,201 @@ cursor:bc-182196a1-... 与 cursor:bc-ca4af06e-... 当时也在跑，它们没有
 
 本会话再给自己发 `HUD-M1 A3-TO-A` 被拒绝：`这是你自己的会话。` 没有另造一条发给本会话的 A3 消息。A3 仍不记通过。
 
+2026-12-25 13:53 `961b58bb` 结束一轮后：
+
+```text
+completion at 2026-12-25 13:53:20.493 Asia/Shanghai
+session cursor:961b58bb-a926-4504-800e-91ddd69d7868
+turnId 740bfbbd-3898-4537-a095-b96491a88e43
+loopCount 0
+m-4ad4fb93765a.json 随后只剩 m-4ad4fb93765a.claim
+claim mtime 2026-12-25 13:53:20
+messages.json state started
+answered false
+repliedBy null
+本会话队列没有 m-4ad4fb93765a
+```
+
+2026-12-25 13:57 起出现新会话：
+
+```text
+cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1
+project E:\agentgongztai\Agent HUD
+13:57:46 Hook 观察 state=running
+13:59:18 completion turnId run-7ed38689-e8d1-42ce-93cc-ada1fd8b84cc
+该会话结束语写明收到 HUD-M1 A3-TO-B
+reply_to m-4ad4fb93765a 被拒绝：不是这个会话收到的消息
+随后 send_message 发给 cursor:bc-70167d40-593f-58bf-aadc-608fb656112f
+正文 完成
+message m-04e028d24383
+replyTo null
+只进入 cursor--bc-70167d40-... 队列
+```
+
+没有把这条不带 `reply_to` 的 `完成` 记成 `m-4ad4fb93765a` 的正式回信。
+
+2026-12-25 14:07:51 本会话真实 stop 领取了这条回信：
+
+```text
+completion at 2026-12-25 14:07:51.012 Asia/Shanghai
+session cursor:bc-70167d40-593f-58bf-aadc-608fb656112f
+turnId run-1e36d55a-80ce-4721-8218-f0eec403d743
+delivered m-04e028d24383
+正文 完成
+takenAt 2026-12-25 14:07:51.025
+队列留下 m-04e028d24383.claim
+messages.json state started
+replyTo null
+m-4ad4fb93765a answered 仍 false
+bc-1f8689a8 队列仍只有 m-411bd837269e.json
+961b58bb 队列仍只有 m-208557155df3.json 与旧 claim
+这两个目标当时仍 idle，reachable 仍 null
+```
+
+2026-12-25 14:00 本会话再次真实 send_message：
+
+```text
+to cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1
+text HUD-M1 A3-TO-C
+require_reply true
+delivered true
+waitsForUser true
+message m-411bd837269e
+排队文件 cursor--bc-1f8689a8-.../m-411bd837269e.json
+expiresAt 2026-12-25 15:00:02
+961b58bb 队列没有这条消息
+本会话队列没有这条消息
+
+to cursor:961b58bb-a926-4504-800e-91ddd69d7868
+text HUD-M1 A3-TO-B2
+require_reply true
+delivered true
+waitsForUser true
+message m-208557155df3
+排队文件 cursor--961b58bb-.../m-208557155df3.json
+bc-1f8689a8 队列没有这条消息
+本会话队列没有这条消息
+
+发送后两个目标都是 idle，reachable 仍 null
+没有领取，没有回信
+本会话再给自己发 HUD-M1 A3-TO-A 仍被拒绝：这是你自己的会话。
+```
+
+2026-12-25 14:11 再查：
+
+```text
+用户要求结束 bc-1f8689a8 当前轮
+14:11:22.238 completion turnId run-fbad5917-fddd-4552-bf0d-759121195586
+随后 stop 领取 m-411bd837269e
+队列留下 m-411bd837269e.claim
+messages.json state started
+961b58bb 队列没有这条消息
+本会话队列没有这条消息
+
+14:12:43 bc-1f8689a8 send_message
+reply_to m-411bd837269e
+正文 A3-C-OK
+message m-49835e6f4e8f
+只进入 cursor--bc-70167d40-... 队列
+
+961b58bb 仍 idle，reachable 仍 null
+m-208557155df3.json 仍在，takenAt 空
+没有 reply_to=m-208557155df3 的回信
+```
+
+2026-12-25 14:14:37 本会话真实 stop 领取了这条回信：
+
+```text
+delivered m-49835e6f4e8f
+takenAt 2026-12-25 14:14:37.753
+正文 A3-C-OK
+replyTo m-411bd837269e
+发送方 cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1
+队列留下 m-49835e6f4e8f.claim
+messages.json state started
+961b58bb 队列没有这条回信
+m-208557155df3 仍未领取
+```
+
+2026-12-25 13:56 旧会话转入 Project：
+
+```text
+engine log 2026-12-25 13:56:28.257 Asia/Shanghai
+transfer local/961b58bb-a926-4504-800e-91ddd69d7868 -> cloud: 148 blobs (0 prompt), 0 missing
+随后出现 cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1
+同标题 New conversation，同工作区 E:\agentgongztai\Agent HUD
+旧 id 最后 Hook 2026-12-25 13:56:30.460
+HUD 仍把两个 id 列成两个会话
+发给旧 id 的排队消息没有改投到新 id
+```
+
+2026-12-25 14:26 用户批准后，本会话只向新 id 重发：
+
+```text
+to cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1
+text HUD-M1 A3-TO-C2
+require_reply true
+delivered true
+waitsForUser true
+message m-d52ad268bf58
+sentAt 2026-12-25 14:26:06.879 Asia/Shanghai
+排队文件 cursor--bc-1f8689a8-.../m-d52ad268bf58.json
+expiresAt 2026-12-25 15:26:06
+没有发给 cursor:961b58bb-a926-4504-800e-91ddd69d7868
+旧 id 队列没有这条消息
+本会话队列没有这条消息
+
+目标上一轮 completion 2026-12-25 14:26:06.375
+这次 stop 早于入队，没有领取
+发送后目标 idle，reachable 仍 null
+```
+
+2026-12-25 14:26:55 新 id 结束下一轮后：
+
+```text
+takenAt 2026-12-25 14:26:55.114
+队列留下 m-d52ad268bf58.claim
+messages.json state started
+answered true
+repliedBy m-b1b857a77f7d
+旧 id 队列没有这条消息
+
+14:27:07.767 bc-1f8689a8 send_message
+reply_to m-d52ad268bf58
+正文 A3-C2-OK
+message m-b1b857a77f7d
+只进入 cursor--bc-70167d40-... 队列
+```
+
+2026-12-25 14:27:48 本会话真实 stop 领取了这条回信：
+
+```text
+completion at 2026-12-25 14:27:48.334 Asia/Shanghai
+session cursor:bc-70167d40-593f-58bf-aadc-608fb656112f
+turnId run-47390f3b-6a27-44a4-923e-d4c9f6cffa15
+delivered m-b1b857a77f7d
+takenAt 2026-12-25 14:27:48.347
+正文 A3-C2-OK
+replyTo m-d52ad268bf58
+发送方 cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1
+队列留下 m-b1b857a77f7d.claim
+messages.json state started
+旧 id 队列没有这条回信
+```
+
+2026-12-25 14:29:11 HUD 通知：
+
+```text
+message m-4544e2655f99
+正文写明 m-208557155df3 已移除，没有确认是否送到
+messages.json 现为 state uncertain，code mayHaveRun
+旧 id 队列文件 m-208557155df3.json 仍在，takenAt 空
+没有领取记录，没有 reply_to 回信
+没有重发
+```
+
+A3 按这次重发给新 id 的领取和 `reply_to` 回信记闭环。旧 id 上被移除的 `A3-TO-B2` 不记领取。
+
 ### A4 空闲 Cursor 收件
 
 ```text
@@ -398,8 +593,32 @@ updatedAt 仍是 2026-12-24T15:24:33.675Z
 m-17b5eee91098.json cancelledAt/untakenAt 已写入
 m-17b5eee91098.claim 内容为 untaken
 
+2026-12-25 14:09:32 本会话真实 stop 领取 HUD 通知：
+delivered m-a9b0982efc70
+正文写明 m-17b5eee91098 已取消，没有送到
+messages.json 现为 state cancelled，code cancelled
+没有重发这条消息
+该通知不用回复
+
 2026-12-25 13:44 发给 idle 会话 961b58bb 的 m-4ad4fb93765a
 同样没有让该会话开始新一轮
+该消息后来在 13:53 的真实 stop 被领取，不是空闲唤醒
+
+2026-12-25 14:00 再查：
+cursor:3a6f80da-4c34-4e9c-8746-b9e6b7311e35 仍 idle，list_sessions.reachable 仍 null
+cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1 发送 A3-TO-C 后仍 idle，reachable 仍 null
+cursor:961b58bb-a926-4504-800e-91ddd69d7868 发送 A3-TO-B2 后仍 idle，reachable 仍 null
+没有把 reachable 写成 true
+
+2026-12-25 14:26 再查：
+向 idle 的 bc-1f8689a8 重发 A3-TO-C2 后，该会话没有自己开始新一轮
+list_sessions.reachable 仍 null
+消息等到 14:26:55 的下一轮 stop 才被领取
+2026-12-25 14:30 list_sessions：
+cursor:bc-1f8689a8-... idle，reachable null
+cursor:961b58bb-... idle，reachable null
+cursor:3a6f80da-... idle，reachable null
+没有把 reachable 写成 true
 ```
 
 支持的收件通道只有回合结束时的 `stop` / `followup_message`。官方文档把 `followup_message` 定义在 `stop` 且回合完成后，用来自动提交下一条用户消息。没有空闲唤醒接口。`cursor://` 在 Windows 上仍未验证，而且它只用于打开会话，不是收件通道。没有把 `reachable` 写成 true。
@@ -467,8 +686,9 @@ exit code: 0xc0000139, STATUS_ENTRYPOINT_NOT_FOUND
 - 已把空闲 Cursor 消息过期且 `untaken` 记成 A4 限制证据
 - 已把 Cursor 领取 `A2-CLI-2` 并真实回信记成通过
 - 已把 Cursor 领取 A1 Desktop 回信 `A1-DESKTOP-OK` 和 A1 CLI 回信 `A1-CLI-OK` 记成通过
-- 未把 A3 记成通过。第二个会话已出现，但 13:44 发送时它是 idle，没有领取也没有回信
-- 未把空闲 Cursor 即时收件记成通过。A4-IDLE-2 已过期 untaken。发给 idle 的 961b58bb 的消息也没有唤醒它
+- 已把重发给 `bc-1f8689a8` 的 `A3-TO-C2` 领取、`reply_to` 回信和本会话领取 `A3-C2-OK` 记成通过
+- 未把旧 id 上被移除的 `m-208557155df3` 记成已领取
+- 未把空闲 Cursor 即时收件记成通过。A4-IDLE-2 已过期 untaken。14:26 发给 idle 目标的消息也没有唤醒它
 - 未把 Codex Desktop 的结果记成 CLI 通过
 - 未把 PATH 阻塞写成已解除
 - 未把 host 测试失败记成通过

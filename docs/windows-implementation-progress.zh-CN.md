@@ -1,7 +1,7 @@
 # Windows 实施进度 · M0 / M1 / M2
 
 当前分支：`cursor/windows-m2-adapters-f87c`  
-基线提交：`18e8c8e7`（来自 `cursor/windows-cursor-codex-m1-112f`）  
+基线提交：`476cdc49`（来自 `cursor/windows-cursor-codex-m1-112f` 的 M1 收口）  
 记录时间：2026-12-25 下午（Asia/Shanghai）  
 范围：M2 统一适配机制。任务书第 8.2 节把 Windows/macOS 对齐放在 M6，把 Web 工作台放在 M3。本批不铺开 37 个客户端，也不做 Web 工作台。
 
@@ -31,7 +31,7 @@ M1 工作区 `E:\agentgongztai\hud` 未改。本批在 `E:\agentgongztai\hud-m2`
 
 实机：独立 M2 HUD 完成 import / approve / enable；`list_sessions` 看到 `demo-1`；Codex 会话发出消息且 `delivered: true`；演示适配器以 `replyTo=m-81942c0cf42e` 回信 `m-1016cbd0d12c`。回信投递唤醒了该 Codex 线程。
 
-阻塞：Web/手机属 M3/M4；M1 的 A3/A4 仍未闭环。
+阻塞：Web/手机属 M3/M4。M1 已收口：A1、A2 和重发给 `bc-1f8689a8` 的 A3 已闭环；A4 仍无空闲即时唤醒。
 
 2026-12-25 下午（Asia/Shanghai）再推一次仅文档提交，用来确认本仓库的 GitHub Actions 是否会在 PR #2 上启动。本次不改代码，也不改 `E:\agentgongztai\hud` 或 `hud-m6`。
 
@@ -49,7 +49,7 @@ M3 本机 Web 工作台。
 
 当前分支：`cursor/windows-cursor-codex-m1-112f`  
 基线提交：`92c1d9a2`（Agent HUD Open 0.1.2）  
-记录时间：2026-12-25 13:46 前后（Asia/Shanghai）  
+记录时间：2026-12-25 14:30 前后（Asia/Shanghai）  
 范围：M0 基线与 M1 Cursor ↔ Codex 双向通道。用户已授权改 Hook / MCP 并发真实测试任务。
 
 用户原先未跟踪的任务书、验收表和 OpenAPI 草案保持原样，没有纳入本次代码提交。
@@ -58,7 +58,7 @@ M3 本机 Web 工作台。
 
 Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方的明确回信。Codex CLI 与 Codex Desktop 分开记录。
 
-本轮继续查用户报告的实机阻塞，并做真实双向发送。Cursor 收件仍取决于回合结束后的 `stop` → `followup_message`。A1、A2 Desktop 和 A2-CLI-2 都已由真实 `stop` 交给本会话，并用 `send_message` 回了信。用户已打开第二个 Cursor 会话 `961b58bb-a926-4504-800e-91ddd69d7868`。13:44 向它发出的 A3 消息只进入该会话队列，但它当时是 idle，没有领取，也没有回信。A4 继续确认空闲会话不会被唤醒。
+本轮继续查用户报告的实机阻塞，并做真实双向发送。Cursor 收件仍取决于回合结束后的 `stop` → `followup_message`。A1、A2 已闭环。第二个本地会话 `961b58bb-a926-4504-800e-91ddd69d7868` 在 13:56:28 被转到 Project 后，换成 `bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1`。发给旧 id 的排队消息没有跟着搬走。用户批准后，本会话只向新 id 重发了 `HUD-M1 A3-TO-C2`。14:26:55 `bc-1f8689a8` 领取了 `m-d52ad268bf58`，并用 `reply_to` 回了 `A3-C2-OK`。14:27:48 本会话真实 `stop` 领取了这条回信。A3 按这次重发记闭环。A4 仍确认：空闲 Cursor 没有受支持的唤醒，消息只等下一轮 `stop`，`reachable` 保持 null。
 
 ## 差距（实施前）
 
@@ -131,7 +131,18 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 - A3 仍只有本会话在跑。`cursor-agent status` 为未登录；`cursor-agent -p` 返回 Authentication required。HUD `start_session` 不能新建 Cursor 会话
 - 2026-12-25 13:42 复查时主 HUD 没在听，已重新启动 live 程序。两个 Cursor 窗口日志都写着 Loaded 20 user hook(s)。MCP `list_sessions` 随后可用
 - 用户打开的第二个会话 `cursor:961b58bb-a926-4504-800e-91ddd69d7868` 在 13:40 被 Hook 看到后转为 idle，`reachable` 为 null
-- 13:44 本会话向它发出 `HUD-M1 A3-TO-B`，消息 `m-4ad4fb93765a`。发件方被记成本会话。该消息只出现在 `cursor--961b58bb-...` 队列。本会话队列和其他正在跑的 Cursor 会话都没有这条消息。目标会话没有领取，也没有回信
+- 13:44 本会话向它发出 `HUD-M1 A3-TO-B`，消息 `m-4ad4fb93765a`。发件方被记成本会话。该消息只出现在 `cursor--961b58bb-...` 队列。本会话队列和其他正在跑的 Cursor 会话都没有这条消息
+- 13:53:20 `961b58bb` 的真实 `stop` 领取了 `m-4ad4fb93765a`。队列只剩空的 `m-4ad4fb93765a.claim`。消息状态变成 `started`，`answered` 仍是 false
+- 13:57 起 HUD 看到新会话 `cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1`，工作区同为 `E:\agentgongztai\Agent HUD`。该会话结束语写明它收到了 `HUD-M1 A3-TO-B`，但 `reply_to=m-4ad4fb93765a` 被拒绝，理由是当前会话不是领取方。它随后向本会话发出不带 `reply_to` 的 `完成`，消息 `m-04e028d24383`，只进入本会话队列。2026-12-25 14:07:51 本会话真实 `stop` 领取了这条消息，队列留下 `m-04e028d24383.claim`，状态变成 `started`
+- 14:00 本会话再发 `HUD-M1 A3-TO-C` 给 `bc-1f8689a8`，消息 `m-411bd837269e`；发 `HUD-M1 A3-TO-B2` 给 `961b58bb`，消息 `m-208557155df3`。两条消息各自只出现在目标队列
+- 14:11:22 `bc-1f8689a8` 结束被要求结束的那一轮后，真实 `stop` 领取了 `m-411bd837269e`。14:12:43 该会话用 `reply_to=m-411bd837269e` 回了 `A3-C-OK`，消息 `m-49835e6f4e8f`，只进入本会话队列。14:14:37 本会话真实 `stop` 领取了这条回信，正文就是 `A3-C-OK`
+- `961b58bb` 仍是 idle，`reachable` 仍为 null。`m-208557155df3` 仍在该会话队列，没有领取，也没有回信
+- 13:56:28 引擎日志写明 `transfer local/961b58bb-a926-4504-800e-91ddd69d7868 -> cloud: 148 blobs`。随后出现的 `bc-1f8689a8` 是同一段对话的新 id。旧 id 最后一次 Hook 停在 13:56:30
+- 14:00 发给旧 id 的 `m-208557155df3` 没有改投到新 id。`bc-1f8689a8` 后来的 `stop` 没有领取它
+- 14:26:06.879 本会话只向 `bc-1f8689a8` 重发 `HUD-M1 A3-TO-C2`，消息 `m-d52ad268bf58`。当时该会话刚在 14:26:06.375 结束上一轮，所以这一次 `stop` 没有领到
+- 14:26:55.114 `bc-1f8689a8` 的真实 `stop` 领取了 `m-d52ad268bf58`。14:27:07.767 该会话用 `reply_to=m-d52ad268bf58` 回了 `A3-C2-OK`，消息 `m-b1b857a77f7d`，只进入本会话队列。旧 id 队列没有这两条消息
+- 14:27:48.347 本会话真实 `stop` 领取了 `m-b1b857a77f7d`，正文就是 `A3-C2-OK`
+- 14:29:11 HUD 通知 `m-4544e2655f99` 写明用户已移除 `m-208557155df3`，没有确认是否送到。该消息现为 `uncertain` / `mayHaveRun`。旧 id 队列文件仍在，`takenAt` 仍空。没有把它记成已领取，也没有重发
 
 ### 本轮四项阻塞
 
@@ -162,8 +173,8 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 | 项 | 结果 |
 |---|---|
 | A2 CLI 原消息 | `m-4dc0b19911f9` 在 00:37 过期，claim 为 `untaken`。没有把它记成已领取 |
-| A3：两个 Cursor 会话并行 | 用户已打开 `cursor:961b58bb-a926-4504-800e-91ddd69d7868`。13:44 本会话向它发出 `m-4ad4fb93765a`，消息只进入该目标队列。发送时该会话是 idle，`reachable` 为 null，没有开始新一轮，没有领取，也没有回信。本会话不能给自己发 A3 对照消息。A3 不记通过 |
-| A4：空闲 Cursor 收件 | 空闲会话 `reachable` 仍为 null。`m-17b5eee91098` 已在 11:12 过期，claim 为 `untaken`。13:44 发给 idle 的 `961b58bb` 的消息同样没有唤醒该会话。没有把 `reachable` 写成 true |
+| A3：重发给转移后的新 id | 旧 id `961b58bb` 在 13:56 转入 Project 后换成 `bc-1f8689a8`。发给旧 id 的排队消息没有搬走。用户批准后只向新 id 重发 `A3-TO-C2`。14:26:55 新 id 领取 `m-d52ad268bf58`，并用 `reply_to` 回了 `A3-C2-OK`。14:27:48 本会话领取该回信。旧 id 队列没有这条重发消息。A3 按这次重发记闭环 |
+| A4：空闲 Cursor 收件 | 空闲 Cursor 没有受支持的即时唤醒。消息只等下一轮 `stop`。空闲会话 `reachable` 仍为 null。`m-17b5eee91098` 已过期 untaken，随后被取消。14:26 发给当时已 idle 的 `bc-1f8689a8` 的 `A3-TO-C2` 也没有唤醒它，要等下一轮结束才领取。没有把 `reachable` 写成 true |
 | PATH 上的独立 Codex CLI | `where.exe codex` 仍找不到 |
 | host 库测试 | 仍是 `0xc0000139`，不记通过 |
 
@@ -193,19 +204,19 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 
 ## 未完成与阻塞
 
-1. A3 的第二个会话已经出现，但发送时它是 idle。要完成领取和回信，需要该会话再结束一轮，让 `stop` 交出 `m-4ad4fb93765a`。
-2. 空闲 Cursor 会话没有受支持的即时唤醒。`m-17b5eee91098` 已过期未领取。`m-4ad4fb93765a` 截止 14:44。
+1. A3 已按重发给 `bc-1f8689a8` 的 `A3-TO-C2` 闭环。旧 id 上被用户移除的 `m-208557155df3` 没有确认送达，不记领取。
+2. 空闲 Cursor 会话没有受支持的即时唤醒。消息继续等下一轮 `stop`。`reachable` 保持 null。
 3. 主 HUD 再次停下后需要重新启动，MCP 才能真正发消息。
 4. `codex` 仍不在 PATH。
 5. host 测试仍以 `0xc0000139` 退出。
 6. MSVC 仍缺 `link.exe`。
 
-A1 与 A2 的 Cursor ↔ Codex 双向回信已经闭环。A 批仍不记全部通过，因为 A3 的第二个会话尚未领取并回信，空闲收件也没有即时唤醒。
+A1、A2，以及重发给 `bc-1f8689a8` 的 A3，已经闭环。A4 不记即时唤醒通过：空闲 Cursor 只能等下一轮 `stop`。
 
 ## 回滚
 
-代码回到 `92c1d9a2` 并丢弃本分支改动。客户端配置用 `E:\agentgongztai\hud-m1-live-backup\` 覆盖回去，并重新启动原来的 `E:\agentgongztai\Agent HUD\bin\agent-hud.exe`。当前故意留着 live 配置，便于在第二个 Cursor 会话结束下一轮后继续看 A3 领取。
+代码回到 `92c1d9a2` 并丢弃本分支改动。客户端配置用 `E:\agentgongztai\hud-m1-live-backup\` 覆盖回去，并重新启动原来的 `E:\agentgongztai\Agent HUD\bin\agent-hud.exe`。当前故意留着 live 配置，便于继续核对已记录的实机结果。
 
 ## 下一条可执行任务
 
-要完成 A3，需要 `cursor:961b58bb-a926-4504-800e-91ddd69d7868` 再结束一轮，领取 `m-4ad4fb93765a` 并明确回信；同时核对本会话只收到发给自己的消息。空闲 Cursor 收件继续按现有 `stop` 限制记录，不把 `reachable` 写成 true。host 测试仍需先解决 `0xc0000139`。M2 之前不铺开 Web 工作台。
+M1 本轮收口到此。A1、A2 和重发给 `bc-1f8689a8` 的 A3 已闭环。空闲 Cursor 收件继续按现有 `stop` 限制记录，不把 `reachable` 写成 true。host 测试仍需先解决 `0xc0000139`。本轮不开始 M2 或 M6，也不铺开 Web 工作台。

@@ -69,7 +69,7 @@ use std::{
 };
 /// The folder that holds the program. Helpers of Cursor and Codex Desktop
 /// live in that folder, so a hook and an MCP relay can meet there.
-pub(crate) fn application_folder(path: &Path) -> Option<PathBuf> {
+pub(crate) fn host_application_root(path: &Path) -> Option<PathBuf> {
     path.parent()
         .filter(|folder| !folder.as_os_str().is_empty())
         .map(Path::to_path_buf)
