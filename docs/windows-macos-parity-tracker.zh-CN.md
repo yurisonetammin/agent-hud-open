@@ -7,7 +7,7 @@
 | 编号 | 范围 | Mac 参照 | Windows 文件 | 用户行为 | 验证步骤 | 结果 | 剩余差距 |
 |---|---|---|---|---|---|---|---|
 | W01 | 平台差异扫描 | `os/macos` | `os/windows` | 列出空实现和条件编译 | 对照 `app_ancestors`、Hook 启动、数据目录 | 部分 | 已补 Windows 应用目录祖先；其余 W03–W12 仍待扫 |
-| W02 | Hook、MCP、收发 | Cursor POSIX Hook + 调用记录 | `cursor/hooks.rs`、`hooks/windows.rs`、`call_note.rs`、`caller.rs` | Cursor 能装 Hook、认出发件会话、在 stop 领取消息 | 真实 Worker 回合已跑到 Windows Hook；调用记录已按 `MCP:<tool>` 修补 | 部分 | A1 两条回信、A2 Desktop 两条消息和 A2-CLI-2 已领取并回信；原 A2-CLI 过期未领取；A3 未能拉起第二个正在跑的 Cursor 会话；空闲会话 reachable 仍为 null，A4-IDLE-2 已排队未被领取；TRAE / Kimi 仍无 Windows 启动 |
+| W02 | Hook、MCP、收发 | Cursor POSIX Hook + 调用记录 | `cursor/hooks.rs`、`hooks/windows.rs`、`call_note.rs`、`caller.rs` | Cursor 能装 Hook、认出发件会话、在 stop 领取消息 | 真实 Worker 回合已跑到 Windows Hook；调用记录已按 `MCP:<tool>` 修补 | 部分 | A1 两条回信、A2 Desktop 两条消息和 A2-CLI-2 已领取并回信；原 A2-CLI 过期未领取；A3 第二会话 961b58bb 已出现，但发送时 idle，A3-TO-B 只入该队列尚未领取回信；空闲会话 reachable 仍为 null；TRAE / Kimi 仍无 Windows 启动 |
 | W03 | 审批与问题 | 各客户端 permission hook | 现有 Windows 审批适配 | HUD 回答审批 | 未在本轮改 | 未测 | CodeBuddy / Qwen / Devin / Droid 等仍按原计划 |
 | W04 | 会话、历史、Token | Cursor stop 用量日志 | `cursor/mod.rs` Windows 源 | 看到逐轮 Token | 源路径改为 `~/.agenthud/data/clients/cursor` | 部分 | 需真实 Cursor stop 写出日志后核对 |
 | W05 | Claude Desktop | 桌面移交与 Project 定位 | 现有 Windows 发现 | 打开正确会话 | 未在本轮改 | 未测 | 仍缺桌面额度回退和精确跳转 |
@@ -27,7 +27,7 @@
 
 - Cursor Windows Hook 启动契约：官方文档写明桌面端经 PowerShell 执行。本轮真实 Worker 回合已把 `payload.json` 管道送给 live 程序。产品安装门闩仍保持未验证，避免 Open 构建自动改用户 Hook。
 - Codex CLI 与 Desktop 必须分开报。本机只有商店版 Desktop 及其内置 CLI。Desktop 已回 `A1-DESKTOP-OK` 并发出 A2，Cursor 已回 Desktop。CLI 线程在 `exec` 退出后由应用唤醒并回了 `A1-CLI-OK`。原 A2-CLI 过期未领取。新的 A2-CLI-2 已由 Cursor 真实 `stop` 领取，Cursor 已回 `完成`，CLI 拉起的线程已收到该回信。
-- A3 仍未通过：本机只有一个正在跑的 Cursor 会话。Cursor Agent CLI 未登录，HUD 不能新建 Cursor 会话。
-- A4 仍未通过：空闲 Cursor 会话 `reachable` 仍为 null。10:12 发出的 `A4-IDLE-2` 进入该空闲队列，会话没有开始新一轮。
+- A3 仍未通过：用户已打开第二会话 `961b58bb-a926-4504-800e-91ddd69d7868`。13:44 发出的 `A3-TO-B` 只进入该会话队列，发送时该会话是 idle，没有领取也没有回信。
+- A4 仍未通过：空闲 Cursor 会话 `reachable` 仍为 null。`A4-IDLE-2` 已过期 untaken。发给 idle 的 `961b58bb` 的消息也没有唤醒它。
 
 
