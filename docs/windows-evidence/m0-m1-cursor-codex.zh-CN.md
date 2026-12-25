@@ -221,7 +221,14 @@ turnId=stop-hook-followup:bc-70167d40-593f-58bf-aadc-608fb656112f:run-bb428635-0
 HUD-M1 A2-DESKTOP-PING
 队列文件改为 m-25560969b59a.claim
 新回合 generation_id=78ff42cf-78d9-5f54-b6ed-21cd94d77d70
-本会话未能调用 send_message 回信：agent-hud MCP 发现失败
+本会话当时未能调用 send_message 回信：agent-hud MCP 发现失败
+
+2026-12-25 10:02（Asia/Shanghai）MCP 恢复后：
+list_sessions self=true id=cursor:bc-70167d40-593f-58bf-aadc-608fb656112f
+send_message reply_to=m-25560969b59a text=完成
+delivered true
+回信 id m-08d184a90ebc
+Desktop 线程 01a28493-079d-77c1-8a09-88b9d6472076 随后完成该轮
 ```
 
 CLI：
@@ -246,11 +253,29 @@ turnId=stop-hook-followup:bc-70167d40-593f-58bf-aadc-608fb656112f:run-bb428635-0
 新回合 generation_id=af987c6a-6e03-58cc-b4f8-c5c676e419f2
 ```
 
-`A2-CLI` 仍在队列。Cursor 的 `stop` 每次只返回一条 `followup_message`。A2 Desktop 回信未发出。
+`A2-CLI` 没有被后续 `stop` 领取。2026-12-25 00:37（Asia/Shanghai）该消息过期：
+
+```text
+m-4dc0b19911f9.json cancelledAt/untakenAt 已写入
+m-4dc0b19911f9.claim 内容为 untaken
+当时 hook-channel chain count=4
+```
+
+Cursor 的 `stop` 每次只返回一条 `followup_message`。A2 Desktop 回信已在 10:02 发出。
+
+2026-12-25 10:04 Codex CLI 另发：
+
+```text
+thread 01a2aaf0-8d5c-7540-b49a-bc2466cc43dc
+send_message to cursor:bc-70167d40-593f-58bf-aadc-608fb656112f
+text HUD-M1 A2-CLI-2
+排队文件 m-3a99d6638f72.json
+领取要等本轮 stop
+```
 
 ### A3 两个 Cursor 会话并行
 
-`list_sessions` 当时只有一个 `state=running` 的 Cursor 会话：`cursor:bc-70167d40-593f-58bf-aadc-608fb656112f`。没有第二个真实 Cursor 会话，A3 未做。
+2026-12-25 10:02 `list_sessions` 仍只有一个 `state=running` 的 Cursor 会话：`cursor:bc-70167d40-593f-58bf-aadc-608fb656112f`。`cursor:3a6f80da-...` 为空闲。没有第二个正在跑的 Cursor 会话，A3 未做。
 
 ### A4 空闲 Cursor 收件
 
@@ -267,6 +292,33 @@ m-e11dabb74a96.claim 内容为 untaken
 ```
 
 支持的收件通道只有回合结束时的 `stop` / `followup_message`。`cursor://` 在 Windows 上仍未验证。没有找到可让空闲 Cursor 会话立即开一轮的官方接口。
+
+收件速度的实际限制：
+
+```text
+每次 stop 只交一条 followup_message
+两次领取间隔约等于上一回合时长，本轮见到约 9 到 11 分钟
+HUD 对 Cursor 连续 follow-up 上限 most=4
+Cursor 文档默认 loop_limit=5
+连续 4 次 follow-up 后，下一条要等用户自己开始的回合结束
+空闲会话不会被 stop 唤醒
+消息一小时未领取就过期
+```
+
+2026-12-25 00:43 再次重拉 MCP 后：
+
+```text
+daemon.log 16:43:34Z / 16:43:46Z Loading MCP server user-agent-hud
+Worker 工具缓存 mtime 仍是 2026-12-24 23:32:26
+live HUD stdio tools/list 仍返回 19
+本会话 GetDynamicTools agent-hud 仍失败
+随后 mcp_auth 提示被用户拒绝
+
+2026-12-25 10:00 机器重连后：
+Cursor 窗口日志 Loaded 20 user hook(s)
+主 HUD 进程当时不在，MCP 中继在，list_sessions 报 Agent HUD is not listening
+重新启动 live Agent HUD.exe 后 list_sessions 与 send_message 可用
+```
 
 ## 自动化命令
 
@@ -300,8 +352,9 @@ exit code: 0xc0000139, STATUS_ENTRYPOINT_NOT_FOUND
 ## 明确未记通过
 
 - 已把 Cursor 领取 A2 Desktop 任务 `HUD-M1 A2-DESKTOP-PING` 和确认 `A2-DESKTOP-SENT` 记成通过
-- 未把 Cursor 对 A2 的 `send_message` 回信记成通过
+- 已把 Cursor 对 A2 Desktop 的真实 `send_message` 回信记成通过
 - 已把空闲 Cursor 消息过期且 `untaken` 记成 A4 限制证据
+- 未把 `A2-CLI-2` 的 Cursor 领取记成通过，它还在等本轮 `stop`
 - 已把 Cursor 领取 A1 Desktop 回信 `A1-DESKTOP-OK` 和 A1 CLI 回信 `A1-CLI-OK` 记成通过
 - 未把 A3 记成通过
 - 未把空闲 Cursor 即时收件记成通过
