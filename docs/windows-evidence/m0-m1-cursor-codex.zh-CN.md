@@ -398,10 +398,27 @@ reply_to m-4ad4fb93765a 被拒绝：不是这个会话收到的消息
 message m-04e028d24383
 replyTo null
 只进入 cursor--bc-70167d40-... 队列
-本轮尚未领取
 ```
 
 没有把这条不带 `reply_to` 的 `完成` 记成 `m-4ad4fb93765a` 的正式回信。
+
+2026-12-25 14:07:51 本会话真实 stop 领取了这条回信：
+
+```text
+completion at 2026-12-25 14:07:51.012 Asia/Shanghai
+session cursor:bc-70167d40-593f-58bf-aadc-608fb656112f
+turnId run-1e36d55a-80ce-4721-8218-f0eec403d743
+delivered m-04e028d24383
+正文 完成
+takenAt 2026-12-25 14:07:51.025
+队列留下 m-04e028d24383.claim
+messages.json state started
+replyTo null
+m-4ad4fb93765a answered 仍 false
+bc-1f8689a8 队列仍只有 m-411bd837269e.json
+961b58bb 队列仍只有 m-208557155df3.json 与旧 claim
+这两个目标当时仍 idle，reachable 仍 null
+```
 
 2026-12-25 14:00 本会话再次真实 send_message：
 
@@ -537,7 +554,7 @@ exit code: 0xc0000139, STATUS_ENTRYPOINT_NOT_FOUND
 - 已把空闲 Cursor 消息过期且 `untaken` 记成 A4 限制证据
 - 已把 Cursor 领取 `A2-CLI-2` 并真实回信记成通过
 - 已把 Cursor 领取 A1 Desktop 回信 `A1-DESKTOP-OK` 和 A1 CLI 回信 `A1-CLI-OK` 记成通过
-- 未把 A3 记成通过。961b58bb 已领取 m-4ad4fb93765a，但回信没有带 reply_to；14:00 的 A3-TO-C 与 A3-TO-B2 仍在各自队列，等待下一轮结束
+- 未把 A3 记成通过。961b58bb 已领取 m-4ad4fb93765a，但回信没有带 reply_to。本会话已在 14:07:51 领取该完成回信。14:00 的 A3-TO-C 与 A3-TO-B2 仍在各自队列，等待下一轮结束
 - 未把空闲 Cursor 即时收件记成通过。A4-IDLE-2 已过期 untaken。14:00 发给 idle 目标的消息也没有唤醒它们
 - 未把 Codex Desktop 的结果记成 CLI 通过
 - 未把 PATH 阻塞写成已解除

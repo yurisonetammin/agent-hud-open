@@ -2,7 +2,7 @@
 
 当前分支：`cursor/windows-cursor-codex-m1-112f`  
 基线提交：`92c1d9a2`（Agent HUD Open 0.1.2）  
-记录时间：2026-12-25 14:02 前后（Asia/Shanghai）  
+记录时间：2026-12-25 14:08 前后（Asia/Shanghai）  
 范围：M0 基线与 M1 Cursor ↔ Codex 双向通道。用户已授权改 Hook / MCP 并发真实测试任务。
 
 用户原先未跟踪的任务书、验收表和 OpenAPI 草案保持原样，没有纳入本次代码提交。
@@ -11,7 +11,7 @@
 
 Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方的明确回信。Codex CLI 与 Codex Desktop 分开记录。
 
-本轮继续查用户报告的实机阻塞，并做真实双向发送。Cursor 收件仍取决于回合结束后的 `stop` → `followup_message`。A1、A2 Desktop 和 A2-CLI-2 都已由真实 `stop` 交给本会话，并用 `send_message` 回了信。`961b58bb-a926-4504-800e-91ddd69d7868` 在 13:53 的真实 `stop` 领取了 `m-4ad4fb93765a`。随后出现的会话 `bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1` 报告收到了 `HUD-M1 A3-TO-B`，但 `reply_to` 被拒绝，因为它当时的会话 id 已不是领取方。它改发了不带 `reply_to` 的 `完成`，消息 `m-04e028d24383` 排在本会话队列，本轮尚未领取。14:00 又向这两个身份各发了一条定向 A3 消息，两条都只进入各自队列；发送后两个会话都是 idle，`reachable` 仍为 null，都还要等下一轮结束才会领取。A4 继续确认空闲会话不会被唤醒。
+本轮继续查用户报告的实机阻塞，并做真实双向发送。Cursor 收件仍取决于回合结束后的 `stop` → `followup_message`。A1、A2 Desktop 和 A2-CLI-2 都已由真实 `stop` 交给本会话，并用 `send_message` 回了信。`961b58bb-a926-4504-800e-91ddd69d7868` 在 13:53 的真实 `stop` 领取了 `m-4ad4fb93765a`。随后出现的会话 `bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1` 报告收到了 `HUD-M1 A3-TO-B`，但 `reply_to` 被拒绝，因为它当时的会话 id 已不是领取方。它改发了不带 `reply_to` 的 `完成`，消息 `m-04e028d24383`。14:07:51 本会话真实 `stop` 领取了这条回信，正文就是 `完成`。`m-4ad4fb93765a` 仍显示未回复。14:00 又向这两个身份各发了一条定向 A3 消息，两条都只进入各自队列；发送后两个会话都是 idle，`reachable` 仍为 null，都还要等下一轮结束才会领取。A4 继续确认空闲会话不会被唤醒。
 
 ## 差距（实施前）
 
@@ -86,7 +86,7 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 - 用户打开的第二个会话 `cursor:961b58bb-a926-4504-800e-91ddd69d7868` 在 13:40 被 Hook 看到后转为 idle，`reachable` 为 null
 - 13:44 本会话向它发出 `HUD-M1 A3-TO-B`，消息 `m-4ad4fb93765a`。发件方被记成本会话。该消息只出现在 `cursor--961b58bb-...` 队列。本会话队列和其他正在跑的 Cursor 会话都没有这条消息
 - 13:53:20 `961b58bb` 的真实 `stop` 领取了 `m-4ad4fb93765a`。队列只剩空的 `m-4ad4fb93765a.claim`。消息状态变成 `started`，`answered` 仍是 false
-- 13:57 起 HUD 看到新会话 `cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1`，工作区同为 `E:\agentgongztai\Agent HUD`。该会话结束语写明它收到了 `HUD-M1 A3-TO-B`，但 `reply_to=m-4ad4fb93765a` 被拒绝，理由是当前会话不是领取方。它随后向本会话发出不带 `reply_to` 的 `完成`，消息 `m-04e028d24383`，只进入本会话队列。本轮尚未领取这条回信
+- 13:57 起 HUD 看到新会话 `cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1`，工作区同为 `E:\agentgongztai\Agent HUD`。该会话结束语写明它收到了 `HUD-M1 A3-TO-B`，但 `reply_to=m-4ad4fb93765a` 被拒绝，理由是当前会话不是领取方。它随后向本会话发出不带 `reply_to` 的 `完成`，消息 `m-04e028d24383`，只进入本会话队列。2026-12-25 14:07:51 本会话真实 `stop` 领取了这条消息，队列留下 `m-04e028d24383.claim`，状态变成 `started`
 - 14:00 本会话再发 `HUD-M1 A3-TO-C` 给 `bc-1f8689a8`，消息 `m-411bd837269e`；发 `HUD-M1 A3-TO-B2` 给 `961b58bb`，消息 `m-208557155df3`。两条消息各自只出现在目标队列。发送后两个目标都是 idle，`reachable` 仍为 null，都没有领取
 
 ### 本轮四项阻塞
@@ -118,7 +118,7 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 | 项 | 结果 |
 |---|---|
 | A2 CLI 原消息 | `m-4dc0b19911f9` 在 00:37 过期，claim 为 `untaken`。没有把它记成已领取 |
-| A3：两个 Cursor 会话并行 | `961b58bb` 已在 13:53 领取 `m-4ad4fb93765a`。随后出现的 `bc-1f8689a8` 报告收到了 `A3-TO-B`，但 `reply_to` 因会话 id 对不上被拒绝。不带 `reply_to` 的 `完成` 已排到本会话，本轮尚未领取。14:00 的 `A3-TO-C` 与 `A3-TO-B2` 只进入各自队列，两个目标发送后都是 idle，尚未领取。本会话不能给自己发 A3 对照消息。A3 不记通过 |
+| A3：两个 Cursor 会话并行 | `961b58bb` 已在 13:53 领取 `m-4ad4fb93765a`。随后出现的 `bc-1f8689a8` 报告收到了 `A3-TO-B`，但 `reply_to` 因会话 id 对不上被拒绝。不带 `reply_to` 的 `完成` 已由本会话在 14:07:51 的真实 `stop` 领取。14:00 的 `A3-TO-C` 与 `A3-TO-B2` 只进入各自队列，两个目标仍是 idle，尚未领取。本会话不能给自己发 A3 对照消息。A3 不记通过 |
 | A4：空闲 Cursor 收件 | 空闲会话 `reachable` 仍为 null。`m-17b5eee91098` 已在 11:12 过期，claim 为 `untaken`。14:00 发给 idle 的 `bc-1f8689a8` 与 `961b58bb` 的消息同样没有唤醒它们。没有把 `reachable` 写成 true |
 | PATH 上的独立 Codex CLI | `where.exe codex` 仍找不到 |
 | host 库测试 | 仍是 `0xc0000139`，不记通过 |
@@ -149,7 +149,7 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 
 ## 未完成与阻塞
 
-1. A3 仍未闭环。`m-4ad4fb93765a` 已被 `961b58bb` 领取，但对应回信没有带上 `reply_to`。本会话还要等本轮结束才能领取 `m-04e028d24383`。`bc-1f8689a8` 要等下一轮结束才能领取 `m-411bd837269e`。`961b58bb` 要等下一轮结束才能领取 `m-208557155df3`。
+1. A3 仍未闭环。`m-4ad4fb93765a` 已被 `961b58bb` 领取，但对应回信没有带上 `reply_to`。本会话已在 14:07:51 领取 `m-04e028d24383`。`bc-1f8689a8` 要等下一轮结束才能领取 `m-411bd837269e`。`961b58bb` 要等下一轮结束才能领取 `m-208557155df3`。
 2. 空闲 Cursor 会话没有受支持的即时唤醒。`m-17b5eee91098` 已过期未领取。`m-411bd837269e` 截止 15:00，`m-208557155df3` 截止 15:00。
 3. 主 HUD 再次停下后需要重新启动，MCP 才能真正发消息。
 4. `codex` 仍不在 PATH。
@@ -164,4 +164,4 @@ A1 与 A2 的 Cursor ↔ Codex 双向回信已经闭环。A 批仍不记全部�
 
 ## 下一条可执行任务
 
-要完成 A3，需要 `cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1` 结束下一轮并领取 `m-411bd837269e`，`cursor:961b58bb-a926-4504-800e-91ddd69d7868` 结束下一轮并领取 `m-208557155df3`，两边都用 `reply_to` 明确回信；同时核对本会话只收到发给自己的消息，包括已排队的 `m-04e028d24383`。空闲 Cursor 收件继续按现有 `stop` 限制记录，不把 `reachable` 写成 true。host 测试仍需先解决 `0xc0000139`。M2 之前不铺开 Web 工作台。
+要完成 A3，需要 `cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1` 结束下一轮并领取 `m-411bd837269e`，`cursor:961b58bb-a926-4504-800e-91ddd69d7868` 结束下一轮并领取 `m-208557155df3`，两边都用 `reply_to` 明确回信；同时核对本会话只收到发给自己的消息。本会话已领取不带 `reply_to` 的 `m-04e028d24383`。空闲 Cursor 收件继续按现有 `stop` 限制记录，不把 `reachable` 写成 true。host 测试仍需先解决 `0xc0000139`。M2 之前不铺开 Web 工作台。
