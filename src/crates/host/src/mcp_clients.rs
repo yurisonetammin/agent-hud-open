@@ -226,7 +226,9 @@ pub(crate) fn ensure(app: &tauri::AppHandle, agent: &str) -> Result<bool, String
 /// server, and only logs a failure.
 pub(crate) fn repair_on_launch(app: &tauri::AppHandle) {
     // The demo leaves the user's clients alone.
-    if crate::demo::leaves_clients_alone(app).is_err() {
+    if crate::demo::leaves_clients_alone(app).is_err()
+        || std::env::var_os("AGENTHUD_LEAVE_CLIENTS").is_some()
+    {
         return;
     }
     let app = app.clone();

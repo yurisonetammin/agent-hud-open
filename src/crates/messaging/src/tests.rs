@@ -4000,3 +4000,62 @@ fn start_session_takes_a_permission_level_list_sessions_names() {
     let call = world.fixture.fake.calls.lock().unwrap()[0].clone();
     assert_eq!(call[..3], ["--permission-mode", "plan", "--bg"]);
 }
+
+#[test]
+fn an_enabled_adapter_is_listed_receives_a_message_and_replies() {
+    let mut world = World::on();
+    let data = world.fixture.root.join("adapter-data");
+    let hub = agent_hud_adapters::AdapterHub::open(&data);
+    let manifest = data.join("manifest.json");
+    std::fs::create_dir_all(&data).unwrap();
+    let demo = std::env::current_exe().unwrap();
+    std::fs::write(
+        &manifest,
+        serde_json::to_vec(&json!({
+            "schema": "agenthud.adapter.v1",
+            "id": "custom-demo",
+            "name": "Demo",
+            "version": "1.0.0",
+            "protocol": {"min": 1, "max": 1},
+            "systems": ["windows", "macos", "linux"],
+            "executable": demo,
+            "capabilities": ["list", "history", "start", "send", "receive", "reply"],
+            "permissions": ["sessions", "messages", "start"]
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    hub.settings(&json!({"import": manifest})).unwrap();
+    hub.enable_local("custom-demo").unwrap();
+    world.messaging = world.messaging.with_adapters(hub);
+    let listed = world.call(Some(("codex", CODEX)), "list_sessions", json!({}));
+    let demo_row = listed["sessions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["client"] == "custom-demo")
+        .cloned()
+        .expect("demo session");
+    assert_eq!(demo_row["id"], "demo-1");
+    assert_eq!(demo_row["reachable"], true, "{demo_row}");
+    let sent = world.send(("codex", CODEX), "demo-1", "Please review this");
+    assert_eq!(sent["delivered"], true, "{sent}");
+    let outbound = world
+        .messaging
+        .journal
+        .messages_mut()
+        .find(|message| message.to.client == "custom-demo")
+        .cloned()
+        .expect("message to adapter");
+    let reply = world
+        .messaging
+        .journal
+        .messages_mut()
+        .find(|message| message.from.client == "custom-demo")
+        .cloned()
+        .expect("adapter reply");
+    assert_eq!(reply.to.client, "codex");
+    assert_eq!(reply.reply_to.as_deref(), Some(outbound.id.as_str()));
+    assert_eq!(reply.state, "queued");
+    assert_eq!(world.codex.0.lock().unwrap().len(), 1);
+}

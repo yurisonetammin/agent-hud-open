@@ -39,7 +39,7 @@ export function CustomAgents({
     try {
       const rows = await action("custom_agents", change ? { change } : {});
       if (!Array.isArray(rows)) throw Error("custom_agents");
-      setAgents(rows);
+      setAgents(rows.filter((row) => row?.format !== "adapter"));
       setRemoving("");
       if (change && "name" in change) {
         setName("");

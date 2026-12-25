@@ -1,3 +1,50 @@
+# Windows 实施进度 · M0 / M1 / M2
+
+当前分支：`cursor/windows-m2-adapters-f87c`  
+基线提交：`476cdc49`（来自 `cursor/windows-cursor-codex-m1-112f` 的 M1 收口）  
+记录时间：2026-12-25 下午（Asia/Shanghai）  
+范围：M2 统一适配机制。任务书第 8.2 节把 Windows/macOS 对齐放在 M6，把 Web 工作台放在 M3。本批不铺开 37 个客户端，也不做 Web 工作台。
+
+M1 工作区 `E:\agentgongztai\hud` 未改。本批在 `E:\agentgongztai\hud-m2` 实施，未改 live Cursor/Codex Hook 或 MCP 配置。
+
+## M2 当前批次
+
+从首对通道抽出能力目录和外部适配器契约，保留现有内置驱动。导入清单不启动程序；核准并启用后，演示适配器可被 `list_sessions` 发现、接收 `send_message`、发出带 `replyTo` 的明确回信，并可卸载。
+
+### M2 已改文件
+
+- 新增 `src/crates/adapters/`
+- `src/crates/messaging/src/{adapter,deliver,extras,lib,listing,outcome,pass,reach,send,start,wake,tests}.rs`
+- `src/crates/host/src/{adapters,lib,messages,requests}.rs`
+- `src/packages/app/src/settings/{CustomAgents,ExperimentalPane,ExternalAdapters}.tsx`
+- `docs/external-adapters.zh-CN.md`、`src/tooling/scaffold-adapter.mjs`
+
+### M2 验证
+
+| 命令 | 结果 |
+|---|---|
+| `cargo +stable-x86_64-pc-windows-gnu test -p agent-hud-adapters --offline` | 6 通过 |
+| `cargo +stable-x86_64-pc-windows-gnu test -p agent-hud-messaging --offline --lib` | 258 通过 |
+| `cargo +stable-x86_64-pc-windows-gnu test -p agent-hud-platform --offline --lib` | 695 通过，11 忽略 |
+| `cargo +stable-x86_64-pc-windows-gnu check -p agent-hud-host --offline --tests` | 通过 |
+| 隔离 M2 HUD 实机往返 | 通过。见 `docs/windows-evidence/m2-live-adapter.zh-CN.md` |
+
+实机：独立 M2 HUD 完成 import / approve / enable；`list_sessions` 看到 `demo-1`；Codex 会话发出消息且 `delivered: true`；演示适配器以 `replyTo=m-81942c0cf42e` 回信 `m-1016cbd0d12c`。回信投递唤醒了该 Codex 线程。
+
+阻塞：Web/手机属 M3/M4。M1 已收口：A1、A2 和重发给 `bc-1f8689a8` 的 A3 已闭环；A4 仍无空闲即时唤醒。
+
+2026-12-25 下午（Asia/Shanghai）再推一次仅文档提交，用来确认本仓库的 GitHub Actions 是否会在 PR #2 上启动。本次不改代码，也不改 `E:\agentgongztai\hud` 或 `hud-m6`。
+
+### M2 回滚
+
+丢掉本分支，回到 `cursor/windows-cursor-codex-m1-112f`。不要动 M1 live 配置。
+
+### M2 下一条
+
+M3 本机 Web 工作台。
+
+---
+
 # Windows 实施进度 · M0 / M1
 
 当前分支：`cursor/windows-cursor-codex-m1-112f`  

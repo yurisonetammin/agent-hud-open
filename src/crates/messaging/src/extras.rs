@@ -42,6 +42,7 @@ impl Messaging {
             mono,
             deadline,
         ));
+        extras.extend(self.adapter_sessions());
         extras
     }
 

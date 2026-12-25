@@ -56,6 +56,8 @@ pub(crate) struct AgentMessages {
     /// calls that wait on it (Open #192).
     delivered: Condvar,
     conversations: Option<Arc<dyn Turns>>,
+    /// External adapters imported in Settings.
+    adapters: Arc<agent_hud_adapters::AdapterHub>,
     /// The senders in use: the product's, or the host's own.
     clients: Arc<LocalClients>,
     own: Option<Arc<Own>>,
@@ -109,6 +111,7 @@ impl AgentMessages {
             .with_codex_requests(requests);
         let clients = delivery.clients.clone();
         let flights = app.clone();
+        let adapters = agent_hud_adapters::AdapterHub::open(&delivery.directory);
         let messaging = Messaging::new(
             &delivery.directory,
             places,
@@ -117,13 +120,15 @@ impl AgentMessages {
             delivery.follow,
             Arc::new(move |flight| activity::publish(&flights, "hud:flight", &flight)),
         )
-        .keeping(delivery.exchanges);
+        .keeping(delivery.exchanges)
+        .with_adapters(adapters.clone());
         let owner = Arc::new(Self {
             lifecycle,
             starts: messaging.starts(),
             messaging: Mutex::new(messaging),
             delivered: Condvar::new(),
             conversations: delivery.conversations,
+            adapters,
             clients,
             own,
             backend,
@@ -242,6 +247,7 @@ impl AgentMessages {
                     let delivered = deliver(&pending, now);
                     let mut messaging = self.lock();
                     let answer = messaging.finish(*pending, delivered);
+                    messaging.flush_adapters(&host, now);
                     self.delivered.notify_all();
                     self.tell_held(&mut messaging, &host);
                     return answer;
@@ -304,6 +310,15 @@ impl AgentMessages {
             Err(TryLockError::WouldBlock) => return,
         };
         let now = chrono::Utc::now().timestamp_millis();
+        if on {
+            let query = self.query_until(Some(Instant::now() + LOOK_WAIT));
+            let host = Host {
+                snapshot: &snapshot,
+                query: &query,
+                conversations: self.conversations.as_deref(),
+            };
+            messaging.flush_adapters(&host, now);
+        }
         let waits = messaging.waiting() || messaging.rejoining(now);
         if !(messaging.holding() || on && waits) {
             return;
@@ -340,6 +355,11 @@ impl AgentMessages {
         }
         // Closes the sessions open over ACP and ends the ACP helper.
         self.clients.stop();
+        self.adapters.shutdown();
+    }
+
+    pub(crate) fn adapters(&self) -> Arc<agent_hud_adapters::AdapterHub> {
+        self.adapters.clone()
     }
 }
 

@@ -2071,5 +2071,15 @@
   "Read quota and notify you when a visible Gemini Task asks for folder access. Session history and shortcuts work with this off.": "读取 Gemini 额度，并在窗口中出现 Task 文件夹授权请求时提醒你。关闭后仍可查看和跳转会话。",
   "Allow Agent HUD in System Settings → Privacy & Security → Accessibility. Agent HUD checks automatically when you return.": "请在「系统设置 → 隐私与安全性 → 辅助功能」中允许 Agent HUD。返回这里时，Agent HUD 会自动检查权限。",
   "For quota, open Settings → Usage limits in Gemini in English, then refresh here. Review Task requests in Gemini.": "请在英文版 Gemini 中打开 Settings → Usage limits，然后在这里刷新额度。Task 授权请求请在 Gemini 中处理。",
-  "macOS grants Accessibility access to Agent HUD across apps. This feature reads Gemini’s Usage limits, uses Reload when you refresh, and checks for folder approval buttons. It does not read chat text or approve requests. Turning it off stops these checks. You can revoke access in System Settings.": "此功能需要 macOS 辅助功能权限。系统会允许 Agent HUD 读取和操作其他应用的界面，授权范围无法限定为 Gemini。此功能只读取 Gemini 的额度、在你刷新时点按 Reload，并检查文件夹授权按钮。它不会读取聊天正文或代你批准请求。关闭开关会停止这些操作，系统权限可在「系统设置」中撤销。"
+  "macOS grants Accessibility access to Agent HUD across apps. This feature reads Gemini’s Usage limits, uses Reload when you refresh, and checks for folder approval buttons. It does not read chat text or approve requests. Turning it off stops these checks. You can revoke access in System Settings.": "此功能需要 macOS 辅助功能权限。系统会允许 Agent HUD 读取和操作其他应用的界面，授权范围无法限定为 Gemini。此功能只读取 Gemini 的额度、在你刷新时点按 Reload，并检查文件夹授权按钮。它不会读取聊天正文或代你批准请求。关闭开关会停止这些操作，系统权限可在「系统设置」中撤销。",
+  "External adapters": "外部适配器",
+  "Import a manifest, review its permissions, then enable it. Importing does not run the program.": "导入清单、核对权限后再启用。导入本身不会运行该程序。",
+  "Approve": "核准",
+  "Test": "测试",
+  "Enable": "启用",
+  "Disable": "停用",
+  "Uninstall": "卸载",
+  "Manifest path": "清单路径",
+  "Import adapter": "导入适配器",
+  "Import": "导入"
 }

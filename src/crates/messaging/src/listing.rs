@@ -145,6 +145,9 @@ impl Messaging {
         if by == By::Agent && between && !self.preferences.takes_agents(agent) {
             return Some(words::agents_off(language, client));
         }
+        if self.adapter_owns(client) {
+            return None;
+        }
         let asked = Asked {
             by,
             agent: Some(client),
@@ -166,6 +169,13 @@ impl Messaging {
     ) -> (Value, String) {
         if let Some(reason) = self.closed(client, Use::Messages, by, language) {
             return (json!(false), reason);
+        }
+        if self.adapter_owns(client) {
+            return self
+                .adapters
+                .as_ref()
+                .map(|hub| hub.reachable(client, id))
+                .unwrap_or((json!(false), "adapter hub is closed".into()));
         }
         // One engine alone chosen, which cannot take it: as a send says.
         let engine = rows.0["clientId"].as_str();

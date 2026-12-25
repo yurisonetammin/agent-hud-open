@@ -1,0 +1,24 @@
+[package]
+name = "agent-hud-adapters"
+version.workspace = true
+description = "Versioned external adapter protocol, registry and runtime for Agent HUD"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "agent-hud-adapter-demo"
+path = "src/bin/demo.rs"
+
+[dependencies]
+agent-hud-agents.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tempfile.workspace = true

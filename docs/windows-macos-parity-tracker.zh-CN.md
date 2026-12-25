@@ -19,6 +19,10 @@
 | W11 | 会话控制与生命周期 | 接管、归档、归还 | 现有 delivery | 不结束无关进程 | 未在本轮改 | 未测 | Windows 仍不结束进程 |
 | W12 | 发布与通用功能 | 安装升级卸载 | Open 入口无固定 Hook 程序 | 安装后能装 Hook | 确认 `main.rs` 仍 `canonical_executable = None` | 部分 | 开发/便携构建继续拒绝自动写客户端配置 |
 
+## M2 相关补充
+
+任务书把 M2 定为统一适配机制，W01–W12 属于 M6。本批没有把 Windows/macOS 对齐标成完成。外部适配器在 Windows 上用同一套 stdio 协议运行；隔离 M2 HUD 已完成一次真实 import/enable/list/send/reply。Mac 实机未测。W01–W12 各行仍保持 M1 结束时的状态。
+
 ## M1 相关补充
 
 - Cursor Windows Hook 启动契约：官方文档写明桌面端经 PowerShell 执行。本轮真实 Worker 回合已把 `payload.json` 管道送给 live 程序。产品安装门闩仍保持未验证，避免 Open 构建自动改用户 Hook。
