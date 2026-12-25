@@ -29,6 +29,11 @@ pub(crate) fn file_holder(path: &Path) -> Option<String> {
     })
 }
 
+/// The process, other than this one, that has `path` open.
+pub(crate) fn file_holder_pid(path: &Path) -> Option<i32> {
+    holding(path).and_then(|pid| i32::try_from(pid).ok())
+}
+
 /// The process, other than this one, that the Restart Manager finds using
 /// `path`.
 fn holding(path: &Path) -> Option<u32> {

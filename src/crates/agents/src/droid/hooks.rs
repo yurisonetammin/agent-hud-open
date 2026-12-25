@@ -69,7 +69,8 @@ pub static HOOKS: Hooks = Hooks {
     session: None,
     launch: PerOs {
         macos: Support::Unverified(Launch::Command),
-        windows: Support::Unsupported("no verified Windows hook launch contract"),
+        // Official docs: user hooks run through cmd.exe on Windows.
+        windows: Support::Unverified(Launch::Command),
         linux: Support::Unverified(Launch::Command),
     },
 };

@@ -348,16 +348,60 @@ pub(crate) fn process_start(pid: i32) -> Option<i64> {
     creation_unix_seconds(handle.0)
 }
 
-/// Not read on Windows yet: no client's hooks whose process is told by it
-/// (Kimi Code's) are launched here.
-pub(crate) fn process_stamp(_pid: u32) -> Option<String> {
+/// The process on `pid`, told from any other that had or gets its pid by
+/// when it started, in Unix seconds.
+pub(crate) fn process_stamp(pid: u32) -> Option<String> {
+    let started = process_start(i32::try_from(pid).ok()?)?;
+    Some(format!("{pid}@{started}"))
+}
+
+/// Whether `pid` sits under a console or Windows Terminal. Windows has no
+/// `/dev/tty`; a parent named as a known terminal host is the equivalent
+/// evidence. A reused PID or another user's process is not a terminal.
+pub(crate) fn terminal_io(pid: i32) -> bool {
+    terminal_of(pid).is_some()
+}
+
+/// The terminal host above `pid`, when one is in the parent chain.
+pub(crate) fn terminal_of(pid: i32) -> Option<std::path::PathBuf> {
+    let pid = u32::try_from(pid).ok().filter(|pid| *pid > 0)?;
+    let parents = process_parents()?;
+    let mut current = pid;
+    let mut seen = HashSet::new();
+    for _ in 0..16 {
+        if !seen.insert(current) {
+            break;
+        }
+        if let Some(path) = image_of(current) {
+            if is_terminal_host(&path) {
+                return Some(path);
+            }
+        }
+        let parent = *parents.get(&current)?;
+        if parent == 0 || parent == current {
+            break;
+        }
+        current = parent;
+    }
     None
 }
 
-/// Not asked on Windows yet: no process counts as reading a terminal, so a
-/// hook that waits only beside one leaves at once.
-pub(crate) fn terminal_io(_pid: i32) -> bool {
-    false
+fn is_terminal_host(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| {
+            [
+                "windowsterminal.exe",
+                "openconsole.exe",
+                "conhost.exe",
+                "cmd.exe",
+                "powershell.exe",
+                "pwsh.exe",
+                "wt.exe",
+            ]
+            .iter()
+            .any(|host| name.eq_ignore_ascii_case(host))
+        })
 }
 
 #[cfg(test)]
@@ -473,6 +517,8 @@ mod tests {
         assert!(process_runs(own, None));
         assert!(process_runs(own, Some(began)), "the same process");
         assert!(process_runs(own, Some(began + 2)), "within tolerance");
+        assert!(process_stamp(own as u32).is_some());
+        assert!(process_stamp(u32::MAX).is_none());
         assert!(!process_runs(own, Some(began - 86_400)), "a reused pid");
         assert!(process_runs(0, None));
         assert!(process_runs(-1, None));

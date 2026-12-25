@@ -12,6 +12,10 @@ pub static ASK: Way = Way::new(Means::Hooks, &[Answer, Status]).on(POSIX);
 pub static ASK_EVERYWHERE: Way = Way::new(Means::Hooks, &[Answer, Status]);
 /// Hooks that only report: a turn ended, a session waits.
 pub static REPORT: Way = Way::new(Means::Hooks, &[Status]).on(POSIX);
+/// Permission and completion hooks on every system.
+pub static ASK_ALL: Way = Way::new(Means::Hooks, &[Answer, Status]);
+/// Reporting hooks on every system.
+pub static REPORT_ALL: Way = Way::new(Means::Hooks, &[Status]);
 
 /// Agent HUD's hooks in the client's settings, where hooks run.
 pub const HOOKS: &[Fit] = &[Fit {

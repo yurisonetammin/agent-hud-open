@@ -244,12 +244,15 @@ fn cursor_app_link_is_offered_only_where_it_is_registered() {
         Some("cursor://".into())
     );
     assert_eq!(session_url_on(&target, Os::MacOs, |_| false), None);
-    for os in [Os::Windows, Os::Linux] {
-        assert_eq!(
-            session_url_on(&target, os, |_| panic!("unverified link")),
-            None
-        );
-    }
+    assert_eq!(
+        session_url_on(&target, Os::Windows, |url| url == "cursor://"),
+        Some("cursor://".into())
+    );
+    assert_eq!(session_url_on(&target, Os::Windows, |_| false), None);
+    assert_eq!(
+        session_url_on(&target, Os::Linux, |_| panic!("unverified link")),
+        None
+    );
 }
 
 #[test]

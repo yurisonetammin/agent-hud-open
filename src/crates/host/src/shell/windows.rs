@@ -1,5 +1,5 @@
-//! Windows: the app keeps its taskbar entry, and the global shortcut is not
-//! implemented yet (macOS uses ⌘⌥H to show Settings; the tray menu does here).
+//! Windows: the app keeps its taskbar entry. The clipboard window's shortcut
+//! is a RegisterHotKey; Settings still opens from the tray menu.
 
 #[path = "windows/accent.rs"]
 pub(crate) mod accent;
@@ -7,6 +7,8 @@ pub(crate) mod accent;
 mod caption;
 #[path = "windows/frame.rs"]
 mod frame;
+#[path = "windows_hotkey.rs"]
+mod hotkey;
 #[path = "windows/hud_log.rs"]
 pub(crate) mod hud_log;
 #[path = "windows/session.rs"]
@@ -16,7 +18,9 @@ pub(crate) fn prepare(app: &tauri::AppHandle) -> Result<(), String> {
     session::install(app)
 }
 
-pub(crate) fn install(_app: &tauri::AppHandle) {}
+pub(crate) fn install(app: &tauri::AppHandle) {
+    hotkey::install(app);
+}
 
 pub(crate) fn window_opened(_window: &tauri::WebviewWindow) {}
 
@@ -196,7 +200,8 @@ pub(crate) fn alert(title: &str, body: &str, _ok: &str) {
     }
 }
 
-/// No shortcut for the clipboard window on this system yet.
-pub(crate) const CLIP_SHORTCUT: bool = false;
+pub(crate) const CLIP_SHORTCUT: bool = true;
 
-pub(crate) fn clip_shortcut(_app: &tauri::AppHandle, _shortcut: Option<crate::inspect::Shortcut>) {}
+pub(crate) fn clip_shortcut(app: &tauri::AppHandle, shortcut: Option<crate::inspect::Shortcut>) {
+    hotkey::set_clip(app, shortcut);
+}

@@ -2,9 +2,10 @@
 //! completed turns, and where a session runs. Its questions and plans stay
 //! with the client. Devin Desktop's Devin Local is the same CLI, reading the
 //! same settings file, so these hooks cover both.
-use crate::hooks::{stop, Completed, Completion, Hooks, Layout, Permission, Reply, POSIX_ONLY};
+use crate::hooks::{stop, Completed, Completion, Hooks, Launch, Layout, Permission, Reply};
 use crate::process::Imported;
 use crate::Location;
+use crate::{PerOs, Support};
 use serde_json::Value;
 
 pub static HOOKS: Hooks = Hooks {
@@ -39,7 +40,13 @@ pub static HOOKS: Hooks = Hooks {
     rewake: None,
     prefixed_sessions: true,
     session: None,
-    launch: POSIX_ONLY,
+    launch: PerOs {
+        macos: Support::Verified(Launch::Command),
+        // Windows reports: Devin runs hooks through Git Bash; backslashes
+        // in the command are stripped, so the path uses forward slashes.
+        windows: Support::Unverified(Launch::Command),
+        linux: Support::Unverified(Launch::Command),
+    },
 };
 
 /// Devin runs Claude Code's hooks too, from its default import of Claude

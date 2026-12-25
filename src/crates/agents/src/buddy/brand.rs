@@ -5,7 +5,7 @@
 //! forbids use through third-party software it has not authorized.
 //! CodeBuddy CN is known by its installation and its account alone: Agent
 //! HUD has no way into it, and so no switch for it.
-use crate::brand::hooked::{agents_switch, FILES, FITTINGS, STOP_ASK};
+use crate::brand::hooked::{agents_switch, FILES};
 use crate::brand::{Brand, Can::*, Engine, Fit, Fitting, Kind, Means, Sessions, Switch, Way};
 
 /// WorkBuddy's hooks, which it runs through Git Bash on Windows as well, so
@@ -41,6 +41,10 @@ pub static WORKBUDDY: Brand = Brand {
     agents: Some(&WORKBUDDY_AGENTS),
     quota: &["workbuddy"],
 };
+/// CodeBuddy's hooks, which official docs run through Git Bash on Windows.
+static CODEBUDDY_HOOKS: Way = Way::new(Means::Hooks, &[TurnEnd, Answer, Status]);
+const CODEBUDDY_FITTINGS: &[Fit] = &[Fit::everywhere(Fitting::Hooks)];
+
 pub static CODEBUDDY: Brand = Brand {
     id: "codebuddy",
     name: "CodeBuddy",
@@ -49,8 +53,8 @@ pub static CODEBUDDY: Brand = Brand {
         id: "codebuddy",
         name: "CodeBuddy",
         found: &super::CODEBUDDY_DISCOVERY,
-        ways: &[&STOP_ASK, &FILES],
-        fittings: FITTINGS,
+        ways: &[&CODEBUDDY_HOOKS, &FILES],
+        fittings: CODEBUDDY_FITTINGS,
     }],
     sessions: Sessions::Apart,
     agents: Some(&CODEBUDDY_AGENTS),

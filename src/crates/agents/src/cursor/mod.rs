@@ -41,7 +41,7 @@ static APP_NAVIGATION: crate::discovery::AppNavigation = crate::discovery::AppNa
     kind: "cursor-app",
     url: PerOs {
         macos: Support::Verified("cursor://"),
-        windows: Support::Unsupported("Cursor's desktop link is not verified on Windows"),
+        windows: Support::Unverified("cursor://"),
         linux: Support::Unsupported("Cursor's desktop link is not verified on Linux"),
     },
 };

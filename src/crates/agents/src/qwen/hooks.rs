@@ -1,7 +1,8 @@
 //! Qwen Code's hooks: permission requests and completed turns. It counts
 //! timeouts in milliseconds; its questions and plans stay with the client.
-use crate::hooks::{stop, Completed, Completion, Hooks, Layout, Permission, Reply, POSIX_ONLY};
+use crate::hooks::{stop, Completed, Completion, Hooks, Launch, Layout, Permission, Reply};
 use crate::Location;
+use crate::{PerOs, Support};
 use serde_json::Value;
 
 pub static HOOKS: Hooks = Hooks {
@@ -36,7 +37,12 @@ pub static HOOKS: Hooks = Hooks {
     rewake: None,
     prefixed_sessions: true,
     session: None,
-    launch: POSIX_ONLY,
+    launch: PerOs {
+        macos: Support::Verified(Launch::Command),
+        // Official docs: exec form with `args` starts a real `.exe`.
+        windows: Support::Unverified(Launch::CommandArgs),
+        linux: Support::Unverified(Launch::Command),
+    },
 };
 
 /// Qwen Code's `Stop`: the turn is the callback's prompt.
