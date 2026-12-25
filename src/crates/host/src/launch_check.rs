@@ -94,6 +94,13 @@ fn after(brand: &str, fitting: Fitting) -> String {
 /// Runs the check in the background and tells the Settings window when it
 /// is done.
 pub(crate) fn run(app: &tauri::AppHandle) {
+    if std::env::var_os("AGENTHUD_LEAVE_CLIENTS").is_some() {
+        keep(
+            app,
+            json!({"skipped": true, "reason": "AGENTHUD_LEAVE_CLIENTS"}),
+        );
+        return;
+    }
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let result = check(&app);

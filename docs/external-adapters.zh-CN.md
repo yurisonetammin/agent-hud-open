@@ -16,7 +16,9 @@ node src/tooling/scaffold-adapter.mjs custom-demo .\custom-demo
 
 把 `executable` 改成 `agent-hud-adapter-demo` 的路径，或改成 `node` 并在 `args` 里写 `adapter.mjs`。然后在 **Settings → Experimental → External adapters** 填清单路径，依次 Import、Approve、Enable。
 
-启用后，`list_sessions` 能看到 `custom-demo` 的 `demo-1`。其他已接入会话可以向它 `send_message`。演示适配器在要求回信时会发出带 `replyTo` 的明确回信。Disable 或 Uninstall 会停进程并撤回路由。
+启用后，`list_sessions` 能看到 `custom-demo` 的 `demo-1`。其他已接入会话可以向它 `send_message`。演示适配器在要求回信时会发出带 `replyTo` 的明确回信。Disable 或 Uninstall 会停进程并撤回路由。HUD 重启后会按登记重新拉起仍为 enabled 的适配器。
+
+2026-12-25 在隔离 M2 HUD 上做过一次实机往返，证据见 `docs/windows-evidence/m2-live-adapter.zh-CN.md`。
 
 TypeScript 参考实现：`src/crates/adapters/examples/custom-demo/adapter.mjs`。
 

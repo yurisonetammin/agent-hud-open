@@ -45,11 +45,28 @@ pub struct AdapterHub {
 
 impl AdapterHub {
     pub fn open(data: impl Into<PathBuf>) -> Arc<Self> {
-        Arc::new(Self {
+        let hub = Arc::new(Self {
             registry: Registry::new(data),
             live: Mutex::new(BTreeMap::new()),
             inbound: Mutex::new(Vec::new()),
-        })
+        });
+        hub.restore_enabled();
+        hub
+    }
+
+    /// Starts adapters the registry still marks enabled, after a HUD restart.
+    pub fn restore_enabled(&self) {
+        let ids: Vec<String> = self
+            .registry
+            .rows()
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|(_, row)| row.status == Status::Enabled)
+            .map(|(id, _)| id)
+            .collect();
+        for id in ids {
+            let _ = self.enable(&id);
+        }
     }
 
     pub fn registry(&self) -> &Registry {
@@ -329,7 +346,16 @@ impl AdapterHub {
             .cloned()
             .collect();
         for id in ids {
-            let _ = self.disable(&id);
+            if let Some(live) = self
+                .live
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .remove(&id)
+            {
+                if let Live::Process(mut process) = live {
+                    process.stop();
+                }
+            }
         }
     }
 

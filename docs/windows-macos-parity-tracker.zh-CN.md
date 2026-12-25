@@ -21,7 +21,7 @@
 
 ## M2 相关补充
 
-任务书把 M2 定为统一适配机制，W01–W12 属于 M6。本批没有把 Windows/macOS 对齐标成完成。外部适配器在 Windows 上用同一套 stdio 协议运行；Mac 实机未测。W01–W12 各行仍保持 M1 结束时的状态。
+任务书把 M2 定为统一适配机制，W01–W12 属于 M6。本批没有把 Windows/macOS 对齐标成完成。外部适配器在 Windows 上用同一套 stdio 协议运行；隔离 M2 HUD 已完成一次真实 import/enable/list/send/reply。Mac 实机未测。W01–W12 各行仍保持 M1 结束时的状态。
 
 ## M1 相关补充
 

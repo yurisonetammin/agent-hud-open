@@ -27,8 +27,11 @@ M1 工作区 `E:\agentgongztai\hud` 未改。本批在 `E:\agentgongztai\hud-m2`
 | `cargo +stable-x86_64-pc-windows-gnu test -p agent-hud-messaging --offline --lib` | 258 通过 |
 | `cargo +stable-x86_64-pc-windows-gnu test -p agent-hud-platform --offline --lib` | 695 通过，11 忽略 |
 | `cargo +stable-x86_64-pc-windows-gnu check -p agent-hud-host --offline --tests` | 通过 |
+| 隔离 M2 HUD 实机往返 | 通过。见 `docs/windows-evidence/m2-live-adapter.zh-CN.md` |
 
-阻塞：未把演示适配器装进 live HUD 做真实 Codex 互发；Web/手机属 M3/M4；M1 的 A3/A4 仍未闭环。
+实机：独立 M2 HUD 完成 import / approve / enable；`list_sessions` 看到 `demo-1`；Codex 会话发出消息且 `delivered: true`；演示适配器以 `replyTo=m-81942c0cf42e` 回信 `m-1016cbd0d12c`。回信投递唤醒了该 Codex 线程。
+
+阻塞：Web/手机属 M3/M4；M1 的 A3/A4 仍未闭环。
 
 ### M2 回滚
 

@@ -165,6 +165,10 @@ fn handle(
     if !active.load(Ordering::Acquire) {
         return Err("Local tools are disabled".into());
     }
+    if method == "custom_agents" {
+        let messages = owners.messages.get().ok_or("Application data is loading")?;
+        return crate::adapters::merge(json!([]), &messages.adapters(), &params);
+    }
     if HOST_METHODS.contains(&method) {
         if method == "host_tools" {
             return Ok(AgentMessages::tools(

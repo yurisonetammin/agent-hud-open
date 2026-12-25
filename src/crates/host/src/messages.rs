@@ -247,6 +247,7 @@ impl AgentMessages {
                     let delivered = deliver(&pending, now);
                     let mut messaging = self.lock();
                     let answer = messaging.finish(*pending, delivered);
+                    messaging.flush_adapters(&host, now);
                     self.delivered.notify_all();
                     self.tell_held(&mut messaging, &host);
                     return answer;

@@ -83,6 +83,29 @@ fn enable_without_approval_is_refused_and_demo_round_trips() {
 }
 
 #[test]
+fn a_restarted_hub_restores_an_enabled_adapter_process() {
+    let root = tempfile::tempdir().unwrap();
+    let data = root.path().join("data");
+    let manifest = write_manifest(root.path(), "custom-demo", &demo_exe());
+    {
+        let hub = AdapterHub::open(&data);
+        hub.settings(&json!({"import": manifest})).unwrap();
+        hub.settings(&json!({"approve": "custom-demo"})).unwrap();
+        hub.settings(&json!({"enable": "custom-demo"})).unwrap();
+        assert!(hub.owns("custom-demo"));
+        hub.shutdown();
+        assert_eq!(
+            hub.registry().get("custom-demo").unwrap().status,
+            agent_hud_adapters::Status::Enabled
+        );
+    }
+    let hub = AdapterHub::open(&data);
+    assert!(hub.owns("custom-demo"));
+    assert_eq!(hub.sessions()[0]["id"], "demo-1");
+    hub.shutdown();
+}
+
+#[test]
 fn incompatible_handshake_and_missing_executable_fail_closed() {
     let root = tempfile::tempdir().unwrap();
     let registry = Registry::new(root.path().join("data"));
