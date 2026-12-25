@@ -3,7 +3,7 @@
 记录时间：2026-12-25 13:11（Asia/Shanghai）  
 工作区：`E:\agentgongztai\hud-m6`  
 分支：`cursor/windows-m6-parity-99dd`  
-起点：`347b1f25`（`cursor/windows-m2-adapters-f87c`）
+起点：`5b008771`（`cursor/windows-m2-adapters-f87c`）
 
 未改 `E:\agentgongztai\hud`、`E:\agentgongztai\hud-m2`，也未改 live Hook / MCP。
 
