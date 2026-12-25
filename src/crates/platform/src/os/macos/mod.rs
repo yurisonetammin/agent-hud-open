@@ -46,6 +46,11 @@ mod legacy_preferences;
 pub(crate) fn legacy_preferences() -> Option<serde_json::Value> {
     legacy_preferences::read()
 }
+/// macOS applications are identified by their bundle, not by the folder
+/// that holds the program.
+pub(crate) fn application_folder(_path: &Path) -> Option<PathBuf> {
+    None
+}
 /// `text` as this file system compares folder names: plain text, with no
 /// trailing separator. Letter case is kept: a case-sensitive volume keeps two
 /// folders apart that differ in case only.

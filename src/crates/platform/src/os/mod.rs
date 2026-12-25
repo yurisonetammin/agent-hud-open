@@ -107,16 +107,7 @@ pub(crate) fn application_root(path: &Path) -> Option<PathBuf> {
     if let Some(bundle) = outer_bundle(path) {
         return Some(bundle);
     }
-    #[cfg(windows)]
-    {
-        path.parent()
-            .filter(|folder| !folder.as_os_str().is_empty())
-            .map(Path::to_path_buf)
-    }
-    #[cfg(not(windows))]
-    {
-        None
-    }
+    target::application_folder(path)
 }
 
 /// The directory a client's variable moves its files to: the value without

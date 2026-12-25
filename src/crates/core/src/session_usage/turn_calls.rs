@@ -47,7 +47,7 @@ pub(crate) fn turn_summary(calls: &[Call<'_>]) -> Value {
         "listCost": whole.map(|(_, pico)| pico as f64 / 1e12),
         "added": added,
         "largestNew": several.then_some(largest),
-        "largestShare": several.then(|| largest as f64 / added as f64),
+        "largestShare": several.then_some(largest as f64 / added as f64),
     });
     metering::write_currency(&mut summary, whole.map(|(currency, _)| currency));
     summary

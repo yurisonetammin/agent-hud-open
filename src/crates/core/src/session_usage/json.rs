@@ -46,7 +46,7 @@ impl SessionUsage {
     /// How full the context of the latest call was, 0…1.
     pub(crate) fn context_fill(&self) -> Option<f64> {
         let (context, window) = (self.context?, self.context_window?);
-        (window > 0).then(|| context as f64 / window as f64)
+        (window > 0).then_some(context as f64 / window as f64)
     }
 
     /// Every call's tokens, sub-agents' included.
@@ -64,7 +64,7 @@ impl SessionUsage {
     pub(crate) fn cache_hit_rate(&self) -> Option<f64> {
         let total = self.total();
         let prompt = prompt(total);
-        (prompt > 0).then(|| total.read as f64 / prompt as f64)
+        (prompt > 0).then_some(total.read as f64 / prompt as f64)
     }
 
     /// The id a kept turn goes by on the page.
@@ -144,7 +144,7 @@ impl SessionUsage {
                 let prompted = prompt(*usage);
                 json!({"id": id, "provider": source, "model": model,
                        "name": crate::naming::model_names::consumer_name(&id), "tokens": tokens_json(*usage),
-                       "cacheHitRate": (prompted > 0).then(|| usage.read as f64 / prompted as f64),
+                       "cacheHitRate": (prompted > 0).then_some(usage.read as f64 / prompted as f64),
                        "priced": pricing::tier_starts(source, model).is_some()})
             }).collect::<Vec<_>>(),
         });

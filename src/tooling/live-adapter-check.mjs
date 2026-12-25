@@ -9,9 +9,7 @@ const data = process.env.AGENTHUD_DATA_DIR;
 const engine = process.env.AGENTHUD_ENGINE;
 const manifest = process.argv[2];
 if (!data || !engine || !manifest) {
-  console.error(
-    "Need AGENTHUD_DATA_DIR, AGENTHUD_ENGINE and a manifest path.",
-  );
+  console.error("Need AGENTHUD_DATA_DIR, AGENTHUD_ENGINE and a manifest path.");
   process.exit(2);
 }
 
@@ -55,7 +53,9 @@ record("enable", ask("custom_agents", { enable: "custom-demo" }));
 
 const listed = host("list_sessions", {}, null);
 record("list_sessions", listed);
-const demo = (listed.sessions ?? []).find((row) => row.client === "custom-demo");
+const demo = (listed.sessions ?? []).find(
+  (row) => row.client === "custom-demo",
+);
 if (!demo) throw new Error("demo adapter session was not listed");
 const sender = (listed.sessions ?? []).find(
   (row) => row.client !== "custom-demo" && row.self !== true && row.id,

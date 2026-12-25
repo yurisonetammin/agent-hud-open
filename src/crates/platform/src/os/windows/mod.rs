@@ -67,6 +67,13 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
+/// The folder that holds the program. Helpers of Cursor and Codex Desktop
+/// live in that folder, so a hook and an MCP relay can meet there.
+pub(crate) fn application_folder(path: &Path) -> Option<PathBuf> {
+    path.parent()
+        .filter(|folder| !folder.as_os_str().is_empty())
+        .map(Path::to_path_buf)
+}
 /// `text` as this file system compares folder names: backslashes for
 /// separators, Windows' long-name prefix dropped, and no letter case.
 pub(crate) fn comparable_folder(text: &str) -> String {

@@ -288,6 +288,9 @@ pub fn apply_plan(plan: &InstallPlan) -> Result<bool, String> {
 #[cfg(test)]
 mod tests;
 
+#[cfg(all(test, windows))]
+mod tests_windows;
+
 #[cfg(all(test, unix))]
 #[path = "install_tests_unix.rs"]
 mod unix_tests;
