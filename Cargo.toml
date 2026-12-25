@@ -20,6 +20,7 @@ type_complexity = "allow"
 
 # Every crate takes these from here, so one version serves the workspace.
 [workspace.dependencies]
+agent-hud-adapters = { path = "src/crates/adapters" }
 agent-hud-agents = { path = "src/crates/agents" }
 agent-hud-core = { path = "src/crates/core" }
 agent-hud-host = { path = "src/crates/host" }

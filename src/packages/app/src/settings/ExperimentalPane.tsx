@@ -6,6 +6,7 @@
 import { defaultHUDConfig } from "@agent-hud/hud/model";
 import { useT } from "@agent-hud/ui/format-context";
 import { CustomAgents } from "./CustomAgents";
+import { ExternalAdapters } from "./ExternalAdapters";
 import { EventPluginsPane } from "./EventPluginsPane";
 import { ToggleRow } from "./SettingsControls";
 import { Page, Section, type SettingsPaneProps } from "./SettingsPrimitives";
@@ -67,6 +68,7 @@ export function ExperimentalPane({
         action={action}
         nativePicker={snapshot.connection.platform === "macos"}
       />
+      <ExternalAdapters action={action} />
       <EventPluginsPane action={action} />
     </Page>
   );

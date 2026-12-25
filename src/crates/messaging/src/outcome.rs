@@ -139,6 +139,8 @@ pub(crate) fn outcome_code(delivered: &Delivered, state: &str) -> Option<String>
         (Delivered::Started(_), "refused") => Some(reason::CANNOT_START.into()),
         (Delivered::Started(_), "uncertain") => Some(delivery::undelivered::MAY_HAVE_RUN.into()),
         (Delivered::Started(_), _) => None,
+        (Delivered::Adapter { .. }, "refused") => Some(reason::UNREACHABLE.into()),
+        (Delivered::Adapter { .. }, _) => None,
     }
 }
 

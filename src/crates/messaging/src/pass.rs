@@ -90,8 +90,10 @@ impl Messaging {
     /// route reaches only the sessions Agent HUD started, to this one
     /// (agent-hud-open#245).
     pub(crate) fn takes_replies(&self, client: &str, session: &str) -> bool {
-        self.closed(client, Use::Messages, By::Agent, Language::En)
-            .is_none()
+        (self.adapter_owns(client)
+            || self
+                .closed(client, Use::Messages, By::Agent, Language::En)
+                .is_none())
             && (client != "antigravity" || self.clients.antigravity_takes_replies(session))
     }
 }

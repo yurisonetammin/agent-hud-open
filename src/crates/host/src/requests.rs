@@ -79,7 +79,16 @@ pub(crate) async fn native_request(
                 return system::pick_agent_path(&app, pick);
             }
             let hooks = hooks.lock().unwrap_or_else(PoisonError::into_inner);
-            return hooks.custom_agents(&params);
+            let rows = hooks.custom_agents(&params)?;
+            let messages = backend
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .messages
+                .clone();
+            return match messages {
+                Some(messages) => crate::adapters::merge(rows, &messages.adapters(), &params),
+                None => Ok(rows),
+            };
         }
         if method == "standard_plugins" {
             if !in_settings {

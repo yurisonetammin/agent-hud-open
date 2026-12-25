@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agenthud.adapter.v1",
+  "title": "Agent HUD external adapter manifest",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "version",
+    "protocol",
+    "systems",
+    "executable",
+    "capabilities",
+    "permissions"
+  ],
+  "properties": {
+    "schema": { "const": "agenthud.adapter.v1" },
+    "id": { "type": "string", "pattern": "^custom-[a-z0-9]+(-[a-z0-9]+)*$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "version": { "type": "string" },
+    "protocol": {
+      "type": "object",
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "type": "integer", "minimum": 1 },
+        "max": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "provider": { "type": "string" },
+    "systems": {
+      "type": "array",
+      "items": { "enum": ["windows", "macos", "linux"] }
+    },
+    "engine": { "type": "string" },
+    "executable": { "type": "string" },
+    "args": { "type": "array", "items": { "type": "string" } },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "list",
+          "history",
+          "start",
+          "send",
+          "receive",
+          "reply",
+          "cancel",
+          "control",
+          "decide"
+        ]
+      }
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "enum": ["sessions", "messages", "history", "start", "projects"]
+      }
+    },
+    "dataScope": { "type": "string" }
+  }
+}

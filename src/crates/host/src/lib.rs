@@ -5,6 +5,7 @@ use tauri::Manager;
 use agent_hud_hud::{bots, presentation, vendors};
 
 mod activity;
+mod adapters;
 mod appearance;
 mod auxiliary;
 mod backend;

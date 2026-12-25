@@ -12,7 +12,7 @@ impl Messaging {
         id: &str,
         language: Language,
     ) -> Option<String> {
-        if Provider::parse(client).is_none() {
+        if Provider::parse(client).is_none() && !self.adapter_owns(client) {
             return Some(words::other_client(language));
         }
         let agy = client == "antigravity" && self.clients.antigravity_out_of_reach(id);

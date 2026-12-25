@@ -196,7 +196,9 @@ impl Messaging {
                 (Some(delivered(receipt.state)), reason)
             }
             Delivered::Sent(Err(error)) => (None, Some(plain(error))),
-            Delivered::Queued(..) | Delivered::Started(_) => (None, None),
+            Delivered::Queued(..) | Delivered::Started(_) | Delivered::Adapter { .. } => {
+                (None, None)
+            }
         };
         self.wakes.ended(&woken.id, tried, in_use);
         let message = self.journal.messages_mut().find(|m| m.id == woken.id);

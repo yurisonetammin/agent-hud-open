@@ -99,6 +99,9 @@ impl Messaging {
         };
         let to = target["id"].as_str().unwrap_or_default();
         let client = target["source"].as_str().unwrap_or_default();
+        if self.adapter_owns(client) {
+            return self.send_adapter(caller, arguments, host, extras, now, target);
+        }
         // A message still being handed into this session goes in first.
         if self.delivering_to(client, to) {
             return Ok(Prepared::Wait);

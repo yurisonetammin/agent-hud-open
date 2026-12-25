@@ -56,6 +56,23 @@ pub(crate) enum Work {
         /// What the session's log said of its prompts when it was planned.
         prompted: Prompted,
     },
+    AdapterSend {
+        hub: Arc<agent_hud_adapters::AdapterHub>,
+        client: String,
+        session_id: String,
+        request_id: String,
+        text: String,
+        message_id: String,
+        reply_to: Option<String>,
+        require_reply: bool,
+    },
+    AdapterStart {
+        hub: Arc<agent_hud_adapters::AdapterHub>,
+        client: String,
+        request_id: String,
+        text: String,
+        folder: String,
+    },
 }
 
 /// A message planned under the lock, delivered outside it.
@@ -89,6 +106,11 @@ pub enum Delivered {
     /// with the request id and the fingerprint of the words that went.
     Queued(std::result::Result<Receipt, String>, String, String),
     Started(std::result::Result<StartReceipt, String>),
+    Adapter {
+        state: String,
+        reason: Option<String>,
+        session_id: Option<String>,
+    },
 }
 
 impl Pending {
@@ -170,6 +192,45 @@ impl Pending {
                 let woken = clients.wake(*provider, session, request, folder, prompted);
                 Delivered::Sent(woken.map_err(|e| e.to_string()))
             }
+            Work::AdapterSend {
+                hub,
+                client,
+                session_id,
+                request_id,
+                text,
+                message_id,
+                reply_to,
+                require_reply,
+            } => {
+                let outcome = hub.send(
+                    client,
+                    session_id,
+                    request_id,
+                    text,
+                    message_id,
+                    reply_to.as_deref(),
+                    *require_reply,
+                );
+                Delivered::Adapter {
+                    state: outcome.state,
+                    reason: outcome.reason,
+                    session_id: None,
+                }
+            }
+            Work::AdapterStart {
+                hub,
+                client,
+                request_id,
+                text,
+                folder,
+            } => {
+                let outcome = hub.start(client, request_id, text, folder);
+                Delivered::Adapter {
+                    state: outcome.state,
+                    reason: outcome.reason,
+                    session_id: outcome.session_id,
+                }
+            }
         }
     }
 
@@ -189,7 +250,9 @@ impl Messaging {
             Step::Restore(_) => Ok(not_restored(host.snapshot)),
             Step::Deliver(pending) => {
                 let delivered = pending.deliver(now);
-                self.finish(*pending, delivered)
+                let answer = self.finish(*pending, delivered);
+                self.flush_adapters(host, now);
+                answer
             }
         }
     }
@@ -281,6 +344,22 @@ impl Messaging {
                 }
                 Err(error) => ("refused", Some(plain(error))),
             },
+            Delivered::Adapter {
+                state,
+                reason,
+                session_id,
+            } => {
+                if let Some(session_id) = session_id {
+                    message.to.session_id = session_id.clone();
+                }
+                let mapped = match state.as_str() {
+                    "started" => "started",
+                    "queued" | "taken" => "queued",
+                    "uncertain" => "uncertain",
+                    _ => "refused",
+                };
+                (mapped, reason.clone())
+            }
         };
         message.state = state.into();
         message.reason = reason

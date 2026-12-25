@@ -20,6 +20,9 @@ impl Messaging {
         if is_sub_agent(host.snapshot, caller) {
             return Ok(refused_as(reason::SUB_AGENT, &words::from_sub_agent(language)).into());
         }
+        if self.adapter_owns(client) {
+            return self.start_adapter(caller, arguments, host, now, client);
+        }
         if let Some(why) = self.closed(client, Use::Starts, By::Agent, language) {
             return Ok(refused_as(reason::CLOSED, &why).into());
         }

@@ -14,6 +14,7 @@
 //! The words are kept only while they are delivered: the journal keeps who sent
 //! what to whom, a fingerprint of the words and where the answer will be, and
 //! an answer is read again from the other session's transcript each time.
+mod adapter;
 mod deliver;
 mod exchanges;
 mod extra_cache;
@@ -181,6 +182,8 @@ pub struct Messaging {
     told: ToldStore,
     /// Replies kept for senders that take no messages (`pick_up`).
     kept: pick_up::Kept,
+    /// Enabled external adapters; none until the host opens the registry.
+    adapters: Option<std::sync::Arc<agent_hud_adapters::AdapterHub>>,
 }
 
 impl Messaging {
@@ -214,7 +217,22 @@ impl Messaging {
             held: HeldStore::load(directory.join("messaging/held")),
             told: ToldStore::load(directory.join("messaging/told.json")),
             kept: Default::default(),
+            adapters: None,
         }
+    }
+
+    /// Routes `custom-*` sessions through this hub. Built-in drivers stay on
+    /// `LocalClients`.
+    pub fn with_adapters(
+        mut self,
+        adapters: std::sync::Arc<agent_hud_adapters::AdapterHub>,
+    ) -> Self {
+        self.adapters = Some(adapters);
+        self
+    }
+
+    pub fn adapters(&self) -> Option<std::sync::Arc<agent_hud_adapters::AdapterHub>> {
+        self.adapters.clone()
     }
 
     /// What acts on a session in its own agent, for the host's one entry to
