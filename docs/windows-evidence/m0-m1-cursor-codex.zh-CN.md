@@ -478,6 +478,13 @@ updatedAt 仍是 2026-12-24T15:24:33.675Z
 m-17b5eee91098.json cancelledAt/untakenAt 已写入
 m-17b5eee91098.claim 内容为 untaken
 
+2026-12-25 14:09:32 本会话真实 stop 领取 HUD 通知：
+delivered m-a9b0982efc70
+正文写明 m-17b5eee91098 已取消，没有送到
+messages.json 现为 state cancelled，code cancelled
+没有重发这条消息
+该通知不用回复
+
 2026-12-25 13:44 发给 idle 会话 961b58bb 的 m-4ad4fb93765a
 同样没有让该会话开始新一轮
 该消息后来在 13:53 的真实 stop 被领取，不是空闲唤醒

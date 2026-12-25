@@ -119,7 +119,7 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 |---|---|
 | A2 CLI 原消息 | `m-4dc0b19911f9` 在 00:37 过期，claim 为 `untaken`。没有把它记成已领取 |
 | A3：两个 Cursor 会话并行 | `961b58bb` 已在 13:53 领取 `m-4ad4fb93765a`。随后出现的 `bc-1f8689a8` 报告收到了 `A3-TO-B`，但 `reply_to` 因会话 id 对不上被拒绝。不带 `reply_to` 的 `完成` 已由本会话在 14:07:51 的真实 `stop` 领取。14:00 的 `A3-TO-C` 与 `A3-TO-B2` 只进入各自队列，两个目标仍是 idle，尚未领取。本会话不能给自己发 A3 对照消息。A3 不记通过 |
-| A4：空闲 Cursor 收件 | 空闲会话 `reachable` 仍为 null。`m-17b5eee91098` 已在 11:12 过期，claim 为 `untaken`。14:00 发给 idle 的 `bc-1f8689a8` 与 `961b58bb` 的消息同样没有唤醒它们。没有把 `reachable` 写成 true |
+| A4：空闲 Cursor 收件 | 空闲会话 `reachable` 仍为 null。`m-17b5eee91098` 已在 11:12 过期，claim 为 `untaken`。14:09:32 本会话领取 HUD 通知 `m-a9b0982efc70`，写明该消息已取消、没有送到。没有重发。14:00 发给 idle 的 `bc-1f8689a8` 与 `961b58bb` 的消息同样没有唤醒它们。没有把 `reachable` 写成 true |
 | PATH 上的独立 Codex CLI | `where.exe codex` 仍找不到 |
 | host 库测试 | 仍是 `0xc0000139`，不记通过 |
 

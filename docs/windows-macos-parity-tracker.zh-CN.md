@@ -24,6 +24,6 @@
 - Cursor Windows Hook 启动契约：官方文档写明桌面端经 PowerShell 执行。本轮真实 Worker 回合已把 `payload.json` 管道送给 live 程序。产品安装门闩仍保持未验证，避免 Open 构建自动改用户 Hook。
 - Codex CLI 与 Desktop 必须分开报。本机只有商店版 Desktop 及其内置 CLI。Desktop 已回 `A1-DESKTOP-OK` 并发出 A2，Cursor 已回 Desktop。CLI 线程在 `exec` 退出后由应用唤醒并回了 `A1-CLI-OK`。原 A2-CLI 过期未领取。新的 A2-CLI-2 已由 Cursor 真实 `stop` 领取，Cursor 已回 `完成`，CLI 拉起的线程已收到该回信。
 - A3 仍未通过：`961b58bb` 已在 13:53 领取 `A3-TO-B`。随后出现的 `bc-1f8689a8` 报告收到了该消息，但 `reply_to` 被拒绝。本会话已在 14:07:51 领取不带 `reply_to` 的 `完成`。14:00 发出的 `A3-TO-C` 与 `A3-TO-B2` 只进入各自队列，两个目标仍是 idle，尚未领取。
-- A4 仍未通过：空闲 Cursor 会话 `reachable` 仍为 null。`A4-IDLE-2` 已过期 untaken。14:00 发给 idle 目标的消息也没有唤醒它们。
+- A4 仍未通过：空闲 Cursor 会话 `reachable` 仍为 null。`A4-IDLE-2` 已过期 untaken。14:09:32 本会话领取取消通知，确认该消息没有送到，没有重发。14:00 发给 idle 目标的消息也没有唤醒它们。
 
 
