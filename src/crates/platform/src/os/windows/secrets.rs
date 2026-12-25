@@ -82,15 +82,15 @@ fn utf16_or_utf8(bytes: &[u8]) -> Answer<String> {
     text.map_or(Answer::Failed, Answer::Found)
 }
 
-/// A desktop app's Chromium cookie: not decrypted on this host yet, so the
-/// Claude desktop app's sign-in is not read here.
+/// A desktop app's Chromium cookie, decrypted with the same DPAPI key as
+/// Electron safe storage.
 pub(crate) fn app_cookie(
-    _app_data: &std::path::Path,
-    _app: &str,
-    _site: &str,
-    _name: &str,
+    app_data: &std::path::Path,
+    app: &str,
+    site: &str,
+    name: &str,
 ) -> Answer<String> {
-    Answer::Unsupported
+    super::cookies::app_cookie(app_data, app, site, name)
 }
 
 /// Opens Electron's `safeStorage.encryptString` (`v10` + 12-byte nonce +

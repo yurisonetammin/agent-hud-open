@@ -15,7 +15,7 @@ const BOT: &str = "Grok Bot";
 const LIMIT: u64 = 1024 * 1024;
 const SECRETS: PerOs<Location> = PerOs {
     macos: Support::Verified(Location::app_data(&[BOT], "sand-secrets.json")),
-    windows: Support::Unsupported("Grok Bot's Windows sign-in has not been verified"),
+    windows: Support::Unverified(Location::app_data(&[BOT], "sand-secrets.json")),
     linux: Support::Unsupported("Grok Bot's Linux sign-in has not been verified"),
 };
 
@@ -50,7 +50,14 @@ fn sealed(host: &dyn Host, slot: &str) -> Option<Vec<u8>> {
         .decode(account["cursor-access-token"].as_str()?)
         .ok()?;
     let payload = blob.strip_prefix(b"v10")?;
-    (!payload.is_empty() && payload.len().is_multiple_of(16)).then_some(blob)
+    sealed_payload(payload).then_some(blob)
+}
+
+/// Electron `v10` blobs wrap either AES-128-CBC (payload a multiple of 16) or
+/// AES-256-GCM (12-byte nonce and 16-byte tag). Accept either length here;
+/// unsealing still fails when the host cannot open the blob.
+fn sealed_payload(payload: &[u8]) -> bool {
+    !payload.is_empty() && (payload.len() >= 28 || payload.len().is_multiple_of(16))
 }
 
 fn access(host: &dyn Host, slot: &str, blob: &[u8]) -> Option<String> {

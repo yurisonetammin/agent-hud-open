@@ -7,17 +7,14 @@
 //! CN's service agreement sets conditions for commercial use built on it.
 //! No terms of QoderWork's own were found, so it goes by the strictest.
 use crate::brand::hooked::{agents_switch, FILES};
-use crate::brand::{
-    Brand, Can::*, Engine, Fit, Fitting, Kind, Means, Sessions, Switch, Way, POSIX,
-};
+use crate::brand::{Brand, Can::*, Engine, Fit, Fitting, Kind, Means, Sessions, Switch, Way};
 
 /// Their stop hook and permission hook, which launch as a command with its
 /// arguments on Windows, so they are there on every system.
 static HOOKS: Way = Way::new(Means::Hooks, &[TurnEnd, Answer, Status]);
 /// The command line's hook that waits in the session and hands a message
-/// over while it is idle. Agent HUD's waiter stands only beside a terminal,
-/// which it does not tell on Windows yet, so there it leaves at once.
-static CLI_IDLE: Way = Way::new(Means::Hooks, &[Idle]).on(POSIX);
+/// over while it is idle. The waiter stands only beside a terminal.
+static CLI_IDLE: Way = Way::new(Means::Hooks, &[Idle]);
 /// Agent HUD's hooks, on every system.
 const FITTINGS: &[Fit] = &[Fit::everywhere(Fitting::Hooks)];
 /// Those, and the HUD tools as an MCP server.

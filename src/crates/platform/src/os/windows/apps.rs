@@ -261,6 +261,71 @@ pub(crate) fn start_program(program: &Path) -> bool {
     start(program, None)
 }
 
+/// Opens `argument` in the named app: a folder or a session link.
+pub(crate) fn open_in_app(bundle_id: &str, argument: &str) -> bool {
+    installed_executable(bundle_id).is_some_and(|program| start(&program, Some(argument)))
+}
+
+/// The system's default browser ProgID, when UserChoice names one.
+pub(crate) fn default_browser() -> Option<String> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
+    let path: Vec<u16> = std::ffi::OsStr::new(
+        r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice",
+    )
+    .encode_wide()
+    .chain([0])
+    .collect();
+    let value: Vec<u16> = std::ffi::OsStr::new("ProgId")
+        .encode_wide()
+        .chain([0])
+        .collect();
+    let mut bytes = 0u32;
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            path.as_ptr(),
+            value.as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            &mut bytes,
+        )
+    };
+    if status != 0 || bytes < 2 {
+        return None;
+    }
+    let mut buf = vec![0u16; (bytes as usize).div_ceil(2)];
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            path.as_ptr(),
+            value.as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            buf.as_mut_ptr().cast(),
+            &mut bytes,
+        )
+    };
+    if status != 0 {
+        return None;
+    }
+    let prog = String::from_utf16_lossy(&buf)
+        .trim_end_matches('\0')
+        .to_ascii_lowercase();
+    Some(if prog.contains("chrome") {
+        "com.google.Chrome".into()
+    } else if prog.contains("edge") {
+        "com.microsoft.edgemac".into()
+    } else if prog.contains("brave") {
+        "com.brave.Browser".into()
+    } else if prog.contains("vivaldi") {
+        "com.vivaldi.Vivaldi".into()
+    } else {
+        prog
+    })
+}
+
 fn surface(processes: &[(u32, PathBuf)]) -> bool {
     let pids = processes.iter().map(|(pid, _)| *pid).collect::<Vec<_>>();
     if let Some(window) = window::of(&pids).into_iter().next() {

@@ -34,10 +34,20 @@ pub(crate) fn private_file(path: &Path, create_new: bool) -> io::Result<fs::File
     acl::private_file(path, create_new)
 }
 
-/// Not read on Windows yet: no client whose rule asks for one (Kimi Code)
-/// has its hooks launched here.
-pub(crate) fn small_file(_path: &Path, _limit: u64) -> Option<Vec<u8>> {
-    None
+/// What a small file of this user's holds; none for a link, another user's
+/// file, one that is no plain file, or one over `limit` bytes.
+pub(crate) fn small_file(path: &Path, limit: u64) -> Option<Vec<u8>> {
+    let metadata = fs::symlink_metadata(path).ok()?;
+    if !metadata.is_file() || metadata.file_type().is_symlink() || !owned_by_user(path, &metadata) {
+        return None;
+    }
+    if metadata.len() > limit {
+        return None;
+    }
+    let file = fs::File::open(path).ok()?;
+    let mut bytes = Vec::new();
+    file.take(limit + 1).read_to_end(&mut bytes).ok()?;
+    (bytes.len() as u64 <= limit).then_some(bytes)
 }
 
 /// A private file opened at its end for appending. Two turns ending together
@@ -118,20 +128,24 @@ pub(crate) fn hook_configuration(
     )
 }
 
-/// A client whose settings are text has no Windows launch contract yet:
-/// its handlers can only be taken out here.
+/// A text settings file, with a Windows command when the client has a
+/// launch contract. Removal still uses the client's own editor.
 pub(crate) fn hook_text(
     source: &str,
     flag: &str,
     original: &str,
     executable: Option<&Path>,
 ) -> Result<String, String> {
-    if executable.is_some() {
-        return Err(format!(
-            "{source} has no verified Windows hook launch contract; its configuration was not changed"
-        ));
-    }
-    agent_hud_agents::patch_text(source, flag, original, None)
+    let command = match executable {
+        Some(path) => Some(agent_hud_agents::windows_text_command(
+            source,
+            flag,
+            path.to_str()
+                .ok_or_else(|| "The Windows hook executable path is invalid".to_string())?,
+        )?),
+        None => None,
+    };
+    agent_hud_agents::patch_text(source, flag, original, command.as_deref())
 }
 
 /// Writes a stand-in for a command line that tests name but never run; a
@@ -153,7 +167,7 @@ pub(crate) fn stand_in_launcher(dir: &Path, name: &str) -> io::Result<std::path:
 
 #[cfg(test)]
 mod tests {
-    use super::{complete_json, user_transcript};
+    use super::{complete_json, small_file, user_transcript};
 
     /// What this process writes is owned by the user, or for an elevated
     /// process by the Administrators group; a transcript read accepts both.
@@ -203,5 +217,21 @@ mod tests {
         assert!(!complete_json(b"{\"a\":{\"b\":[1,2]"));
         assert!(!complete_json(b""));
         assert!(!complete_json(b"{\"text\":\"a } inside\""));
+    }
+
+    #[test]
+    fn a_small_owned_file_is_read_and_an_oversize_or_missing_one_is_not() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("note.txt");
+        std::fs::write(&path, b"hello").unwrap();
+        let metadata = std::fs::metadata(&path).unwrap();
+        if super::owned_by_user(&path, &metadata) {
+            assert_eq!(small_file(&path, 16).as_deref(), Some(&b"hello"[..]));
+            assert!(small_file(&path, 4).is_none());
+        } else {
+            assert!(small_file(&path, 16).is_none());
+        }
+        assert!(small_file(&temp.path().join("missing.txt"), 16).is_none());
+        assert!(small_file(temp.path(), 16).is_none());
     }
 }

@@ -2,7 +2,7 @@
 //! reports completed turns, whose final message comes from its transcript.
 use crate::hooks::{
     stop, Began, Begin, CallNote, Completed, Completion, Hooks, Launch, Layout, Permission, Reply,
-    CALL_NOTE_MATCHER, POSIX_ONLY,
+    CALL_NOTE_MATCHER,
 };
 use crate::HookEvent;
 use crate::{text, Location, PerOs, Support};
@@ -46,7 +46,12 @@ pub static CODEBUDDY: Hooks = Hooks {
     rewake: None,
     prefixed_sessions: true,
     session: None,
-    launch: POSIX_ONLY,
+    launch: PerOs {
+        macos: Support::Verified(Launch::Command),
+        // Official docs: Windows hooks run through Git Bash, as WorkBuddy's.
+        windows: Support::Unverified(Launch::Command),
+        linux: Support::Unverified(Launch::Command),
+    },
 };
 
 pub static WORKBUDDY: Hooks = Hooks {

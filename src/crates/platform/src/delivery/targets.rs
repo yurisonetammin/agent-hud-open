@@ -355,26 +355,9 @@ mod tests {
     use super::*;
     use agent_hud_agents::Os;
 
-    const POSIX_HOOK_PROVIDERS: [Provider; 2] = [Provider::Trae, Provider::Kimi];
-
     #[test]
     fn hook_capabilities_match_hook_launch_support_on_every_os() {
         for os in [Os::MacOs, Os::Linux, Os::Windows] {
-            let expected = os != Os::Windows;
-            for provider in POSIX_HOOK_PROVIDERS {
-                let cap = hook_capability_on(provider, os);
-                assert_eq!(cap.supported, expected, "{provider:?} on {os:?}");
-                assert_eq!(
-                    cap.automatic_installation, expected,
-                    "{provider:?} on {os:?}"
-                );
-                if expected {
-                    assert_eq!(cap.operations, [Operation::Automatic, Operation::Enqueue]);
-                } else {
-                    assert!(cap.operations.is_empty(), "{provider:?} on {os:?}");
-                    assert!(cap.notice.contains("Windows"), "{}", cap.notice);
-                }
-            }
             for provider in [
                 Provider::Cursor,
                 Provider::Pi,
@@ -382,6 +365,8 @@ mod tests {
                 Provider::WorkBuddy,
                 Provider::ZCode,
                 Provider::Qoder,
+                Provider::Trae,
+                Provider::Kimi,
             ] {
                 let cap = hook_capability_on(provider, os);
                 assert!(cap.supported, "{provider:?} on {os:?}");
@@ -399,23 +384,24 @@ mod tests {
             codex_data: temp.path().join("codex"),
             receipts: temp.path().join("receipts"),
         };
-        let targets = POSIX_HOOK_PROVIDERS
-            .into_iter()
-            .chain([
-                Provider::Cursor,
-                Provider::Pi,
-                Provider::OpenCode,
-                Provider::WorkBuddy,
-                Provider::ZCode,
-                Provider::Qoder,
-            ])
-            .map(|provider| SessionTarget {
-                provider,
-                session_id: format!("{}:s1", provider.as_str()),
-                thread_id: None,
-                parent_id: None,
-            })
-            .collect();
+        let targets = [
+            Provider::Cursor,
+            Provider::Pi,
+            Provider::OpenCode,
+            Provider::WorkBuddy,
+            Provider::ZCode,
+            Provider::Qoder,
+            Provider::Trae,
+            Provider::Kimi,
+        ]
+        .into_iter()
+        .map(|provider| SessionTarget {
+            provider,
+            session_id: format!("{}:s1", provider.as_str()),
+            thread_id: None,
+            parent_id: None,
+        })
+        .collect();
         let service = LocalClients::new(paths, targets).unwrap();
         let caps = service.capabilities();
         for row in service.targets(SystemTime::now()) {

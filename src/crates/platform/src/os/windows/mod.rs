@@ -6,6 +6,7 @@ mod antigravity;
 mod apps;
 mod claude;
 mod codex;
+mod cookies;
 mod dacl;
 mod engines;
 #[cfg(test)]
@@ -15,18 +16,15 @@ mod holder;
 mod junction;
 pub(crate) mod pipe;
 mod process;
-pub(crate) use holder::file_holder;
+pub(crate) use holder::{file_holder, file_holder_pid};
 /// A process is only ended for good here, with no word to it first and its
 /// console left as it was: a session another program has open stays there.
 pub(crate) const ENDS_PROCESSES: bool = false;
 pub(crate) fn end_process(_pid: i32) -> std::io::Result<()> {
     Err(std::io::ErrorKind::Unsupported.into())
 }
-pub(crate) fn file_holder_pid(_path: &std::path::Path) -> Option<i32> {
-    None
-}
-pub(crate) fn terminal_of(_pid: i32) -> Option<std::path::PathBuf> {
-    None
+pub(crate) fn terminal_of(pid: i32) -> Option<std::path::PathBuf> {
+    process::terminal_of(pid)
 }
 pub(crate) fn settle_terminal(_terminal: &std::path::Path, _command: &str) {}
 mod secrets;
@@ -227,19 +225,22 @@ pub(crate) fn desktop_resumes(_pid: i32, _session: &str) -> bool {
     false
 }
 
-/// Not implemented on this host: callers fall back to the client's link.
-pub(crate) fn open_folder_in_app(_bundle_id: &str, _folder: &std::path::Path) -> bool {
-    false
+/// Opens `folder` in the named app when that app is installed.
+pub(crate) fn open_folder_in_app(bundle_id: &str, folder: &std::path::Path) -> bool {
+    folder.is_absolute()
+        && folder.is_dir()
+        && folder
+            .to_str()
+            .is_some_and(|path| apps::open_in_app(bundle_id, path))
 }
 
-/// Not implemented on this host: nothing opens a link in a named app here.
-pub(crate) fn open_url_in_app(_bundle_id: &str, _url: &str) -> bool {
-    false
+/// Opens `url` in the named app rather than in whatever handles its scheme.
+pub(crate) fn open_url_in_app(bundle_id: &str, url: &str) -> bool {
+    !url.is_empty() && apps::open_in_app(bundle_id, url)
 }
 
-/// Not implemented on this host: links open in the system's browser.
 pub(crate) fn default_browser() -> Option<String> {
-    None
+    apps::default_browser()
 }
 
 /// Harness's link, handed to the Harness app that has the session open:

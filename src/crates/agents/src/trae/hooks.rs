@@ -8,10 +8,11 @@
 //! No permission is answered from the HUD: a hook's `allow` does not lift a
 //! tool TRAE asks about by itself, so a request stays in TRAE's window and
 //! the HUD only shows that the session waits.
-use crate::hooks::{stop, Began, Begin, Completed, Completion, Hooks, Layout, Setup, POSIX_ONLY};
+use crate::hooks::{stop, Began, Begin, Completed, Completion, Hooks, Launch, Layout, Setup};
 use crate::l10n::tr;
 use crate::process::Imported;
 use crate::{text, Location};
+use crate::{PerOs, Support};
 use serde_json::Value;
 
 const fn hooks(folder: &'static [&'static str]) -> Hooks {
@@ -41,7 +42,13 @@ const fn hooks(folder: &'static [&'static str]) -> Hooks {
         rewake: None,
         prefixed_sessions: true,
         session: None,
-        launch: POSIX_ONLY,
+        launch: PerOs {
+            macos: Support::Verified(Launch::Command),
+            // Official docs: Windows runs hook commands in PowerShell
+            // (docs.trae.ai / docs.trae.cn hook configuration).
+            windows: Support::Unverified(Launch::PowerShell),
+            linux: Support::Unverified(Launch::Command),
+        },
     }
 }
 

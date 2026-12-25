@@ -21,6 +21,17 @@ pub fn windows_hook_handler(source: &str, flag: &str, executable: &str) -> Resul
         return Err("The Windows hook flag is invalid".into());
     }
     match hooks.launch.windows.value() {
+        Some(Launch::Command) if source == "droid" => Ok(json!({
+            "type": "command",
+            "command": cmd_call(executable, flag, source)?
+        })),
+        Some(Launch::Command) if source == "devin" => Ok(json!({
+            "type": "command",
+            "command": format!(
+                "'{}' {flag} {source}",
+                executable.replace('\\', "/").replace('\'', "'\\''")
+            )
+        })),
         Some(Launch::Command) => Ok(json!({
             "type": "command",
             "command": format!("'{}' {flag} {source}", executable.replace('\'', "'\\''"))
@@ -172,6 +183,33 @@ fn normalize(handler: &mut Value, source: &str, flag: &str, key: &str) {
     }
     fields.insert(key.into(), json!(format!("'{path}' {flag} {source}")));
 }
+/// A command `cmd.exe` can run: the executable in double quotes.
+fn cmd_call(executable: &str, flag: &str, source: &str) -> Result<String, String> {
+    if executable.contains('"') {
+        return Err("The Windows hook executable path is invalid".into());
+    }
+    Ok(format!("\"{executable}\" {flag} {source}"))
+}
+
+/// The command a text-settings client stores on Windows.
+pub fn windows_text_command(source: &str, flag: &str, executable: &str) -> Result<String, String> {
+    let (source, hooks) = hooks_of(source)?;
+    if executable.is_empty() || executable.contains(['\r', '\n', '\0', '"']) {
+        return Err("The Windows hook executable path is invalid".into());
+    }
+    match (source, hooks.launch.windows.value()) {
+        ("kimi" | "droid", Some(_)) => cmd_call(executable, flag, source),
+        ("hermes", Some(_)) => cmd_call(&executable.replace('\\', "/"), flag, source),
+        (_, Some(_)) => Ok(format!(
+            "'{}' {flag} {source}",
+            executable.replace('\'', "'\\''")
+        )),
+        (_, None) => Err(format!(
+            "{source} has no verified Windows hook launch contract; its configuration was not changed"
+        )),
+    }
+}
+
 /// Cursor on Windows runs `command` through PowerShell, so the handler is
 /// the call operator with the executable in single quotes.
 fn powershell_call(executable: &str, flag: &str, source: &str) -> String {
@@ -330,6 +368,21 @@ mod tests {
         let kept = removed["hooks"]["stop"].as_array().unwrap();
         assert_eq!(kept.len(), 1);
         assert_eq!(kept[0]["command"], r"& 'E:\tools\keep.py'");
+        let trae = windows_hook_handler("trae", "--completion-hook", executable).unwrap();
+        assert!(trae["commandWindows"]
+            .as_str()
+            .is_some_and(|command| command.contains("powershell.exe")));
+        let droid = windows_hook_handler("droid", "--permission-hook", executable).unwrap();
+        assert_eq!(
+            droid["command"],
+            r#""C:\Users\O'Brien\Agent HUD.exe" --permission-hook droid"#
+        );
+        let kimi = windows_text_command("kimi", "--completion-hook", executable).unwrap();
+        assert_eq!(
+            kimi,
+            r#""C:\Users\O'Brien\Agent HUD.exe" --completion-hook kimi"#
+        );
+        assert!(windows_text_command("antigravity", "--completion-hook", executable).is_err());
         let again = patch_configuration_for_windows(
             "cursor",
             "--completion-hook",

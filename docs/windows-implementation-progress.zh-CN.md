@@ -1,3 +1,60 @@
+# Windows 实施进度 · M6
+
+当前分支：`cursor/windows-m6-parity-99dd`  
+基线提交：`14979848`（`cursor/windows-m2-adapters-f87c`）  
+记录时间：2026-12-25 13:11（Asia/Shanghai）  
+范围：M6 Windows 对齐同一提交的 macOS Open 功能，按 W01–W12 实施。
+
+未改 `E:\agentgongztai\hud`、`E:\agentgongztai\hud-m2`，也未改 live Hook / MCP。
+
+## M6 当前批次
+
+对照 macOS 空实现、条件编译和未验证能力后，补上 Windows 剪贴板、浏览器宿主、快捷键、Cookie 只读解密、进程/终端归属，以及有官方文档的 Hook 启动契约。新契约一律标 Unverified，不把能力开关直接打开。
+
+### M6 已改文件
+
+- `src/crates/host/src/inspect/clipboard/windows.rs`
+- `src/crates/host/src/inspect/hosts/{windows.rs,../hosts.rs}`
+- `src/crates/host/src/shell/{windows.rs,windows_hotkey.rs}`
+- `src/crates/host/{build.rs,windows.manifest}`
+- `src/crates/platform/src/os/windows/{mod,apps,cookies,files,holder,process,secrets}.rs`
+- `src/crates/agents/src/{trae,kimi,buddy,qwen,devin,droid,hermes,qoder,grok,cursor}/`
+- `docs/windows-macos-parity-tracker.zh-CN.md`、`docs/windows-evidence/m6-parity.zh-CN.md`
+
+### M6 验证
+
+| 命令 | 结果 |
+|---|---|
+| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-agents --lib --offline` | 765 通过，1 忽略 |
+| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-agents --test golden --offline` | 通过 |
+| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-platform --lib --offline` | 699 通过，11 忽略 |
+| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-messaging --lib --offline` | 258 通过 |
+| `cargo +stable-x86_64-pc-windows-gnu check -p agent-hud-host --offline` | 通过 |
+| `cargo +stable-x86_64-pc-windows-gnu test --locked -p agent-hud-host --lib --offline` | 120 通过 |
+| `pnpm run test:installer` | 10 通过 |
+| `pnpm run build:windows -- --debug` | 产出 `target/debug/Agent HUD.exe` |
+| `pnpm run build:windows -- --debug --bundle` | 产出 debug NSIS，未安装 |
+
+### M6 阻塞
+
+1. 新 Hook 启动未做 live 客户端回合，保持 Unverified。live Hook 需要已暂停的 M1 配置，本轮未改。
+2. Grok Bot 登录读取需要用户同意，本轮没有发额度请求。
+3. Windows Gemini 没有 Mac 会话缓存。
+4. Claude `claude://` 没有 open command，Project 精确跳转仍关闭。
+5. A3/A4、PATH 上的 `codex` 仍未完成。
+6. 无 Mac 实机，不能做并排对照。
+7. 安装包只做到产出 debug NSIS，没有安装到本机。
+
+### M6 回滚
+
+丢掉本分支，回到 `cursor/windows-m2-adapters-f87c`。不要动 M1 live 配置。
+
+### M6 下一条
+
+在隔离配置里对 TRAE / Kimi / CodeBuddy 做一次真实 Hook 回合，再决定是否把对应启动改为 Verified。live 回合仍依赖已暂停的 M1 配置，不能在本轮改 Hook/MCP。
+
+---
+
 # Windows 实施进度 · M0 / M1 / M2
 
 当前分支：`cursor/windows-m2-adapters-f87c`  
@@ -6,6 +63,7 @@
 范围：M2 统一适配机制。任务书第 8.2 节把 Windows/macOS 对齐放在 M6，把 Web 工作台放在 M3。本批不铺开 37 个客户端，也不做 Web 工作台。
 
 M1 工作区 `E:\agentgongztai\hud` 未改。本批在 `E:\agentgongztai\hud-m2` 实施，未改 live Cursor/Codex Hook 或 MCP 配置。
+
 
 ## M2 当前批次
 

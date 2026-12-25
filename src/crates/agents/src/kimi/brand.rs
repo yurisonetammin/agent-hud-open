@@ -12,16 +12,14 @@
 //! Kimi's community guidelines keep a subscription for personal
 //! interactive use and do not say whether turns another agent starts count
 //! as that, so messages from other agents have a switch of Kimi's own.
-use crate::brand::{
-    Brand, Can::*, Engine, Fit, Fitting, Kind, Means, Sessions, Switch, Way, POSIX,
-};
+use crate::brand::{Brand, Can::*, Engine, Fit, Fitting, Kind, Means, Sessions, Switch, Way};
 use crate::l10n::tr;
 use crate::Discovery;
 
 /// Kimi's KAP server: into an idle session of either engine, and a new one.
 static KAP: Way = Way::new(Means::Kap, &[Idle, Start]);
 /// Its stop hook, which hands a waiting message over when a turn ends.
-static HOOKS: Way = Way::new(Means::Hooks, &[TurnEnd, Status]).on(POSIX);
+static HOOKS: Way = Way::new(Means::Hooks, &[TurnEnd, Status]);
 /// The sessions both engines keep in `.kimi-code`.
 static FILES: Way = Way::new(Means::Files, &[Status]);
 
@@ -37,10 +35,7 @@ pub static DESKTOP_FOUND: Discovery = Discovery {
 };
 
 const FITTINGS: &[Fit] = &[
-    Fit {
-        what: Fitting::Hooks,
-        os: POSIX,
-    },
+    Fit::everywhere(Fitting::Hooks),
     Fit::everywhere(Fitting::Tools),
 ];
 

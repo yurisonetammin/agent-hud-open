@@ -419,22 +419,11 @@ mod tests {
                 .collect()
         };
         assert_eq!(on(Os::MacOs), clients);
-        // Cursor's hooks launch through PowerShell on Windows (unverified
-        // until Agent HUD's own hook has run in a live turn). WorkBuddy's
-        // hooks launch through Git Bash, ZCode's from its `process` runner,
-        // and Qoder's three as a command with its arguments (checked on a
-        // Windows bench, #253); the rest join once they are checked (Open #89).
-        assert_eq!(
-            on(Os::Windows),
-            [
-                "cursor",
-                "workbuddy",
-                "zcode",
-                "qoder",
-                "qoder-cn",
-                "qoder-work"
-            ]
-        );
+        // Windows launch contracts are declared per client. Cursor stays
+        // unverified until a live turn; TRAE, CodeBuddy and Kimi have
+        // documented Windows shells and stay unverified until a live hook
+        // runs. WorkBuddy, ZCode and Qoder were checked on a Windows bench.
+        assert_eq!(on(Os::Windows), clients);
     }
 
     /// Ours always name the copy that launched: Codex's hooks another copy

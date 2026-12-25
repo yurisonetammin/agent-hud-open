@@ -20,10 +20,9 @@
 //! seen before it runs it, so these five hooks are asked about the next time
 //! `hermes chat` starts. Its gateway never asks: it runs them once approved.
 use super::settings;
-use crate::hooks::{
-    Began, Begin, Completed, Completion, Hooks, Layout, Text, ENVIRONMENT, POSIX_ONLY,
-};
+use crate::hooks::{Began, Begin, Completed, Completion, Hooks, Launch, Layout, Text, ENVIRONMENT};
 use crate::{text, Location, Profiles};
+use crate::{PerOs, Support};
 use serde_json::Value;
 use std::path::Path;
 
@@ -65,7 +64,13 @@ pub static HOOKS: Hooks = Hooks {
     rewake: None,
     prefixed_sessions: true,
     session: None,
-    launch: POSIX_ONLY,
+    launch: PerOs {
+        macos: Support::Verified(Launch::Command),
+        // Hermes splits the command with shlex and CreateProcess; a quoted
+        // executable with forward slashes is the documented Windows form.
+        windows: Support::Unverified(Launch::Command),
+        linux: Support::Unverified(Launch::Command),
+    },
 };
 
 /// The session a payload names, as Agent HUD's Hermes reader names it from

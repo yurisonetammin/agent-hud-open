@@ -25,3 +25,6 @@ pub(super) fn folders(home: &Path) -> Vec<PathBuf> {
 pub(super) fn browsers() -> Vec<&'static str> {
     BROWSERS.iter().map(|(_, id)| *id).collect()
 }
+
+/// macOS finds the native messaging host from the browser's own folder.
+pub(super) fn register(_manifest: &Path) {}

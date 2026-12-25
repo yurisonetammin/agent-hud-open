@@ -13,7 +13,7 @@ const SLOT: &str = "test|personal";
 const FILE: &str = "/u/AppData/Grok Bot/sand-secrets.json";
 const DIR: &str = "/u/AppData/Grok Bot/sand-client-persistence";
 const WEEKLY: &str = "https://api2.cursor.sh/aiserver.v1.DashboardService/GetSandUsageStatus";
-const BLOB: &[u8] = b"v10abcdefghijklmnop";
+const BLOB: &[u8] = b"v10abcdefghijklmnopqrstuvwxyz012";
 
 fn token(subject: &str, left: i64) -> String {
     let claims = json!({"sub":subject,"exp":Utc::now().timestamp()+left});
@@ -112,17 +112,17 @@ fn without_cursor_installed_the_live_meter_takes_precedence_over_the_cache() {
 }
 
 #[test]
-fn the_bot_sign_in_is_opt_in_and_macos_only() {
+fn the_bot_sign_in_is_opt_in() {
     let no_consent = signed_in();
     no_consent.consent.store(false, Ordering::Relaxed);
     let mut off = signed_in();
     off.quota_levels
         .insert("grok-bot".into(), QuotaReading::Off);
-    let mut windows = signed_in();
-    windows.os = crate::Os::Windows;
+    let mut linux = signed_in();
+    linux.os = crate::Os::Linux;
     let mut cancelled = signed_in();
     cancelled.cancelled = true;
-    for host in [no_consent, off, windows, cancelled] {
+    for host in [no_consent, off, linux, cancelled] {
         let host = cached(host);
         let _ = read(&host);
         assert!(host.asked.borrow().is_empty());

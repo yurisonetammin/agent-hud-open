@@ -47,7 +47,12 @@ pub static HOOKS: Hooks = Hooks {
     rewake: None,
     prefixed_sessions: true,
     session: Some(session),
-    launch: crate::hooks::POSIX_ONLY,
+    launch: crate::PerOs {
+        macos: crate::Support::Verified(crate::hooks::Launch::Command),
+        // Official docs and Windows reports: hooks run through cmd.exe.
+        windows: crate::Support::Unverified(crate::hooks::Launch::Command),
+        linux: crate::Support::Unverified(crate::hooks::Launch::Command),
+    },
 };
 
 /// The main session a payload names, as the Kimi reader names it
