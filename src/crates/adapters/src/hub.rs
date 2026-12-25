@@ -163,15 +163,13 @@ impl AdapterHub {
     }
 
     pub fn disable(&self, id: &str) -> Result<(), AdapterError> {
-        if let Some(live) = self
+        if let Some(Live::Process(mut process)) = self
             .live
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .remove(id)
         {
-            if let Live::Process(mut process) = live {
-                process.stop();
-            }
+            process.stop();
         }
         if self.registry.get(id).is_ok() {
             self.registry.mark(id, Status::Disabled, None)?;
@@ -346,15 +344,13 @@ impl AdapterHub {
             .cloned()
             .collect();
         for id in ids {
-            if let Some(live) = self
+            if let Some(Live::Process(mut process)) = self
                 .live
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .remove(&id)
             {
-                if let Live::Process(mut process) = live {
-                    process.stop();
-                }
+                process.stop();
             }
         }
     }
