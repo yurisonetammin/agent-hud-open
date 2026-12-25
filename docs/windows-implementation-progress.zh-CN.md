@@ -2,7 +2,7 @@
 
 当前分支：`cursor/windows-cursor-codex-m1-112f`  
 基线提交：`92c1d9a2`（Agent HUD Open 0.1.2）  
-记录时间：2026-12-25 10:06 前后（Asia/Shanghai）  
+记录时间：2026-12-25 10:08 前后（Asia/Shanghai）  
 范围：M0 基线与 M1 Cursor ↔ Codex 双向通道。用户已授权改 Hook / MCP 并发真实测试任务。
 
 用户原先未跟踪的任务书、验收表和 OpenAPI 草案保持原样，没有纳入本次代码提交。
@@ -11,7 +11,7 @@
 
 Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方的明确回信。Codex CLI 与 Codex Desktop 分开记录。
 
-本轮继续查用户报告的实机阻塞，并做真实双向发送。Cursor 收件仍取决于本轮结束后的 `stop` → `followup_message`，因此 A1 / A2 的“Cursor 已领取并回信”要等本轮 `stop` 之后才能判定。
+本轮继续查用户报告的实机阻塞，并做真实双向发送。Cursor 收件仍取决于回合结束后的 `stop` → `followup_message`。A1、A2 Desktop 和 A2-CLI-2 都已由真实 `stop` 交给本会话，并用 `send_message` 回了信。
 
 ## 差距（实施前）
 
@@ -77,7 +77,8 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 - 原配置备份在 `E:\agentgongztai\hud-m1-live-backup\`
 - 机器隔夜离线后，2026-12-25 10:00 重新连上。Cursor 再次加载 20 条用户 Hook。主 HUD 当时没在跑，已重新启动 live 程序
 - 本会话 MCP 已恢复。`list_sessions` 认出自己，并对 `m-25560969b59a` 发出真实 `send_message` 回信 `完成`，消息 id `m-08d184a90ebc`
-- 原 `A2-CLI` `m-4dc0b19911f9` 已过期未领取。Codex CLI 另发了 `HUD-M1 A2-CLI-2`，消息 `m-3a99d6638f72` 正在等本轮 `stop`
+- 原 `A2-CLI` `m-4dc0b19911f9` 已过期未领取。Codex CLI 另发了 `HUD-M1 A2-CLI-2`，消息 `m-3a99d6638f72`
+- 2026-12-25 10:06 真实 `stop` 把 `A2-CLI-2` 交给本会话。本会话用 `send_message` 回了 `完成`，消息 id `m-72c3dd36def3`。CLI 拉起的线程 `01a2aaf0-8d5c-7540-b49a-bc2466cc43dc` 收到该回信并结束该轮
 - 发给空闲 Cursor 会话的旧测试消息仍是过期未领取。没有把 `reachable` 写成 true
 
 ### 本轮四项阻塞
@@ -100,6 +101,7 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 | A2 Desktop 发送确认已由 Cursor `stop` 领取 | 消息 `m-32ee82351b20`。2026-12-25 00:29 真实 `stop` 后本会话收到 `A2-DESKTOP-SENT`；新 `generation_id=af987c6a-6e03-58cc-b4f8-c5c676e419f2`；队列文件变成 `m-32ee82351b20.claim` |
 | 隔夜重连后本会话 MCP 恢复，并已回 A2 Desktop | 2026-12-25 10:02 `list_sessions` 返回 `self: true`。`send_message` `reply_to=m-25560969b59a` 返回 `delivered: true`。回信 `m-08d184a90ebc` 已进入 Desktop 线程并完成该轮 |
 | A2 CLI：CLI 向本 Cursor 会话发出 `HUD-M1 A2-CLI` | 线程 `01a2a8b1-c486-7600-bc5e-f5e46155e283`；消息 `m-4dc0b19911f9` 曾进入本会话队列 |
+| A2 CLI-2：CLI 向本 Cursor 会话发出 `HUD-M1 A2-CLI-2`，Cursor 已领取并回信 | 线程 `01a2aaf0-8d5c-7540-b49a-bc2466cc43dc` 发出 `m-3a99d6638f72`。2026-12-25 10:06 真实 `stop` 后本会话收到该任务；队列文件变成 `m-3a99d6638f72.claim`。`send_message` `reply_to=m-3a99d6638f72` 返回 `delivered: true`。回信 `m-72c3dd36def3` 进入该 CLI 拉起的线程，回合 `01a2aaf4-10f4-7612-9a74-8a42389a8b60` 已完成 |
 | Codex CLI 可用完整路径调用 | 商店包内 `codex-cli 0.180.0-alpha.5.1` |
 | 调用记录解析已按真实 Worker 载荷修补 | 单元测试通过；用真实字段形状回放后，live 程序写下 `cursor:bc-70167...` 的 `send_message` 记录 |
 
@@ -108,7 +110,6 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 | 项 | 结果 |
 |---|---|
 | A2 CLI 原消息 | `m-4dc0b19911f9` 在 00:37 过期，claim 为 `untaken`。没有把它记成已领取 |
-| A2 CLI 新消息待领取 | Codex CLI 线程 `01a2aaf0-8d5c-7540-b49a-bc2466cc43dc` 已发出 `m-3a99d6638f72`。要等本轮 `stop` 才能判定 Cursor 是否收到 |
 | A3：两个 Cursor 会话并行 | 当前只有一个 `state=running` 的 Cursor 会话。另一个 Cursor 会话空闲。不能验证不串话 |
 | A4：空闲 Cursor 收件 | 空闲会话 `reachable` 仍为 null。旧消息过期未领取。没有把 `reachable` 写成 true |
 | PATH 上的独立 Codex CLI | `where.exe codex` 仍找不到 |
@@ -140,20 +141,19 @@ Windows 上 Cursor IDE 与 Codex 要能各自主动发任务，并收到对方�
 
 ## 未完成与阻塞
 
-1. A2 Desktop 回信已发出。新的 `A2-CLI-2` 还要等本轮 `stop` 领取并回信。
-2. A3 需要第二个真实 Cursor 会话同时在跑。
-3. 空闲 Cursor 会话没有受支持的即时唤醒。旧测试消息已过期且未被领取。
-4. 隔夜重连后主 HUD 需要重新启动，MCP 才能真正发消息。
-5. `codex` 仍不在 PATH。
-6. host 测试仍以 `0xc0000139` 退出。
-7. MSVC 仍缺 `link.exe`。
+1. A3 需要第二个真实 Cursor 会话同时在跑。
+2. 空闲 Cursor 会话没有受支持的即时唤醒。旧测试消息已过期且未被领取。
+3. 隔夜重连后主 HUD 需要重新启动，MCP 才能真正发消息。
+4. `codex` 仍不在 PATH。
+5. host 测试仍以 `0xc0000139` 退出。
+6. MSVC 仍缺 `link.exe`。
 
-A 批仍不记双向实机全部通过。
+A1 与 A2 的 Cursor ↔ Codex 双向回信已经闭环。A 批仍不记全部通过，因为 A3 和空闲收件还没过。
 
 ## 回滚
 
-代码回到 `92c1d9a2` 并丢弃本分支改动。客户端配置用 `E:\agentgongztai\hud-m1-live-backup\` 覆盖回去，并重新启动原来的 `E:\agentgongztai\Agent HUD\bin\agent-hud.exe`。当前故意留着 live 配置，便于继续看本轮 `stop` 领取。
+代码回到 `92c1d9a2` 并丢弃本分支改动。客户端配置用 `E:\agentgongztai\hud-m1-live-backup\` 覆盖回去，并重新启动原来的 `E:\agentgongztai\Agent HUD\bin\agent-hud.exe`。当前故意留着 live 配置，便于继续做 A3。
 
 ## 下一条可执行任务
 
-让本轮结束后的 Cursor `stop` 领取已排队消息并回信。同时准备第二个真实 Cursor 会话做 A3。MCP 若仍发现失败，先恢复本会话的 `agent-hud` 连接。host 测试仍需先解决 `0xc0000139`。M2 之前不铺开 Web 工作台。
+准备第二个真实 Cursor 会话做 A3。空闲 Cursor 收件继续按现有 `stop` 限制记录，不把 `reachable` 写成 true。host 测试仍需先解决 `0xc0000139`。M2 之前不铺开 Web 工作台。

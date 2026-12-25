@@ -1,6 +1,6 @@
 # M0 / M1 证据 · Cursor 与 Codex
 
-时间：2026-12-24（Asia/Shanghai）  
+时间：2026-12-24 至 2026-12-25（Asia/Shanghai）  
 机器：Windows，工作区 `E:\agentgongztai\hud`  
 提交基线：`92c1d9a2`  
 实机分支：`cursor/windows-cursor-codex-m1-112f`
@@ -261,21 +261,51 @@ m-4dc0b19911f9.claim 内容为 untaken
 当时 hook-channel chain count=4
 ```
 
-Cursor 的 `stop` 每次只返回一条 `followup_message`。A2 Desktop 回信已在 10:02 发出。
+Cursor 的 `stop` 每次只返回一条 `followup_message`。A2 Desktop 回信已在 10:02 发出。A2-CLI-2 在 10:06 由真实 `stop` 领取，10:07 已回信。
 
 2026-12-25 10:04 Codex CLI 另发：
 
 ```text
 thread 01a2aaf0-8d5c-7540-b49a-bc2466cc43dc
+origin host=cli hostVerified=true
 send_message to cursor:bc-70167d40-593f-58bf-aadc-608fb656112f
 text HUD-M1 A2-CLI-2
+delivered true
 排队文件 m-3a99d6638f72.json
-领取要等本轮 stop
 ```
+
+2026-12-25 10:06（Asia/Shanghai）真实 stop：
+
+```text
+completion loopCount=0
+turnId=run-2cffb381-d17f-4b49-bc68-263126f7f5eb
+session-observation delivered=m-3a99d6638f72
+随后本 Cursor 会话收到：
+[Agent HUD · 来自 Codex · m-3a99d6638f72]
+HUD-M1 A2-CLI-2
+队列文件改为 m-3a99d6638f72.claim
+takenAt 2026-12-25 10:06:23
+```
+
+2026-12-25 10:07 本会话真实 send_message：
+
+```text
+list_sessions self=true id=cursor:bc-70167d40-593f-58bf-aadc-608fb656112f
+send_message reply_to=m-3a99d6638f72 text=完成
+delivered true
+原因：Woke the thread in the Codex app
+回信 id m-72c3dd36def3
+CLI 拉起的线程 01a2aaf0-8d5c-7540-b49a-bc2466cc43dc
+在 10:07:34 写入该回信
+回合 01a2aaf4-10f4-7612-9a74-8a42389a8b60 于 10:07:40 完成
+list_sent_messages execution.state=completed
+```
+
+CLI 与 Desktop 仍分开记。该线程由 `codex exec` 拉起；回信时 `exec` 已退出，由 Codex 应用唤醒该线程，不能写成 CLI 进程仍在领取。
 
 ### A3 两个 Cursor 会话并行
 
-2026-12-25 10:02 `list_sessions` 仍只有一个 `state=running` 的 Cursor 会话：`cursor:bc-70167d40-593f-58bf-aadc-608fb656112f`。`cursor:3a6f80da-...` 为空闲。没有第二个正在跑的 Cursor 会话，A3 未做。
+2026-12-25 10:08 `list_sessions` 仍只有一个 `state=running` 的 Cursor 会话：`cursor:bc-70167d40-593f-58bf-aadc-608fb656112f`。`cursor:3a6f80da-...` 为空闲。没有第二个正在跑的 Cursor 会话，A3 未做。
 
 ### A4 空闲 Cursor 收件
 
@@ -354,7 +384,7 @@ exit code: 0xc0000139, STATUS_ENTRYPOINT_NOT_FOUND
 - 已把 Cursor 领取 A2 Desktop 任务 `HUD-M1 A2-DESKTOP-PING` 和确认 `A2-DESKTOP-SENT` 记成通过
 - 已把 Cursor 对 A2 Desktop 的真实 `send_message` 回信记成通过
 - 已把空闲 Cursor 消息过期且 `untaken` 记成 A4 限制证据
-- 未把 `A2-CLI-2` 的 Cursor 领取记成通过，它还在等本轮 `stop`
+- 已把 Cursor 领取 `A2-CLI-2` 并真实回信记成通过
 - 已把 Cursor 领取 A1 Desktop 回信 `A1-DESKTOP-OK` 和 A1 CLI 回信 `A1-CLI-OK` 记成通过
 - 未把 A3 记成通过
 - 未把空闲 Cursor 即时收件记成通过
