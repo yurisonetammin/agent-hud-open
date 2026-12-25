@@ -369,6 +369,69 @@ cursor:bc-182196a1-... 与 cursor:bc-ca4af06e-... 当时也在跑，它们没有
 
 本会话再给自己发 `HUD-M1 A3-TO-A` 被拒绝：`这是你自己的会话。` 没有另造一条发给本会话的 A3 消息。A3 仍不记通过。
 
+2026-12-25 13:53 `961b58bb` 结束一轮后：
+
+```text
+completion at 2026-12-25 13:53:20.493 Asia/Shanghai
+session cursor:961b58bb-a926-4504-800e-91ddd69d7868
+turnId 740bfbbd-3898-4537-a095-b96491a88e43
+loopCount 0
+m-4ad4fb93765a.json 随后只剩 m-4ad4fb93765a.claim
+claim mtime 2026-12-25 13:53:20
+messages.json state started
+answered false
+repliedBy null
+本会话队列没有 m-4ad4fb93765a
+```
+
+2026-12-25 13:57 起出现新会话：
+
+```text
+cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1
+project E:\agentgongztai\Agent HUD
+13:57:46 Hook 观察 state=running
+13:59:18 completion turnId run-7ed38689-e8d1-42ce-93cc-ada1fd8b84cc
+该会话结束语写明收到 HUD-M1 A3-TO-B
+reply_to m-4ad4fb93765a 被拒绝：不是这个会话收到的消息
+随后 send_message 发给 cursor:bc-70167d40-593f-58bf-aadc-608fb656112f
+正文 完成
+message m-04e028d24383
+replyTo null
+只进入 cursor--bc-70167d40-... 队列
+本轮尚未领取
+```
+
+没有把这条不带 `reply_to` 的 `完成` 记成 `m-4ad4fb93765a` 的正式回信。
+
+2026-12-25 14:00 本会话再次真实 send_message：
+
+```text
+to cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1
+text HUD-M1 A3-TO-C
+require_reply true
+delivered true
+waitsForUser true
+message m-411bd837269e
+排队文件 cursor--bc-1f8689a8-.../m-411bd837269e.json
+expiresAt 2026-12-25 15:00:02
+961b58bb 队列没有这条消息
+本会话队列没有这条消息
+
+to cursor:961b58bb-a926-4504-800e-91ddd69d7868
+text HUD-M1 A3-TO-B2
+require_reply true
+delivered true
+waitsForUser true
+message m-208557155df3
+排队文件 cursor--961b58bb-.../m-208557155df3.json
+bc-1f8689a8 队列没有这条消息
+本会话队列没有这条消息
+
+发送后两个目标都是 idle，reachable 仍 null
+没有领取，没有回信
+本会话再给自己发 HUD-M1 A3-TO-A 仍被拒绝：这是你自己的会话。
+```
+
 ### A4 空闲 Cursor 收件
 
 ```text
@@ -400,6 +463,13 @@ m-17b5eee91098.claim 内容为 untaken
 
 2026-12-25 13:44 发给 idle 会话 961b58bb 的 m-4ad4fb93765a
 同样没有让该会话开始新一轮
+该消息后来在 13:53 的真实 stop 被领取，不是空闲唤醒
+
+2026-12-25 14:00 再查：
+cursor:3a6f80da-4c34-4e9c-8746-b9e6b7311e35 仍 idle，list_sessions.reachable 仍 null
+cursor:bc-1f8689a8-2dec-44d4-ac9d-1cbd5fbfe8e1 发送 A3-TO-C 后仍 idle，reachable 仍 null
+cursor:961b58bb-a926-4504-800e-91ddd69d7868 发送 A3-TO-B2 后仍 idle，reachable 仍 null
+没有把 reachable 写成 true
 ```
 
 支持的收件通道只有回合结束时的 `stop` / `followup_message`。官方文档把 `followup_message` 定义在 `stop` 且回合完成后，用来自动提交下一条用户消息。没有空闲唤醒接口。`cursor://` 在 Windows 上仍未验证，而且它只用于打开会话，不是收件通道。没有把 `reachable` 写成 true。
@@ -467,8 +537,8 @@ exit code: 0xc0000139, STATUS_ENTRYPOINT_NOT_FOUND
 - 已把空闲 Cursor 消息过期且 `untaken` 记成 A4 限制证据
 - 已把 Cursor 领取 `A2-CLI-2` 并真实回信记成通过
 - 已把 Cursor 领取 A1 Desktop 回信 `A1-DESKTOP-OK` 和 A1 CLI 回信 `A1-CLI-OK` 记成通过
-- 未把 A3 记成通过。第二个会话已出现，但 13:44 发送时它是 idle，没有领取也没有回信
-- 未把空闲 Cursor 即时收件记成通过。A4-IDLE-2 已过期 untaken。发给 idle 的 961b58bb 的消息也没有唤醒它
+- 未把 A3 记成通过。961b58bb 已领取 m-4ad4fb93765a，但回信没有带 reply_to；14:00 的 A3-TO-C 与 A3-TO-B2 仍在各自队列，等待下一轮结束
+- 未把空闲 Cursor 即时收件记成通过。A4-IDLE-2 已过期 untaken。14:00 发给 idle 目标的消息也没有唤醒它们
 - 未把 Codex Desktop 的结果记成 CLI 通过
 - 未把 PATH 阻塞写成已解除
 - 未把 host 测试失败记成通过
