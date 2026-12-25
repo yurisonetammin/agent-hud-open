@@ -22,6 +22,6 @@
 ## M1 相关补充
 
 - Cursor Windows Hook 启动契约：官方文档写明桌面端经 PowerShell 执行。本轮真实 Worker 回合已把 `payload.json` 管道送给 live 程序。产品安装门闩仍保持未验证，避免 Open 构建自动改用户 Hook。
-- Codex CLI 与 Desktop 必须分开报。本机只有商店版 Desktop 及其内置 CLI。Desktop 已回 `A1-DESKTOP-OK` 并发出 A2。CLI 线程在 `exec` 退出后由应用唤醒并回了 `A1-CLI-OK`，也单独发出了 A2-CLI。Cursor 领取仍待本轮 `stop`。
+- Codex CLI 与 Desktop 必须分开报。本机只有商店版 Desktop 及其内置 CLI。Desktop 已回 `A1-DESKTOP-OK` 并发出 A2，Cursor 已回 Desktop。CLI 线程在 `exec` 退出后由应用唤醒并回了 `A1-CLI-OK`。原 A2-CLI 过期未领取；新的 A2-CLI-2 仍待本轮 `stop`。
 
 
