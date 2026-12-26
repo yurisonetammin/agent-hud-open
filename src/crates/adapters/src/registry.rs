@@ -30,15 +30,35 @@ pub struct Row {
     pub executable: PathBuf,
     pub manifest: Manifest,
     pub status: Status,
+    #[serde(default)]
+    pub negotiated: Vec<String>,
     pub approved_permissions: Vec<String>,
     pub imported_at_ms: u64,
     pub previous: Option<Manifest>,
+    #[serde(default)]
+    previous_paths: Option<(PathBuf, PathBuf)>,
     pub last_error: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 struct Store {
     adapters: BTreeMap<String, Row>,
+}
+
+impl Row {
+    pub fn allows(&self, capability: &str) -> bool {
+        let permission = match capability {
+            "list" => "sessions",
+            "history" => "history",
+            "start" => "start",
+            "send" | "receive" | "reply" | "cancel" | "control" | "decide" => "messages",
+            _ => return false,
+        };
+        self.status == Status::Enabled
+            && self.manifest.wants(capability)
+            && self.negotiated.iter().any(|c| c == capability)
+            && self.approved_permissions.iter().any(|p| p == permission)
+    }
 }
 
 pub struct Registry {
@@ -105,9 +125,11 @@ impl Registry {
             executable,
             manifest: manifest.clone(),
             status: Status::Imported,
+            negotiated: Vec::new(),
             approved_permissions: Vec::new(),
             imported_at_ms: now_ms(),
             previous: None,
+            previous_paths: None,
             last_error: None,
         };
         store.adapters.insert(manifest.id, row.clone());
@@ -137,6 +159,15 @@ impl Registry {
         })
     }
 
+    pub(crate) fn enabled(&self, id: &str, negotiated: Vec<String>) -> Result<Row, AdapterError> {
+        self.update(id, |row| {
+            row.status = Status::Enabled;
+            row.negotiated = negotiated;
+            row.last_error = None;
+            Ok(())
+        })
+    }
+
     pub fn mark(
         &self,
         id: &str,
@@ -161,19 +192,14 @@ impl Registry {
         }
         let executable = manifest.resolve_executable(&path)?;
         self.update(id, |row| {
-            let expanded = manifest
-                .permissions
-                .iter()
-                .any(|item| !row.approved_permissions.iter().any(|had| had == item))
-                || row.executable != executable;
             row.previous = Some(row.manifest.clone());
+            row.previous_paths = Some((row.manifest_path.clone(), row.executable.clone()));
             row.manifest = manifest;
             row.manifest_path = path;
             row.executable = executable;
-            if expanded {
-                row.status = Status::Imported;
-                row.approved_permissions.clear();
-            }
+            row.status = Status::Imported;
+            row.last_error = None;
+            row.approved_permissions.clear();
             Ok(())
         })
     }
@@ -183,8 +209,24 @@ impl Registry {
             let previous = row.previous.take().ok_or_else(|| {
                 AdapterError::new(Code::NotFound, "no previous manifest to restore")
             })?;
+            let (path, executable) = row.previous_paths.take().ok_or_else(|| {
+                AdapterError::new(
+                    Code::NotFound,
+                    "legacy entry lacks the original paths; reimport the original manifest",
+                )
+            })?;
+            if previous.resolve_executable(&path)? != executable {
+                return Err(AdapterError::new(
+                    Code::InvalidManifest,
+                    "original executable has changed",
+                ));
+            }
             row.manifest = previous;
-            row.status = Status::Disabled;
+            row.manifest_path = path;
+            row.executable = executable;
+            row.approved_permissions.clear();
+            row.last_error = None;
+            row.status = Status::Imported;
             Ok(())
         })
     }
@@ -242,6 +284,9 @@ impl Registry {
                     "permissions": row.manifest.permissions,
                     "approvedPermissions": row.approved_permissions,
                     "executable": row.executable,
+                    "args": row.manifest.args,
+                    "manifestPath": row.manifest_path,
+                    "canRollback": row.previous_paths.is_some(),
                     "reason": row.last_error,
                 })
             })

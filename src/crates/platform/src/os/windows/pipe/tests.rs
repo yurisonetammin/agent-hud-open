@@ -77,6 +77,26 @@ fn private_pipe_round_trip_and_exclusive_owner() {
 }
 
 #[test]
+fn a_missing_pipe_says_the_main_hud_is_not_listening_and_how_to_recover() {
+    let temp = tempfile::tempdir().unwrap();
+    let data = temp.path().join("private");
+    std::fs::create_dir_all(&data).unwrap();
+    let error = request(
+        &data,
+        "tools",
+        &json!({"id": 1, "method": "host_tools"}),
+        1024,
+        1024,
+        Duration::from_secs(1),
+        || false,
+    )
+    .unwrap_err();
+    assert!(error.contains("Agent HUD is not listening"), "{error}");
+    assert!(error.contains("Start Agent HUD"), "{error}");
+    assert!(error.contains("MCP never starts the main HUD"), "{error}");
+}
+
+#[test]
 fn saturated_pipe_shutdown_cancels_waiting_approvals() {
     let temp = tempfile::tempdir().unwrap();
     let data = temp.path().join("private");

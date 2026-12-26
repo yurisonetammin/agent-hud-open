@@ -203,6 +203,13 @@ export function HeldRow({
           }}
         >
           {sentAt(message.sentAtMs)}
+          {message.expiresAtMs != null && (
+            <>
+              {" "}
+              ·{" "}
+              {t("Expires at {{time}}", { time: sentAt(message.expiresAtMs) })}
+            </>
+          )}
         </time>
       </header>
       <div

@@ -208,6 +208,28 @@ pub(crate) fn write_json(file: &Path, value: &Value) -> Result<(), Refusal> {
 }
 
 impl ClaudeChannel {
+    /// The current attempt may be days newer than the original message.
+    pub(crate) fn pending_deadline(&self, session: &str, id: &str) -> Option<u64> {
+        let file = self.prompt(session, id).ok()?;
+        if file.with_extension("claim").exists() || self.cancel_path(session, id).ok()?.exists() {
+            return None;
+        }
+        let prompt = read_prompt(&file).ok()?;
+        if [
+            "cancelledAt",
+            "expiredAt",
+            "refused",
+            "startedAt",
+            "takenAt",
+        ]
+        .iter()
+        .any(|key| prompt.get(*key).is_some())
+        {
+            return None;
+        }
+        prompt["expiresAt"].as_u64()
+    }
+
     /// Claims the oldest waiting prompt for `session` in FIFO order, marking
     /// it taken and started, and returns its id and text. Each prompt is
     /// claimed once, however many processes ask at the same moment (a

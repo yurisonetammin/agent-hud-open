@@ -629,8 +629,9 @@ mod tests {
         };
 
         // Cursor counts its own continuations: none is asked for at the
-        // fourth, so the last one's stop still reaches Agent HUD.
-        queue(Provider::Cursor, "cursor:c1", 2);
+        // fourth, so the last one's stop still reaches Agent HUD. A fifth
+        // queued message stays until a stop that ends a turn the user began.
+        queue(Provider::Cursor, "cursor:c1", 5);
         let cursor = |loops: u64| {
             stop(
                 "cursor",
@@ -639,7 +640,17 @@ mod tests {
         };
         assert!(cursor(4).get("followup_message").is_none());
         assert_eq!(cursor(0), json!({"followup_message":"message 0"}));
+        assert!(cursor(0).get("followup_message").is_none());
         assert_eq!(cursor(1), json!({"followup_message":"message 1"}));
+        assert!(cursor(0).get("followup_message").is_none());
+        assert_eq!(cursor(2), json!({"followup_message":"message 2"}));
+        assert_eq!(cursor(3), json!({"followup_message":"message 3"}));
+        assert!(cursor(4).get("followup_message").is_none());
+        let fresh = stop(
+            "cursor",
+            json!({"conversation_id":"c1","generation_id":"next-turn","status":"completed","hook_event_name":"stop","loop_count":0}),
+        );
+        assert_eq!(fresh, json!({"followup_message":"message 4"}));
 
         // ZCode says only whether a stop follows a stop hook: Agent HUD
         // counts its own, three in a row, then the fourth waits for a stop

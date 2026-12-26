@@ -2063,5 +2063,7 @@
   "Send this message to a new {{client}} session without the original conversation history?": "元の会話履歴を引き継がずに、新しい {{client}} セッションに送信しますか？",
   "Waiting for this session. Agent HUD will send the message once it is available.": "セッションが利用可能になると Agent HUD が送信します。",
   "A new session could not be started. The original message is still here.": "新しいセッションを開始できませんでした。元のメッセージは保持されています。",
-  "Agent HUD does not drive Antigravity CLI here": "ここでは Agent HUD から Antigravity CLI に接続できません。"
+  "Agent HUD does not drive Antigravity CLI here": "ここでは Agent HUD から Antigravity CLI に接続できません。",
+  "Agent HUD is not listening. Start Agent HUD, then retry. If Agent HUD is already open, start a new session of this client so it loads Agent HUD's tools again. MCP never starts the main HUD.": "Agent HUD は待ち受けていません。Agent HUD を起動してから再試行してください。すでに開いている場合は、このクライアントの新しいセッションを開始して Agent HUD のツールを再読み込みしてください。MCP がメイン HUD を起動することはありません。",
+  "Agent HUD is not answering. Open Agent HUD; if it is open, start a new session of this client so it loads Agent HUD's tools again (an update leaves a session's older tools behind). MCP never starts a collector.": "Agent HUD が応答しません。Agent HUD を開いてください。すでに開いている場合は、このクライアントの新しいセッションを開始して Agent HUD のツールを再読み込みしてください（更新後、セッションに古いツールが残ることがあります）。MCP がコレクターを起動することはありません。"
 }

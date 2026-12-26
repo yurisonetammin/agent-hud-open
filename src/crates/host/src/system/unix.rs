@@ -12,3 +12,7 @@ pub(crate) fn stop_client(child: &mut std::process::Child) {
     let _ = child.kill();
     let _ = child.wait();
 }
+
+pub(super) fn installed_owner() -> Option<std::path::PathBuf> {
+    None
+}

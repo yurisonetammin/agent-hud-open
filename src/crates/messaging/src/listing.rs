@@ -51,7 +51,7 @@ impl Messaging {
         rows.sort_by(|a, b| b["updatedAt"].as_str().cmp(&a["updatedAt"].as_str()));
         // The clients `start_session` starts; the phone and the person's own
         // window also start Pi and OpenCode (`Starts::Person`).
-        let starts = self
+        let mut starts = self
             .starts
             .offers_kept(
                 &all_sessions(host.snapshot),
@@ -71,6 +71,15 @@ impl Messaging {
                 (offer.provider.as_str().to_owned(), start)
             })
             .collect::<serde_json::Map<_, _>>();
+        if let Some(hub) = &self.adapters {
+            for id in hub.start_clients() {
+                let folders = hub.project_folders(&id, &self.preferences.start_folders);
+                starts.insert(
+                    id,
+                    json!({"folders":folders,"withoutFolder":true,"app":false}),
+                );
+            }
+        }
         json!({"sessions":rows,"startFolders":starts,"passLimit":self.preferences.limit,"sendsAs":if self.preferences.as_user {"user"} else {"labelled"}})
     }
 

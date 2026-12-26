@@ -1,5 +1,7 @@
 # Windows 实施进度 · M6
 
+**2026-12-26 更新**　[查看本次修复与验证结果](windows-evidence/2026-12-26-repair.zh-CN.md)。下方保留之前的测试基线。
+
 当前分支：`cursor/windows-m6-parity-99dd`  
 基线提交：`14979848`（`cursor/windows-m2-adapters-f87c`）  
 记录时间：2026-12-25 13:11（Asia/Shanghai）  

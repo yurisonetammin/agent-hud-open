@@ -4,7 +4,7 @@
 
 状态用语：同等通过、等效方案通过、部分、受阻、未测。
 
-没有把未验证的启动契约改成 Verified，也没有只改能力开关。Open 入口仍是 `canonical_executable = None`，因此自动写客户端 Hook 仍被拒绝。
+2026-12-26 已接入 NSIS 安装登记，仅匹配固定路径的 Windows 安装版可取得 Hook 所有权。其他启动契约保留原验证状态。详见[复验记录](windows-evidence/2026-12-26-repair.zh-CN.md)。
 
 | 编号 | 范围 | Mac 参照 | Windows 文件 | 用户行为 | 验证步骤 | 结果 | 剩余差距 |
 |---|---|---|---|---|---|---|---|
@@ -16,9 +16,9 @@
 | W06 | Codex 与终端 | 队列、Desktop 唤醒、终端定位 | `holder.rs`、`process.rs` | 认出锁文件持有者和终端宿主 | Restart Manager 能指出持有锁文件的另一进程；`cmd.exe` 计为终端宿主 | 部分 | 无 iTerm 式窗格定位；PATH 仍无 `codex`；不结束进程 |
 | W07 | 账户、机器人、Gemini | Mac Gemini 与 Grok Bot 登录 | `grok/sign_in.rs` | 用 Bot 自己的登录读周额度 | 本机 `sand-secrets.json` 为 v10 AES-GCM；路径标 Unverified | 部分 | 未在同意后做真实额度请求；Windows Gemini 是 Chromium 配置，没有 Mac SwiftData 会话源 |
 | W08 | 剪贴板和选取 | Mac 监听与标注 | `inspect/clipboard/windows.rs` | 气泡与选取 | host 库测试已启动；种类、DIB→PNG、剪贴板序号测试通过 | 部分 | 剪贴板实机气泡未跑 |
-| W09 | 浏览器宿主 | Chromium 原生宿主 | `inspect/hosts/windows.rs` | 扩展通信 | 清单写到数据目录，并为已装 Chrome/Edge/Brave 等写 HKCU 键 | 部分 | 未装扩展做一次真实 native messaging |
+| W09 | 浏览器宿主 | Chromium 原生宿主 | `inspect/hosts/windows.rs` | 扩展通信 | 安装版按程序路径识别浏览器并保留异主注册值，已验证 Chrome 不会误判成 Chromium 或 Beta | 部分 | 未装扩展做一次真实 native messaging |
 | W10 | HUD 和桌面交互 | 托盘、快捷键、多屏 | `shell/windows_hotkey.rs` | 快捷键唤回剪贴板窗口 | host 库测试已跑通 Alt+Z 虚拟键映射 | 部分 | 设置全局快捷键仍走托盘；未做多屏实机 |
-| W11 | 会话控制与生命周期 | 接管、归档、归还 | `ENDS_PROCESSES = false` | 不结束无关进程 | 锁持有者 pid 已接上；Windows 仍拒绝结束进程 | 等效方案通过 | 接管需要结束进程的路径继续拒绝 |
+| W11 | 会话控制与生命周期 | 接管、归档、归还 | `ENDS_PROCESSES = false` | 不结束无关进程 | 锁持有者 pid 已接上；Windows 仍拒绝结束进程 | 部分 | 接管、归档与归还的完整实测仍缺失，需要结束进程的路径继续拒绝 |
 | W12 | 发布与通用功能 | 安装升级卸载 | `main.rs` | 安装后能装 Hook | 已产出 debug NSIS `Agent HUD_0.1.2_x64-setup.exe`；未安装，避免碰到 live HUD | 部分 | 开发/便携构建继续拒绝自动写客户端配置；未做安装、升级、卸载实机 |
 
 ## M6 扫描到的空实现

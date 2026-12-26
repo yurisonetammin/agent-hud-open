@@ -94,7 +94,7 @@ impl ToolsChannel {
     /// relay a client starts while the app is away (an update stops them all)
     /// lists these, and Codex reads a relay's tools only when it starts one.
     pub(super) fn keep_host_tools(&self, snapshot: &Value) {
-        let tools = AgentMessages::tools(snapshot);
+        let tools = AgentMessages::tools(snapshot, self.messages.get().map(Arc::as_ref));
         let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
         if kept.as_ref() != Some(&tools)
             && local_tools::save_host_tools(&self.directory, &tools).is_ok()
@@ -167,12 +167,17 @@ fn handle(
     }
     if method == "custom_agents" {
         let messages = owners.messages.get().ok_or("Application data is loading")?;
-        return crate::adapters::merge(json!([]), &messages.adapters(), &params);
+        // Only the Settings window may approve or launch external programs.
+        if params["catalog"] == true {
+            return Ok(crate::adapters::catalog(&messages.adapters()));
+        }
+        return Err("Manage external adapters in Settings".into());
     }
     if HOST_METHODS.contains(&method) {
         if method == "host_tools" {
             return Ok(AgentMessages::tools(
                 published.as_deref().unwrap_or(&Value::Null),
+                owners.messages.get().map(Arc::as_ref),
             ));
         }
         let plugin = app.state::<super::deepseek_plugin::DeepSeekPlugin>();
@@ -386,6 +391,12 @@ mod tests {
         assert_eq!(named(900), None);
         // None mid-turn: unknown too.
         assert_eq!(named(950), None);
+        // Two Cursor chats mid-turn in the same process: refuse, do not guess.
+        let two_running = json!({"sessions":[
+            session("cursor:q","cursor","running",json!([950])),
+            session("cursor:r","cursor","running",json!([950])),
+        ]});
+        assert_eq!(hook_caller(&[950], &two_running), None);
         let one_cursor = json!({"sessions":[
             session("cursor:q","cursor","idle",json!([950])),
             session("cursor:r","cursor","running",json!([950])),

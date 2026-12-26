@@ -141,6 +141,18 @@ pub(super) fn claim_prompt(data: &Path, event: &HookEvent) -> Option<Value> {
     let carry = carry(&event.source)?;
     let key = crate::delivery::hook_session_key(provider, &event.session_id)?;
     let folder = data.join("hook-channel");
+    if event.source == "cursor" {
+        let turn = event.data["turnId"].as_str()?;
+        let count = event.data["loopCount"].as_u64().unwrap_or_default();
+        match super::cursor_stops::reserve(&folder, &key, turn, count) {
+            Ok(true) => {}
+            Ok(false) => return None,
+            Err(_) => {
+                super::failures::note(&folder, &key);
+                return None;
+            }
+        }
+    }
     let chain = folder.join("chains").join(format!("{key}.json"));
     let carried = carried(&chain, event);
     let claimed = (carried < carry.most)

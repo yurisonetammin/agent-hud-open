@@ -96,6 +96,9 @@ impl Demo {
 
     fn start(&mut self, params: Value) -> Result<Value, AdapterError> {
         let request_id = params["requestId"].as_str().unwrap_or("start").to_owned();
+        if let Some(receipt) = self.receipts.get(&request_id) {
+            return Ok(receipt.clone());
+        }
         let id = format!("demo-{}", self.sessions.len() + 1);
         let text = params["text"].as_str().unwrap_or_default().to_owned();
         let mut session = Session {

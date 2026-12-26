@@ -29,6 +29,20 @@ pub(crate) use target::{
     client_command_line, configure_client_command, pick_agent_path, private_output, stop_client,
 };
 
+#[cfg(unix)]
+use unix::installed_owner;
+#[cfg(target_os = "windows")]
+use windows::installed_owner;
+
+impl crate::HostOptions {
+    /// Open uses an explicit installer registration. Other products pass their own options.
+    pub fn installed() -> Self {
+        Self {
+            canonical_executable: installed_owner(),
+        }
+    }
+}
+
 pub struct System {
     identifier: String,
     cached: Mutex<Option<Value>>,

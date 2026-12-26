@@ -365,7 +365,7 @@ fn a_message_whose_turn_was_found_is_let_go() {
 }
 
 #[test]
-fn cancelling_does_not_remove_the_recipients_copy() {
+fn cancelling_a_queued_cursor_message_wins_the_claim_and_rejects_stale_replies() {
     let mut world = World::on();
     world.cursor();
     let sent = world.send(("codex", CODEX), CURSOR, "accountId, not userId");
@@ -373,9 +373,23 @@ fn cancelling_does_not_remove_the_recipients_copy() {
         return;
     }
     let id = sent["id"].as_str().unwrap().to_owned();
+    let prompt: Value =
+        serde_json::from_slice(&std::fs::read(world.cursor_file(&id)).unwrap()).unwrap();
+    assert!(prompt["expiresAt"].is_number());
+    assert_eq!(world.shown()[0]["expiresAtMs"], prompt["expiresAt"]);
+    let list = world.call(Some(("codex", CODEX)), "list_sent_messages", json!({}));
+    assert_eq!(list["messages"][0]["expiresAtMs"], prompt["expiresAt"]);
     world.act(&id, "cancel", SENT).unwrap();
-    assert!(world.cursor_takes().is_some());
-    assert_eq!(world.record(&id).state, "uncertain");
+    assert!(world.cursor_takes().is_none());
+    assert_eq!(world.record(&id).state, "cancelled");
+    world.restarts();
+    assert!(world.cursor_takes().is_none());
+    let stale = world.call(
+        Some(("cursor", CURSOR)),
+        "send_message",
+        json!({"text":"late reply","reply_to":id}),
+    );
+    assert_eq!(stale["state"], "refused", "{stale}");
     assert!(world.shown().is_empty());
     assert_eq!(world.files(), 0);
 }

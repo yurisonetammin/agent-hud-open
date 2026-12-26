@@ -66,7 +66,10 @@ export function ExperimentalPane({
       )}
       <CustomAgents
         action={action}
-        nativePicker={snapshot.connection.platform === "macos"}
+        nativePicker={
+          snapshot.connection.platform === "macos" ||
+          snapshot.connection.platform === "windows"
+        }
       />
       <ExternalAdapters action={action} />
       <EventPluginsPane action={action} />

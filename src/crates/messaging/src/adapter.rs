@@ -129,22 +129,28 @@ impl Messaging {
             .adapters
             .clone()
             .ok_or_else(|| "adapter hub is closed".to_string())?;
-        let caps = hub
-            .capabilities(client)
-            .map_err(|error| error.to_string())?;
-        if caps["declared"]
-            .as_array()
-            .is_none_or(|items| !items.iter().any(|item| item == "start"))
+        let folder = arguments["folder"].as_str().unwrap_or_default();
+        if !hub.supports(client, "start")
+            || !hub.supports(client, "list")
+            || (!folder.is_empty()
+                && !hub
+                    .project_folders(client, &self.preferences.start_folders)
+                    .iter()
+                    .any(|f| f == folder))
         {
             return Ok(refused_as(reason::UNSUPPORTED, &words::other_client(language)).into());
+        }
+        let (chain, count) = self.next_pass(caller, host, None);
+        if let Some(limit) = self.preferences.limit.filter(|limit| count > *limit) {
+            return Ok(refused_as(reason::PASS_LIMIT, &words::limit(language, limit)).into());
         }
         let id = message_id();
         let sender = party_any(host.snapshot, &[], &caller.client, &caller.session_id);
         let message = Message {
             id: id.clone(),
             kind: Kind::Start,
-            chain: id.clone(),
-            count: 1,
+            chain: chain.unwrap_or_else(|| id.clone()),
+            count,
             from: sender,
             to: Party {
                 client: client.into(),

@@ -99,6 +99,7 @@ impl Messaging {
                     "state": state,
                     "execution": progress,
                     "sentAtMs": message.sent_at_ms,
+                    "expiresAtMs": (state=="queued" && message.to.client=="cursor").then(||self.clients.cursor_deadline(&message.to.session_id,&message.request_id)).flatten(),
                     "replyTo": message.reply_to.as_deref(),
                     // Agent HUD's follow-up on the sender's behalf, and the
                     // message it follows up.

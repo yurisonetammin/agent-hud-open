@@ -88,10 +88,18 @@
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
+  ; Only a successful per-user install can nominate this copy as the hook owner.
+  WriteRegStr HKCU "Software\AgentHUD\Open" "HookOwner" "$INSTDIR\Agent HUD.exe"
   !insertmacro AGENT_HUD_DELETE_MOVED
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
+  ReadRegStr $0 HKCU "Software\AgentHUD\Open" "HookOwner"
+  ${If} $0 == "$INSTDIR\Agent HUD.exe"
+  ${AndIf} $UpdateMode <> 1
+    DeleteRegValue HKCU "Software\AgentHUD\Open" "HookOwner"
+    DeleteRegKey /ifempty HKCU "Software\AgentHUD\Open"
+  ${EndIf}
   !insertmacro AGENT_HUD_DELETE_MOVED
   RMDir "$INSTDIR"
   ; "Delete the application data": the data lives in ~/.agenthud since 0.7.0

@@ -89,13 +89,115 @@ pub(crate) fn stop_client(child: &mut std::process::Child) {
 /// The temporary directory is already per-user.
 pub(crate) fn private_output(_options: &mut std::fs::OpenOptions) {}
 
-pub(crate) fn pick_agent_path(_: &tauri::AppHandle, _: &str) -> Result<serde_json::Value, String> {
-    Err("Enter the agent path manually on this platform".into())
+pub(super) fn installed_owner() -> Option<std::path::PathBuf> {
+    let registered = CURRENT_USER
+        .open(r"Software\AgentHUD\Open")
+        .ok()?
+        .get_string("HookOwner")
+        .ok()?;
+    let current = std::env::current_exe().ok()?;
+    matches_owner(&current, std::path::Path::new(&registered)).then_some(current)
+}
+
+fn matches_owner(current: &std::path::Path, registered: &std::path::Path) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+    registered.is_absolute()
+        && registered == current
+        && registered.file_name().is_some_and(|n| n == "Agent HUD.exe")
+        && registered.is_file()
+        && registered.ancestors().all(|p| {
+            !p.file_name()
+                .is_some_and(|n| n.eq_ignore_ascii_case("target"))
+                && p.symlink_metadata()
+                    .is_ok_and(|m| m.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0)
+        })
+}
+
+pub(crate) fn pick_agent_path(_: &tauri::AppHandle, pick: &str) -> Result<Value, String> {
+    let folder = match pick {
+        "directory" => true,
+        "executable" => false,
+        _ => return Err("Unknown agent path".into()),
+    };
+    // Shell dialogs require a single-threaded apartment. The worker handling
+    // the request may already have a different COM threading model.
+    std::thread::Builder::new()
+        .name("agent-path-picker".into())
+        .spawn(move || {
+            use windows::Win32::System::Com::{
+                CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED,
+            };
+            unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok() }
+                .map_err(|error| error.to_string())?;
+            let result = choose_path(folder);
+            unsafe { CoUninitialize() };
+            result.map_err(|error| error.to_string())
+        })
+        .map_err(|error| error.to_string())?
+        .join()
+        .map_err(|_| "Agent path picker stopped".to_owned())?
+}
+
+fn choose_path(folder: bool) -> windows::core::Result<Value> {
+    use windows::Win32::{
+        Foundation::ERROR_CANCELLED,
+        System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_INPROC_SERVER},
+        UI::Shell::{
+            FileOpenDialog, IFileOpenDialog, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM,
+            FOS_FORCESHOWHIDDEN, FOS_NOCHANGEDIR, FOS_PICKFOLDERS, SIGDN_FILESYSPATH,
+        },
+    };
+    // All COM interfaces are dropped on the owning thread before CoUninitialize.
+    unsafe {
+        let dialog: IFileOpenDialog =
+            CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
+        let mode = if folder {
+            FOS_PICKFOLDERS
+        } else {
+            FOS_FILEMUSTEXIST
+        };
+        dialog.SetOptions(
+            dialog.GetOptions()?
+                | FOS_FORCEFILESYSTEM
+                | FOS_NOCHANGEDIR
+                | FOS_FORCESHOWHIDDEN
+                | mode,
+        )?;
+        if let Err(error) = dialog.Show(None) {
+            if error.code() == ERROR_CANCELLED.to_hresult() {
+                return Ok(Value::Null);
+            }
+            return Err(error);
+        }
+        let path = dialog.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
+        let value = path.to_string();
+        CoTaskMemFree(Some(path.0.cast()));
+        Ok(Value::String(value?))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn installed_owner_requires_an_exact_non_transient_path() {
+        let temp = tempfile::tempdir().unwrap();
+        let exe = temp.path().join("Agent HUD.exe");
+        assert!(!matches_owner(&exe, &exe));
+        std::fs::write(&exe, b"fixture").unwrap();
+        assert!(matches_owner(&exe, &exe));
+        let portable = temp.path().join("portable.exe");
+        std::fs::write(&portable, b"fixture").unwrap();
+        assert!(!matches_owner(&portable, &exe));
+        assert!(!matches_owner(&portable, &portable));
+        let build = temp.path().join("TARGET");
+        std::fs::create_dir(&build).unwrap();
+        let dev = build.join("Agent HUD.exe");
+        std::fs::write(&dev, b"fixture").unwrap();
+        assert!(!matches_owner(&dev, &dev));
+    }
 
     #[test]
     fn products_keep_independent_startup_entries() {

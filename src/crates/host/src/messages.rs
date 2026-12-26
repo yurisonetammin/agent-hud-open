@@ -156,12 +156,29 @@ impl AgentMessages {
 
     /// The group's tools while it is on, as the relay lists them: the
     /// messages' own, and the one that proposes sessions to archive.
-    pub(crate) fn tools(snapshot: &Value) -> Value {
+    pub(crate) fn tools(snapshot: &Value, owner: Option<&Self>) -> Value {
         let mut tools = Messaging::tools(&Preferences::read(&snapshot["settings"]));
         if let Some(listed) = tools["tools"]
             .as_array_mut()
             .filter(|tools| !tools.is_empty())
         {
+            if let Some(owner) = owner {
+                if let Some(clients) = listed
+                    .iter_mut()
+                    .find(|tool| tool["name"] == "start_session")
+                    .and_then(|tool| {
+                        tool["inputSchema"]["properties"]["client"]["enum"].as_array_mut()
+                    })
+                {
+                    clients.extend(
+                        owner
+                            .adapters
+                            .start_clients()
+                            .into_iter()
+                            .map(Value::String),
+                    );
+                }
+            }
             listed.push(crate::session_actions::tool());
         }
         tools
