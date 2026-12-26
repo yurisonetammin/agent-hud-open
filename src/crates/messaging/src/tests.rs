@@ -1370,6 +1370,35 @@ fn what_cannot_take_a_message_is_refused_with_the_reason() {
     assert!(world.codex.0.lock().unwrap().is_empty());
 }
 
+#[test]
+fn a_reply_is_refused_unless_this_session_received_the_original() {
+    let mut world = World::on();
+    let sent = world.send(("claude", CLAUDE), CODEX, "Please review");
+    assert_eq!(sent["state"], "queued", "{sent}");
+    let id = sent["id"].as_str().unwrap().to_owned();
+    // The sender cannot answer its own outbound message.
+    let stolen = world.call(
+        Some(("claude", CLAUDE)),
+        "send_message",
+        json!({"text":"Not mine to answer","reply_to":id}),
+    );
+    assert_eq!(stolen["state"], "refused", "{stolen}");
+    assert!(
+        stolen["reason"]
+            .as_str()
+            .unwrap()
+            .contains("this session received"),
+        "{stolen}"
+    );
+    // The recipient can.
+    let reply = world.call(
+        Some(("codex", CODEX)),
+        "send_message",
+        json!({"text":"Reviewed","reply_to":id}),
+    );
+    assert_eq!(reply["state"], "queued", "{reply}");
+}
+
 /// Open #111: a Codex sub-agent took send_message for a way to report to its
 /// parent and queued six turns onto it.
 #[test]

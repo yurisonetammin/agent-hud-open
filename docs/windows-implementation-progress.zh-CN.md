@@ -1,5 +1,7 @@
 # Windows 实施进度 · M0 / M1
 
+**2026-12-26 更新**　[查看本次修复与验证结果](windows-evidence/2026-12-26-repair.zh-CN.md)。下方保留之前的测试基线。
+
 当前分支：`cursor/windows-cursor-codex-m1-112f`  
 基线提交：`92c1d9a2`（Agent HUD Open 0.1.2）  
 记录时间：2026-12-25 14:30 前后（Asia/Shanghai）  

@@ -29,6 +29,7 @@ export type Takeover = { takes: boolean; runsThere: boolean } & (
 export interface HeldMessage {
   id: string;
   sentAtMs: number;
+  expiresAtMs?: number | null;
   from: { client: string; title: string | null };
   to: { client: string; title: string | null; sessionId: string };
   /** The sender's own words; their start, when they are very long. */

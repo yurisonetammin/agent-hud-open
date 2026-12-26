@@ -32,10 +32,12 @@ impl Messaging {
             .cloned();
         if let Some(parent) = reply_to {
             if replied.as_ref().is_none_or(|message| {
-                !same_identity(
-                    (&message.to.client, &message.to.session_id),
-                    (&caller.client, &caller.session_id),
-                )
+                message.never_went()
+                    || message.code.as_deref() == Some(delivery::undelivered::NOT_TAKEN)
+                    || !same_identity(
+                        (&message.to.client, &message.to.session_id),
+                        (&caller.client, &caller.session_id),
+                    )
             }) {
                 return Ok(
                     refused_as(reason::UNKNOWN, &words::unknown_reply(language, parent)).into(),

@@ -97,6 +97,7 @@ impl Messaging {
             json!({
                 "id": id,
                 "sentAtMs": row.sent_at_ms,
+                "expiresAtMs": (row.stage == Stage::Queued && to.client=="cursor").then(|| self.clients.cursor_deadline(&to.session_id,&row.request.request_id)).flatten(),
                 "from": {"client": from.client, "title": from.title},
                 "to": {"client": to.client, "title": to.title, "sessionId": to.session_id},
                 "text": row.text.chars().take(SHOWN_TEXT).collect::<String>(),
@@ -214,6 +215,23 @@ impl Messaging {
         };
         match (action, row.stage) {
             ("cancel", Stage::Parked) if !self.doubtful(&row) => {
+                self.decided(&row, Outcome::Cancelled, language, now);
+                Ok(HeldStep::Done)
+            }
+            // Cursor stop and withdrawal compete for the same exclusive claim.
+            // Other channels may have already copied the prompt.
+            ("cancel", Stage::Queued)
+                if row.message.to.client == "cursor"
+                    && matches!(
+                        self.clients.take_back(
+                            Provider::Cursor,
+                            &row.message.to.session_id,
+                            &row.request.request_id,
+                            std::time::SystemTime::now()
+                        ),
+                        Ok(delivery::TakenBack::Yes)
+                    ) =>
+            {
                 self.decided(&row, Outcome::Cancelled, language, now);
                 Ok(HeldStep::Done)
             }
