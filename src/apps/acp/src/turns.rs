@@ -239,22 +239,19 @@ pub fn too_old(command: &AgentCommand, version: Option<&str>) -> Option<AcpError
 /// Turns down every job there is with `error`, the one that started the
 /// agent first: no session is made or opened, and no words leave.
 pub async fn refuse(link: &Link, jobs: &mut Jobs, error: AcpError) {
-    let mut next = jobs.next().await;
-    while let Some(job) = next {
+    // Retire this process under the same lock that routes new orders. Otherwise
+    // a retry after the first refusal can land between the last queue read
+    // and disconnection, losing the actual reason for the refusal.
+    link.end(|_| true);
+    while let Some(job) = jobs.next().await {
         match job {
-            Job::Start { reply, .. } => {
-                link.made(None);
-                reply.send(Err(error.clone()));
-            }
-            Job::Send { session, reply, .. } | Job::Halt { session, reply, .. } => {
-                reply.send(Err(error.clone()));
-                link.over(&session);
-            }
-            Job::Steer { reply, .. } => reply.send(Err(error.clone())),
+            Job::Start { reply, .. }
+            | Job::Send { reply, .. }
+            | Job::Halt { reply, .. }
+            | Job::Steer { reply, .. } => reply.send(Err(error.clone())),
             Job::Cancel(_) => {}
             Job::Stop(_) => break,
         }
-        next = jobs.try_recv().ok();
     }
 }
 
