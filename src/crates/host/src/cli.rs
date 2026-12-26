@@ -78,6 +78,8 @@ mod tests {
             "cursor".into(),
         ];
         assert_eq!(started_by(&spaced), Some(Client::Cursor));
+        let equals = [plain[0].clone(), plain[1].clone(), "--client=cursor".into()];
+        assert_eq!(started_by(&equals), Some(Client::Cursor));
         assert_eq!(Client::DeepSeek.server_args()[1], "--client=deepseek");
     }
 }

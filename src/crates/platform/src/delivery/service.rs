@@ -166,6 +166,11 @@ impl LocalClients {
     pub fn take_hook_failures(&self) -> Vec<String> {
         crate::hooks::failures::take(&self.data().join("hook-channel"))
     }
+    pub fn cursor_deadline(&self, session: &str, request: &str) -> Option<u64> {
+        let key = hook_session_key(Provider::Cursor, session)?;
+        crate::claude_plugin::ClaudeChannel::new(self.data().join("hook-channel"))
+            .pending_deadline(&key, request)
+    }
     pub(super) fn hook_channel(&self) -> ClaudeChannel {
         ClaudeChannel::new(self.data().join("hook-channel"))
     }

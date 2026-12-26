@@ -89,10 +89,9 @@ pub(super) async fn connect(
                 tokio::time::sleep(Duration::from_millis(10)).await;
             }
             Err(_) => {
-                return Err(
-                    "Agent HUD is not listening; enable the requested local service in Settings"
-                        .into(),
-                )
+                return Err(agent_hud_core::l10n::tr(
+                    "Agent HUD is not listening. Start Agent HUD, then retry. If Agent HUD is already open, start a new session of this client so it loads Agent HUD's tools again. MCP never starts the main HUD.",
+                ))
             }
         }
     }

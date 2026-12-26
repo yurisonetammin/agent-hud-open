@@ -4029,6 +4029,13 @@ fn an_enabled_adapter_is_listed_receives_a_message_and_replies() {
     hub.enable_local("custom-demo").unwrap();
     world.messaging = world.messaging.with_adapters(hub);
     let listed = world.call(Some(("codex", CODEX)), "list_sessions", json!({}));
+    assert_eq!(listed["startFolders"]["custom-demo"]["withoutFolder"], true);
+    let invalid = world.call(
+        Some(("codex", CODEX)),
+        "start_session",
+        json!({"client":"custom-demo","text":"hi","folder":"unapproved"}),
+    );
+    assert_eq!(invalid["state"], "refused");
     let demo_row = listed["sessions"]
         .as_array()
         .unwrap()

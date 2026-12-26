@@ -10,6 +10,7 @@ const sessions = new Map([
   ["demo-1", { id: "demo-1", title: "Demo session", state: "idle", history: [] }],
 ]);
 const receipts = new Map();
+let sequence = 0;
 
 function reply(id, ok, result, error) {
   const body = ok
@@ -41,6 +42,7 @@ function handle(method, params) {
     case "history":
       return { messages: sessions.get(params.sessionId)?.history ?? [] };
     case "start": {
+      if (receipts.has(params.requestId)) return receipts.get(params.requestId);
       const sessionId = `demo-${sessions.size + 1}`;
       sessions.set(sessionId, {
         id: sessionId,
@@ -63,13 +65,14 @@ function handle(method, params) {
         state: "queued",
       };
       receipts.set(params.requestId, receipt);
+      process.stdout.write(JSON.stringify({v:1,event:"message",seq:++sequence,params:{sessionId:params.sessionId,requestId:params.requestId,state:"queued"}})+"\n");
       if (params.requireReply) {
         session.history.push({ role: "assistant", text: "demo-reply" });
         process.stdout.write(
           `${JSON.stringify({
             v: 1,
             event: "delegate",
-            seq: Date.now(),
+            seq: ++sequence,
             params: {
               fromSession: params.sessionId,
               replyTo: params.messageId,

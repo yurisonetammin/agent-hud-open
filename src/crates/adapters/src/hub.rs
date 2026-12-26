@@ -1,6 +1,7 @@
 //! Owns imported adapters: import without running, enable after approval,
 //! list sessions, send, start, and collect inbound delegations.
-use crate::catalog;
+mod access;
+mod events;
 use crate::error::{AdapterError, Code};
 use crate::ids::is_custom_id;
 use crate::registry::{Registry, Status};
@@ -41,6 +42,7 @@ pub struct AdapterHub {
     registry: Registry,
     live: Mutex<BTreeMap<String, Live>>,
     inbound: Mutex<Vec<Delegate>>,
+    updates: Mutex<BTreeMap<String, std::collections::VecDeque<crate::protocol::Event>>>,
 }
 
 impl AdapterHub {
@@ -49,6 +51,7 @@ impl AdapterHub {
             registry: Registry::new(data),
             live: Mutex::new(BTreeMap::new()),
             inbound: Mutex::new(Vec::new()),
+            updates: Mutex::new(BTreeMap::new()),
         });
         hub.restore_enabled();
         hub
@@ -100,6 +103,12 @@ impl AdapterHub {
                         .map(|row| row.manifest.permissions)
                         .unwrap_or_default()
                 });
+            if self.owns(id) {
+                return Err(AdapterError::new(
+                    Code::CapabilityDenied,
+                    "disable before changing permissions",
+                ));
+            }
             self.registry.approve(id, &permissions)?;
         } else if let Some(id) = params["enable"].as_str() {
             self.enable(id)?;
@@ -111,13 +120,13 @@ impl AdapterHub {
             let path = params["path"].as_str().ok_or_else(|| {
                 AdapterError::new(Code::InvalidManifest, "update needs a manifest path")
             })?;
-            self.disable(id).ok();
             self.registry.replace_manifest(id, Path::new(path))?;
+            self.stop_live(id);
         } else if let Some(id) = params["rollback"].as_str() {
-            self.disable(id).ok();
             self.registry.rollback(id)?;
+            self.stop_live(id);
         } else if let Some(id) = params["uninstall"].as_str() {
-            self.disable(id).ok();
+            self.disable(id)?;
             self.registry.remove(id)?;
         }
         self.registry.settings_rows()
@@ -135,11 +144,11 @@ impl AdapterHub {
         let data = private_dir(self.registry.data_dir(), id);
         match Process::start(&row.manifest, &row.executable, &data, &token) {
             Ok(process) => {
+                self.registry.enabled(id, process.granted().to_vec())?;
                 self.live
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
                     .insert(id.into(), Live::Process(process));
-                self.registry.mark(id, Status::Enabled, None)?;
                 Ok(())
             }
             Err(error) => {
@@ -158,11 +167,16 @@ impl AdapterHub {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .insert(id.into(), Live::Local(LocalDemo::new(id)));
-        self.registry.mark(id, Status::Enabled, None)?;
+        self.registry
+            .enabled(id, self.registry.get(id)?.manifest.capabilities)?;
         Ok(())
     }
 
-    pub fn disable(&self, id: &str) -> Result<(), AdapterError> {
+    fn stop_live(&self, id: &str) {
+        self.updates
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(id);
         if let Some(Live::Process(mut process)) = self
             .live
             .lock()
@@ -171,6 +185,14 @@ impl AdapterHub {
         {
             process.stop();
         }
+        self.inbound
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|event| event.adapter_id != id);
+    }
+
+    pub fn disable(&self, id: &str) -> Result<(), AdapterError> {
+        self.stop_live(id);
         if self.registry.get(id).is_ok() {
             self.registry.mark(id, Status::Disabled, None)?;
         }
@@ -206,7 +228,7 @@ impl AdapterHub {
     }
 
     pub fn reachable(&self, client: &str, session: &str) -> (Value, String) {
-        if !self.owns(client) {
+        if !self.supports(client, "receive") {
             return (json!(false), format!("{client} is not an enabled adapter"));
         }
         match self.call(client, "listSessions", json!({})) {
@@ -236,7 +258,7 @@ impl AdapterHub {
         reply_to: Option<&str>,
         require_reply: bool,
     ) -> SendOutcome {
-        if !self.owns(client) {
+        if !self.supports(client, "receive") || (require_reply && !self.supports(client, "reply")) {
             return SendOutcome {
                 state: "refused".into(),
                 reason: Some(format!("{client} is not enabled")),
@@ -269,7 +291,12 @@ impl AdapterHub {
     }
 
     pub fn start(&self, client: &str, request_id: &str, text: &str, folder: &str) -> StartOutcome {
-        if !self.owns(client) {
+        if !self.supports(client, "start")
+            || (!folder.is_empty()
+                && self
+                    .project_folders(client, &[folder.to_owned()])
+                    .is_empty())
+        {
             return StartOutcome {
                 state: "refused".into(),
                 session_id: None,
@@ -312,22 +339,6 @@ impl AdapterHub {
             .collect()
     }
 
-    pub fn catalog(&self) -> Value {
-        catalog::catalog_json(&self.registry)
-    }
-
-    pub fn capabilities(&self, id: &str) -> Result<Value, AdapterError> {
-        let row = self.registry.get(id)?;
-        Ok(json!({
-            "agentKey": id,
-            "enabled": row.status == Status::Enabled,
-            "declared": row.manifest.capabilities,
-            "approvedPermissions": row.approved_permissions,
-            "status": row.status,
-            "reason": row.last_error,
-        }))
-    }
-
     pub fn health(&self, id: &str) -> Result<Value, AdapterError> {
         if !self.owns(id) {
             return Ok(json!({"ok": false, "reason": "adapter is not enabled"}));
@@ -357,62 +368,75 @@ impl AdapterHub {
 
     fn probe(&self, id: &str) -> Result<Value, AdapterError> {
         let row = self.registry.get(id)?;
-        if row.status != Status::Enabled {
-            self.enable(id)?;
+        let health = if row.status == Status::Enabled {
+            self.health(id)?
+        } else {
+            if row.approved_permissions.is_empty() && row.status != Status::Approved {
+                return Err(AdapterError::new(
+                    Code::Unapproved,
+                    "approve before testing",
+                ));
+            }
+            let mut probe = Process::start(
+                &row.manifest,
+                &row.executable,
+                &private_dir(self.registry.data_dir(), id),
+                &uuid::Uuid::new_v4().simple().to_string(),
+            )?;
+            probe.stop();
+            json!({"ok":true})
+        };
+        if health["ok"] != true {
+            return Err(AdapterError::new(Code::Protocol, "health check failed"));
         }
-        let health = self.health(id)?;
-        let sessions = self.call(id, "listSessions", json!({}))?;
-        Ok(json!({"health": health, "sessions": sessions, "rows": self.registry.settings_rows()?}))
+        Ok(json!({"health":health, "rows":self.registry.settings_rows()?}))
     }
 
-    fn call(&self, id: &str, method: &str, params: Value) -> Result<Value, AdapterError> {
+    pub fn call(&self, id: &str, method: &str, params: Value) -> Result<Value, AdapterError> {
+        let capability = match method {
+            "listSessions" => "list",
+            "send" | "receipt" => "receive",
+            "health" if self.owns(id) => "",
+            "start" | "history" | "cancel" | "control" | "decide" => method,
+            _ => {
+                return Err(AdapterError::new(
+                    Code::CapabilityDenied,
+                    "method unavailable",
+                ))
+            }
+        };
+        if !capability.is_empty() && !self.supports(id, capability) {
+            return Err(AdapterError::new(
+                Code::CapabilityDenied,
+                format!("{method} is not authorized"),
+            ));
+        }
         let mut live = self.live.lock().unwrap_or_else(PoisonError::into_inner);
-        match live.get_mut(id) {
+        let request_id = params["requestId"].clone();
+        let session_id = params["sessionId"].clone();
+        let result = match live.get_mut(id) {
             Some(Live::Process(process)) => process.call(method, params),
             Some(Live::Local(demo)) => demo.call(method, params),
             None => Err(AdapterError::new(
                 Code::Disabled,
                 format!("{id} is not running"),
             )),
+        }?;
+        if matches!(method, "send" | "start")
+            && result["state"] != "refused"
+            && (result["requestId"] != request_id
+                || result["sessionId"].as_str().is_none_or(str::is_empty)
+                || (method == "send" && result["sessionId"] != session_id)
+                || !matches!(
+                    result["state"].as_str(),
+                    Some("queued" | "started" | "completed")
+                ))
+        {
+            return Err(AdapterError::new(
+                Code::Protocol,
+                "invalid delivery receipt",
+            ));
         }
-    }
-
-    fn collect(&self, id: &str) {
-        let events = {
-            let mut live = self.live.lock().unwrap_or_else(PoisonError::into_inner);
-            match live.get_mut(id) {
-                Some(Live::Process(process)) => process.take_events(),
-                Some(Live::Local(demo)) => demo.take_events(),
-                None => Vec::new(),
-            }
-        };
-        if events.is_empty() {
-            return;
-        }
-        let listed = self
-            .call(id, "listSessions", json!({}))
-            .ok()
-            .and_then(|value| value["sessions"].as_array().cloned())
-            .unwrap_or_default();
-        let mut inbound = self.inbound.lock().unwrap_or_else(PoisonError::into_inner);
-        for event in events {
-            if event.event != "delegate" {
-                let _ = crate::protocol::EVENTS.contains(&event.event.as_str());
-                continue;
-            }
-            let from = event.params["fromSession"].as_str().unwrap_or_default();
-            let owned = listed.iter().any(|session| session["id"] == from);
-            let text = event.params["text"].as_str().unwrap_or_default();
-            if !owned || text.is_empty() {
-                continue;
-            }
-            inbound.push(Delegate {
-                adapter_id: id.into(),
-                from_session: from.into(),
-                to: event.params["to"].as_str().map(str::to_owned),
-                text: text.into(),
-                reply_to: event.params["replyTo"].as_str().map(str::to_owned),
-            });
-        }
+        Ok(result)
     }
 }

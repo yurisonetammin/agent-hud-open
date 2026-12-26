@@ -118,12 +118,12 @@ pub fn catalog(registry: &Registry) -> Vec<AgentView> {
                 builtin: false,
                 installed: Some(true),
                 capabilities: CapabilityView {
-                    list: enabled && row.manifest.wants("list"),
-                    send: enabled && row.manifest.wants("send"),
-                    receive: enabled && row.manifest.wants("receive"),
-                    reply: enabled && row.manifest.wants("reply"),
-                    start: enabled && row.manifest.wants("start"),
-                    history: enabled && row.manifest.wants("history"),
+                    list: row.allows("list"),
+                    send: row.allows("send"),
+                    receive: row.allows("receive"),
+                    reply: row.allows("reply"),
+                    start: row.allows("start"),
+                    history: row.allows("history"),
                     reason: (!enabled).then(|| format!("{:?}", row.status)),
                 },
             });

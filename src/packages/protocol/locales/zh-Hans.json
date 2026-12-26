@@ -2081,5 +2081,7 @@
   "Uninstall": "卸载",
   "Manifest path": "清单路径",
   "Import adapter": "导入适配器",
-  "Import": "导入"
+  "Import": "导入",
+  "Agent HUD is not listening. Start Agent HUD, then retry. If Agent HUD is already open, start a new session of this client so it loads Agent HUD's tools again. MCP never starts the main HUD.": "Agent HUD 没有在听。请先启动 Agent HUD，再重试。如果 Agent HUD 已经打开，请新开这个客户端的会话，让它重新加载 Agent HUD 的工具。MCP 不会启动主 HUD。",
+  "Agent HUD is not answering. Open Agent HUD; if it is open, start a new session of this client so it loads Agent HUD's tools again (an update leaves a session's older tools behind). MCP never starts a collector.": "Agent HUD 没有应答。请打开 Agent HUD；如果已经打开，请新开这个客户端的会话，让它重新加载 Agent HUD 的工具（更新后，旧会话仍可能留着旧工具）。MCP 不会启动采集器。"
 }

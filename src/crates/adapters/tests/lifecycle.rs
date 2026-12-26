@@ -157,3 +157,115 @@ fn hung_or_crashing_adapter_is_isolated() {
     );
     assert!(!hub.owns("custom-hang"));
 }
+
+#[test]
+fn generated_node_adapter_round_trips_and_restarts_in_a_clean_directory() {
+    let root = tempfile::tempdir().unwrap();
+    let folder = root.path().join("示例 adapter's folder");
+    let generate = || {
+        std::process::Command::new("node")
+            .arg(
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../tooling/scaffold-adapter.mjs"),
+            )
+            .arg("custom-clean")
+            .arg(&folder)
+            .output()
+            .unwrap()
+    };
+    let result = generate();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(!generate().status.success());
+    let data = root.path().join("data");
+    let hub = AdapterHub::open(&data);
+    let id = "custom-clean";
+    hub.settings(&json!({"import":folder.join("manifest.json")}))
+        .unwrap();
+    assert!(hub.settings(&json!({"test":id})).is_err());
+    hub.settings(&json!({"approve":id})).unwrap();
+    hub.settings(&json!({"test":id})).unwrap();
+    assert!(!hub.owns(id));
+    hub.enable(id).unwrap();
+    assert_eq!(hub.start_clients(), vec![id]);
+    assert_eq!(hub.sessions()[0]["id"], "demo-1");
+    let send = || hub.send(id, "demo-1", "req", "hello", "m-1", None, true);
+    assert_eq!(send().state, "queued");
+    assert_eq!(send().state, "queued");
+    let replies = hub.take_inbound();
+    assert_eq!(replies.len(), 1);
+    let updates = hub.take_updates(id);
+    assert_eq!(updates.len(), 1);
+    assert_eq!(updates[0].event, "message");
+    assert_eq!(updates[0].params["requestId"], "req");
+    assert!(hub.take_updates(id).is_empty());
+    assert_eq!(replies[0].reply_to.as_deref(), Some("m-1"));
+    assert_eq!(
+        hub.call(id, "history", json!({"sessionId":"demo-1"}))
+            .unwrap()["messages"][0]["text"],
+        "hello"
+    );
+    assert_eq!(
+        hub.call(id, "receipt", json!({"requestId":"req"})).unwrap()["state"],
+        "queued"
+    );
+    assert_eq!(
+        hub.call(id, "cancel", json!({"requestId":"req"})).unwrap()["state"],
+        "cancelled"
+    );
+    assert_eq!(hub.start(id, "req-start", "hello", "").state, "started");
+    hub.shutdown();
+    let restored = AdapterHub::open(&data);
+    assert_eq!(restored.sessions()[0]["id"], "demo-1");
+    restored.settings(&json!({"uninstall":id})).unwrap();
+    assert!(restored.start_clients().is_empty());
+}
+
+#[test]
+fn updates_restore_original_paths_revoke_permissions_and_drop_pending_events() {
+    let root = tempfile::tempdir().unwrap();
+    let id = "custom-update";
+    let hub = AdapterHub::open(root.path().join("data"));
+    let first = write_manifest(root.path(), id, &demo_exe());
+    let old = hub.registry().import(&first).unwrap();
+    hub.settings(&json!({"approve":id, "permissions":["sessions"]}))
+        .unwrap();
+    hub.enable(id).unwrap();
+    assert!(hub.start_clients().is_empty());
+    assert_eq!(hub.start(id, "test", "hi", "").state, "refused");
+    assert_eq!(
+        hub.send(id, "demo-1", "req", "hi", "m-2", None, true).state,
+        "refused"
+    );
+    assert!(hub
+        .settings(&json!({"update":id,"path":"does-not-exist"}))
+        .is_err());
+    assert!(hub.owns(id));
+    hub.disable(id).unwrap();
+    hub.settings(&json!({"approve":id})).unwrap();
+    hub.enable(id).unwrap();
+    assert_eq!(
+        hub.send(id, "demo-1", "req", "hi", "m-2", None, true).state,
+        "queued"
+    );
+    let next = root.path().join("v2");
+    fs::create_dir(&next).unwrap();
+    let exe = next.join("new.exe");
+    fs::write(&exe, b"never run").unwrap();
+    let second = write_manifest(&next, id, &exe);
+    hub.settings(&json!({"update":id,"path":second})).unwrap();
+    assert!(hub.take_inbound().is_empty());
+    assert_eq!(hub.enable(id).unwrap_err().code, Code::Unapproved);
+    hub.settings(&json!({"rollback":id})).unwrap();
+    let row = hub.registry().get(id).unwrap();
+    assert_eq!(row.executable, old.executable);
+    assert_eq!(row.manifest_path, old.manifest_path);
+    assert_eq!(row.manifest, old.manifest);
+    assert_eq!(hub.enable(id).unwrap_err().code, Code::Unapproved);
+    hub.settings(&json!({"approve":id})).unwrap();
+    hub.enable(id).unwrap();
+    assert_eq!(hub.sessions()[0]["id"], "demo-1");
+}

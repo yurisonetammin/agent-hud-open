@@ -4,7 +4,7 @@ use crate::manifest::{Manifest, PROTOCOL};
 use crate::protocol::{parse_line, Event, Request, Response};
 use serde_json::{json, Value};
 use std::collections::VecDeque;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
@@ -22,6 +22,7 @@ pub struct Process {
     lines: Receiver<Result<String, String>>,
     token: String,
     next_id: u64,
+    last_event: Option<u64>,
     granted: Vec<String>,
     events: Arc<Mutex<VecDeque<Event>>>,
     failed: Option<AdapterError>,
@@ -54,14 +55,23 @@ impl Process {
             .stdout
             .take()
             .ok_or_else(|| AdapterError::new(Code::Io, "adapter stdout is missing"))?;
-        let (send, lines) = mpsc::channel();
+        let (send, lines) = mpsc::sync_channel(QUEUE_LIMIT);
         thread::Builder::new()
             .name(format!("adapter-{}", manifest.id))
             .spawn(move || {
-                let reader = BufReader::new(stdout);
-                for line in reader.lines() {
-                    let mapped = line.map_err(|error| error.to_string());
-                    if send.send(mapped).is_err() {
+                let mut reader = BufReader::new(stdout);
+                loop {
+                    // Bound both queued frames and an unterminated line.
+                    let mut line = String::new();
+                    let mut frame = reader.by_ref().take(1024 * 1024 + 1);
+                    let item = match frame.read_line(&mut line) {
+                        Ok(0) => break,
+                        Ok(n) if n <= 1024 * 1024 => Ok(line),
+                        Ok(_) => Err("adapter frame exceeds 1 MiB".to_owned()),
+                        Err(error) => Err(error.to_string()),
+                    };
+                    let failed = item.is_err();
+                    if send.send(item).is_err() || failed {
                         break;
                     }
                 }
@@ -73,13 +83,18 @@ impl Process {
             lines,
             token: token.into(),
             next_id: 1,
+            last_event: None,
             granted: Vec::new(),
             events: Arc::new(Mutex::new(VecDeque::new())),
             failed: None,
         };
         process.handshake(manifest)?;
-        let _ = process.healthy()?;
-        let _ = process.granted();
+        if process.healthy()?["ok"] != true {
+            return Err(AdapterError::new(
+                Code::Protocol,
+                "adapter health check failed",
+            ));
+        }
         Ok(process)
     }
 
@@ -204,9 +219,17 @@ impl Process {
         }
     }
 
-    pub fn take_events(&self) -> Vec<Event> {
+    pub fn take_events(&mut self) -> Result<Vec<Event>, AdapterError> {
+        // An unsolicited delegation may arrive while no request is in flight.
+        if let Some(error) = &self.failed {
+            return Err(error.clone());
+        }
+        self.drain_ready()?;
+        if self.child.try_wait()?.is_some() {
+            return Err(self.fail(Code::Crashed, "adapter stopped".into()));
+        }
         let mut events = self.events.lock().unwrap_or_else(|e| e.into_inner());
-        events.drain(..).collect()
+        Ok(events.drain(..).collect())
     }
 
     pub fn stop(&mut self) {
@@ -216,7 +239,10 @@ impl Process {
     }
 
     fn drain_ready(&mut self) -> Result<(), AdapterError> {
-        while let Ok(line) = self.lines.try_recv() {
+        for _ in 0..QUEUE_LIMIT {
+            let Ok(line) = self.lines.try_recv() else {
+                break;
+            };
             let text = line.map_err(|error| AdapterError::new(Code::Crashed, error))?;
             let value = parse_line(text.trim())?;
             if value.get("event").is_some() {
@@ -230,8 +256,15 @@ impl Process {
         self.events.lock().unwrap_or_else(|e| e.into_inner()).len()
     }
 
-    fn push_event(&self, value: Value) -> Result<(), AdapterError> {
+    fn push_event(&mut self, value: Value) -> Result<(), AdapterError> {
         let event: Event = serde_json::from_value(value)?;
+        if !crate::protocol::EVENTS.contains(&event.event.as_str()) {
+            return Err(AdapterError::new(Code::Protocol, "unknown event"));
+        }
+        if self.last_event.is_some_and(|last| event.seq <= last) {
+            return Ok(());
+        }
+        self.last_event = Some(event.seq);
         let mut events = self.events.lock().unwrap_or_else(|e| e.into_inner());
         if events.len() >= EVENT_LIMIT {
             return Err(AdapterError::new(Code::QueueFull, "event queue is full"));
@@ -283,5 +316,3 @@ impl LocalDemo {
 pub fn private_dir(root: &Path, id: &str) -> PathBuf {
     root.join("adapters").join(id)
 }
-
-const _: usize = QUEUE_LIMIT;

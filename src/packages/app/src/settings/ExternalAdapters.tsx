@@ -17,6 +17,12 @@ type Adapter = {
   name: string;
   format: "adapter";
   status?: string;
+  approved?: boolean;
+  version?: string;
+  canRollback?: boolean;
+  executable?: string;
+  args?: string[];
+  manifestPath?: string;
   enabled?: boolean;
   capabilities?: string[];
   permissions?: string[];
@@ -30,14 +36,17 @@ export function ExternalAdapters({
   const [rows, setRows] = useState<Adapter[]>([]);
   const [path, setPath] = useState("");
   const [busy, setBusy] = useState(true);
+  const [tested, setTested] = useState("");
   const [error, setError] = useState("");
 
   async function load(params?: Record<string, unknown>) {
     setBusy(true);
     setError("");
+    setTested("");
     try {
       const listed = await action("custom_agents", params ?? {});
       if (!Array.isArray(listed)) throw Error("custom_agents");
+      if (typeof params?.test === "string") setTested(params.test);
       setRows(
         listed.filter((row): row is Adapter => row?.format === "adapter"),
       );
@@ -63,34 +72,55 @@ export function ExternalAdapters({
         <Row
           key={row.id}
           title={row.name}
-          subtitle={`${row.id} · ${row.status ?? ""}`}
+          subtitle={`${row.id} · ${row.version ?? ""} · ${row.status ?? ""}`}
           detail={
             <>
+              <div style={{ overflowWrap: "anywhere" }}>
+                {row.manifestPath}
+                <br />
+                {row.executable} {JSON.stringify(row.args ?? [])}
+              </div>
+              <div>{(row.capabilities ?? []).join(", ")}</div>
+              {tested === row.id && <div>✓ {t("Test")}</div>}
               <div>{(row.permissions ?? []).join(", ")}</div>
               {row.reason && <div>{row.reason}</div>}
             </>
           }
         >
           <SmallButton
-            disabled={busy}
+            disabled={busy || row.enabled}
             onClick={() => void load({ approve: row.id })}
           >
             {t("Approve")}
           </SmallButton>
           <SmallButton
-            disabled={busy}
+            disabled={busy || !row.approved}
             onClick={() => void load({ test: row.id })}
           >
             {t("Test")}
           </SmallButton>
           <SmallButton
-            disabled={busy}
+            disabled={busy || (!row.enabled && !row.approved)}
             onClick={() =>
               void load(row.enabled ? { disable: row.id } : { enable: row.id })
             }
           >
             {row.enabled ? t("Disable") : t("Enable")}
           </SmallButton>
+          <SmallButton
+            disabled={busy || !path.trim()}
+            onClick={() => void load({ update: row.id, path: path.trim() })}
+          >
+            {t("Update")}
+          </SmallButton>
+          {row.canRollback && (
+            <SmallButton
+              disabled={busy}
+              onClick={() => void load({ rollback: row.id })}
+            >
+              {t("Undo")}
+            </SmallButton>
+          )}
           <SmallButton
             disabled={busy}
             onClick={() => void load({ uninstall: row.id })}
