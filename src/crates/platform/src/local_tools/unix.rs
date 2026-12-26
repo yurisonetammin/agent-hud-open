@@ -142,7 +142,9 @@ pub fn request(data: &Path, request: &Value) -> Result<Value, String> {
         return Err("Local tools request is too large".into());
     }
     let mut stream = UnixStream::connect(socket_path(data))
-        .map_err(|_| "Agent HUD is not answering. Open Agent HUD; if it is open, start a new session of this client so it loads Agent HUD's tools again (an update leaves a session's older tools behind). MCP never starts a collector.".to_owned())?;
+        .map_err(|_| agent_hud_core::l10n::tr(
+            "Agent HUD is not answering. Open Agent HUD; if it is open, start a new session of this client so it loads Agent HUD's tools again (an update leaves a session's older tools behind). MCP never starts a collector.",
+        ))?;
     stream
         .set_write_timeout(Some(Duration::from_secs(5)))
         .map_err(|_| "Local tools timeout unavailable")?;

@@ -382,6 +382,12 @@ mod tests {
         assert_eq!(named(900), None);
         // None mid-turn: unknown too.
         assert_eq!(named(950), None);
+        // Two Cursor chats mid-turn in the same process: refuse, do not guess.
+        let two_running = json!({"sessions":[
+            session("cursor:q","cursor","running",json!([950])),
+            session("cursor:r","cursor","running",json!([950])),
+        ]});
+        assert_eq!(hook_caller(&[950], &two_running), None);
         let one_cursor = json!({"sessions":[
             session("cursor:q","cursor","idle",json!([950])),
             session("cursor:r","cursor","running",json!([950])),
