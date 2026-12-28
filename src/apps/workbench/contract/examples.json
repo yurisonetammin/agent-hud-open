@@ -1,0 +1,531 @@
+[
+  {
+    "label": "a device session with list, read and exchanges",
+    "schema": "Me",
+    "value": {
+      "deviceId": "dev_demo",
+      "label": "演示浏览器",
+      "scopes": ["list", "read", "exchanges"],
+      "projects": ["p_hud_a", "p_hud_b"],
+      "csrfToken": "demo-placeholder",
+      "expiresAt": "2026-12-27T12:00:00Z",
+      "revision": "r_1"
+    }
+  },
+  {
+    "label": "two projects with the same name and one without sessions",
+    "schema": "Projects",
+    "value": {
+      "items": [
+        { "projectId": "p_hud_a", "name": "hud", "sessionCount": 3 },
+        { "projectId": "p_hud_b", "name": "hud", "sessionCount": 1 },
+        { "projectId": "p_notes", "name": "notes", "sessionCount": 0 }
+      ],
+      "revision": "r_4"
+    }
+  },
+  {
+    "label": "two adapter instances with the same native id",
+    "schema": "Sessions",
+    "value": {
+      "items": [
+        {
+          "sessionKey": "s_cx_desk",
+          "projectId": "p_hud_a",
+          "source": "codex",
+          "title": "通信测试",
+          "state": "idle",
+          "updatedAt": "2026-12-20T09:00:00Z",
+          "capabilities": [
+            { "action": "read", "available": true },
+            {
+              "action": "send",
+              "available": false,
+              "reasonCode": "readonly_phase"
+            }
+          ],
+          "agentKey": "ag_codex",
+          "adapterInstance": "inst_codex_desktop",
+          "nativeId": "0199-demo-0001",
+          "engine": "gpt-demo",
+          "mode": "desktop",
+          "capabilityVersion": "demo-1",
+          "etag": "\"v3\""
+        },
+        {
+          "sessionKey": "s_cx_cli",
+          "projectId": "p_hud_a",
+          "source": "codex",
+          "title": "命令行会话",
+          "state": "running",
+          "updatedAt": "2026-12-20T09:05:00Z",
+          "turnId": "t_77",
+          "capabilities": [],
+          "agentKey": "ag_codex",
+          "adapterInstance": "inst_codex_cli",
+          "nativeId": "0199-demo-0001",
+          "engine": "gpt-demo",
+          "mode": "cli",
+          "etag": "\"v1\""
+        }
+      ],
+      "revision": "r_9"
+    }
+  },
+  {
+    "label": "a page of history, oldest first",
+    "schema": "History",
+    "value": {
+      "availability": "here",
+      "items": [
+        {
+          "itemId": "i_1",
+          "turnId": "t_5",
+          "kind": "prompt",
+          "role": "user",
+          "text": "请汇总刚才的测试结果。",
+          "at": "2026-12-20T09:00:00Z"
+        },
+        {
+          "itemId": "i_2",
+          "turnId": "t_5",
+          "kind": "text",
+          "role": "assistant",
+          "text": "三项通过，一项跳过。",
+          "at": "2026-12-20T09:00:05Z",
+          "turnState": "completed"
+        },
+        {
+          "itemId": "i_3",
+          "kind": "fileSummary",
+          "role": "tool",
+          "text": "改动了两个文件",
+          "cut": true
+        }
+      ],
+      "before": "i_1",
+      "revision": "r_12"
+    }
+  },
+  {
+    "label": "a history whose transcript is gone",
+    "schema": "History",
+    "value": { "availability": "gone", "items": [], "revision": "r_13" }
+  },
+  {
+    "label": "receipts in several states",
+    "schema": "Operations",
+    "value": {
+      "items": [
+        {
+          "operationId": "op_700",
+          "kind": "send",
+          "state": "queued",
+          "sessionKey": "s_cx_desk",
+          "updatedAt": "2026-12-20T09:00:00Z",
+          "etag": "\"r1\""
+        },
+        {
+          "operationId": "op_701",
+          "kind": "start",
+          "state": "uncertain",
+          "reasonCode": "no_client_receipt",
+          "updatedAt": "2026-12-20T09:02:00Z",
+          "etag": "\"r2\""
+        },
+        {
+          "operationId": "op_702",
+          "kind": "send",
+          "state": "started",
+          "sessionKey": "s_cx_cli",
+          "turnId": "t_77",
+          "updatedAt": "2026-12-20T09:03:00Z",
+          "turnState": "running",
+          "agentKey": "ag_codex",
+          "capabilityVersion": "demo-1",
+          "revision": "r_15",
+          "etag": "\"r3\""
+        }
+      ],
+      "next": "op_702",
+      "revision": "r_15"
+    }
+  },
+  {
+    "label": "the receipt of a request just accepted",
+    "schema": "Receipt",
+    "value": {
+      "operationId": "op_710",
+      "kind": "send",
+      "state": "accepted",
+      "sessionKey": "s_42",
+      "updatedAt": "2026-12-24T10:00:00Z",
+      "etag": "\"r1\""
+    }
+  },
+  {
+    "label": "a pending permission and an unanswered question",
+    "schema": "Requests",
+    "value": {
+      "items": [
+        {
+          "requestKey": "rq_1",
+          "sessionKey": "s_cx_desk",
+          "kind": "permission",
+          "summary": "允许写入 src/demo.ts？",
+          "decisions": ["allow", "deny"],
+          "expiresAt": "2026-12-20T09:10:00Z",
+          "etag": "\"q1\""
+        },
+        {
+          "requestKey": "rq_2",
+          "sessionKey": "s_cx_cli",
+          "kind": "question",
+          "summary": "选择测试范围",
+          "questions": [
+            {
+              "answerKey": "a_1",
+              "question": "跑哪一组？",
+              "options": ["全部", "仅单元测试"],
+              "multiSelect": false,
+              "allowCustom": true
+            }
+          ],
+          "decisions": ["answer"],
+          "etag": "\"q2\""
+        }
+      ],
+      "revision": "r_16"
+    }
+  },
+  {
+    "label": "a request, its explicit reply, and a delivery with no reply",
+    "schema": "Exchanges",
+    "value": {
+      "items": [
+        {
+          "exchangeId": "m_1",
+          "fromSession": "s_cur_1",
+          "toSession": "s_cx_desk",
+          "state": "delivered",
+          "sentAt": "2026-12-20T09:00:00Z",
+          "preview": "请计算 516+283 并回信。",
+          "asked": true,
+          "turnId": "t_5",
+          "fromAgentKey": "ag_cursor_ide",
+          "toAgentKey": "ag_codex",
+          "bodyStatus": "available",
+          "text": "请计算 516+283 并回信。"
+        },
+        {
+          "exchangeId": "m_2",
+          "fromSession": "s_cx_desk",
+          "toSession": "s_cur_1",
+          "replyTo": "m_1",
+          "state": "delivered",
+          "sentAt": "2026-12-20T09:00:10Z",
+          "preview": "799",
+          "fromAgentKey": "ag_codex",
+          "toAgentKey": "ag_cursor_ide",
+          "bodyStatus": "notStored"
+        },
+        {
+          "exchangeId": "m_3",
+          "fromSession": "s_cur_1",
+          "toSession": "s_zc_1",
+          "state": "delivered",
+          "sentAt": "2026-12-20T09:01:00Z",
+          "preview": "整理今天的记录。",
+          "asked": true,
+          "turnId": "t_9",
+          "bodyStatus": "restricted"
+        }
+      ],
+      "revision": "r_20"
+    }
+  },
+  {
+    "label": "undelivered messages and why",
+    "schema": "HeldPage",
+    "value": {
+      "items": [
+        {
+          "messageKey": "h_1",
+          "fromSession": "s_cur_1",
+          "toSession": "s_zc_1",
+          "state": "waiting",
+          "reasonCode": "waitsTurnEnd",
+          "actions": ["queue", "cancel"],
+          "etag": "\"h1\"",
+          "expiresAt": "2026-12-20T11:00:00Z"
+        },
+        {
+          "messageKey": "h_2",
+          "fromSession": "s_cx_cli",
+          "toSession": "s_cur_1",
+          "state": "held",
+          "reasonCode": "idleNeedsDesktop",
+          "actions": ["cancel", "newSession"],
+          "etag": "\"h2\"",
+          "turnId": "t_77"
+        }
+      ],
+      "revision": "r_21"
+    }
+  },
+  {
+    "label": "a change notice",
+    "schema": "Event",
+    "value": {
+      "type": "revision",
+      "revision": "r_22",
+      "resources": ["history"],
+      "sessionKey": "s_cx_desk"
+    }
+  },
+  {
+    "label": "a reset after a gap",
+    "schema": "Event",
+    "value": {
+      "type": "reset",
+      "revision": "r_23",
+      "resources": [
+        "projects",
+        "sessions",
+        "history",
+        "operations",
+        "requests",
+        "exchanges",
+        "held",
+        "capabilities",
+        "agents"
+      ]
+    }
+  },
+  {
+    "label": "a revoked device",
+    "schema": "Event",
+    "value": { "type": "revoked", "revision": "r_24", "resources": [] }
+  },
+  {
+    "label": "agents with and without sessions, one unknown",
+    "schema": "Agents",
+    "value": {
+      "items": [
+        {
+          "agentKey": "ag_codex",
+          "brand": "codex",
+          "clientKey": "codex-desktop",
+          "label": "Codex",
+          "engine": "gpt-demo",
+          "version": "0.999.0",
+          "mode": "desktop",
+          "installState": "installed",
+          "availability": "online",
+          "sessionCount": 2
+        },
+        {
+          "agentKey": "ag_claude",
+          "brand": "claude",
+          "clientKey": "claude-code",
+          "label": "Claude Code",
+          "mode": "cli",
+          "installState": "installed",
+          "availability": "offline",
+          "sessionCount": 0
+        },
+        {
+          "agentKey": "ag_ext",
+          "brand": "external-demo",
+          "clientKey": "demo-adapter",
+          "label": "Demo Adapter",
+          "mode": "unknown",
+          "installState": "unknown",
+          "availability": "unverified",
+          "sessionCount": 1
+        }
+      ],
+      "revision": "r_30"
+    }
+  },
+  {
+    "label": "turn-end pickup and desktop-only idle wake",
+    "schema": "AgentCapabilities",
+    "value": {
+      "agentKey": "ag_cursor_ide",
+      "projectId": "p_hud_a",
+      "sessionKey": "s_cur_1",
+      "capabilities": [
+        {
+          "feature": "history",
+          "state": "available",
+          "evidenceAt": "2026-12-20T08:59:00Z",
+          "version": "demo-1"
+        },
+        {
+          "feature": "agentReceive",
+          "state": "waitsTurnEnd",
+          "reasonCode": "stop_hook_only",
+          "evidenceAt": "2026-12-20T08:59:00Z"
+        },
+        {
+          "feature": "idle",
+          "state": "desktopWakeOnly",
+          "reasonCode": "local_wake_only"
+        },
+        {
+          "feature": "mobile",
+          "state": "needsAuthorization",
+          "reasonCode": "no_remote_grant"
+        },
+        {
+          "feature": "userSend",
+          "state": "unavailable",
+          "reasonCode": "readonly_phase"
+        },
+        { "feature": "reply", "state": "unknown" }
+      ],
+      "capabilityVersion": "demo-1",
+      "evaluatedAt": "2026-12-20T09:00:00Z",
+      "revision": "r_31"
+    }
+  },
+  {
+    "label": "channels with heartbeats and a hint",
+    "schema": "AgentHealth",
+    "value": {
+      "agentKey": "ag_cursor_ide",
+      "projectId": "p_hud_a",
+      "channels": [
+        {
+          "channel": "mcp",
+          "state": "ok",
+          "lastHeartbeatAt": "2026-12-20T08:59:30Z"
+        },
+        {
+          "channel": "hook",
+          "state": "down",
+          "reasonCode": "hook_not_installed",
+          "hint": "在电脑的设置页安装 Hook"
+        },
+        { "channel": "queue", "state": "unknown" }
+      ],
+      "checkedAt": "2026-12-20T09:00:00Z",
+      "revision": "r_31"
+    }
+  },
+  {
+    "label": "the message of the request in section 7",
+    "schema": "Message",
+    "value": { "text": "请总结刚才的测试结果。" }
+  },
+  {
+    "label": "a steer held for its turn",
+    "schema": "HeldDecision",
+    "value": { "action": "steer", "expectedTurnId": "t_77" }
+  },
+  {
+    "label": "queuing a held message",
+    "schema": "HeldDecision",
+    "value": { "action": "queue" }
+  },
+  {
+    "label": "answering a question",
+    "schema": "Decision",
+    "value": {
+      "kind": "answer",
+      "answers": [{ "answerKey": "a_1", "selected": ["全部"] }]
+    }
+  },
+  {
+    "label": "the structured error",
+    "schema": "Error",
+    "value": {
+      "code": "not_found",
+      "message": "对象不存在或无权访问",
+      "correlationId": "c_1"
+    }
+  },
+  {
+    "label": "a steer without the turn it aims at",
+    "schema": "HeldDecision",
+    "value": { "action": "steer" },
+    "rejects": true
+  },
+  {
+    "label": "a receipt with no operation",
+    "schema": "Receipt",
+    "value": {
+      "kind": "send",
+      "state": "queued",
+      "updatedAt": "2026-12-20T09:00:00Z",
+      "etag": "\"r1\""
+    },
+    "rejects": true
+  },
+  {
+    "label": "a session that carries a native path",
+    "schema": "Session",
+    "value": {
+      "sessionKey": "s_1",
+      "projectId": "p_hud_a",
+      "source": "codex",
+      "title": "会话",
+      "state": "idle",
+      "updatedAt": "2026-12-20T09:00:00Z",
+      "capabilities": [],
+      "etag": "\"v1\"",
+      "nativePath": "C:\\users\\demo\\sessions.jsonl"
+    },
+    "rejects": true
+  },
+  {
+    "label": "an agent that carries an account",
+    "schema": "Agent",
+    "value": {
+      "agentKey": "ag_1",
+      "brand": "codex",
+      "clientKey": "codex-desktop",
+      "label": "Codex",
+      "mode": "desktop",
+      "installState": "installed",
+      "availability": "online",
+      "sessionCount": 0,
+      "account": "demo@example.com"
+    },
+    "rejects": true
+  },
+  {
+    "label": "a grant the specification does not have",
+    "schema": "Me",
+    "value": {
+      "deviceId": "dev_demo",
+      "label": "演示浏览器",
+      "scopes": ["list", "admin"],
+      "projects": ["p_hud_a"],
+      "csrfToken": "demo-placeholder",
+      "expiresAt": "2026-12-27T12:00:00Z",
+      "revision": "r_1"
+    },
+    "rejects": true
+  },
+  {
+    "label": "the same option chosen twice",
+    "schema": "Decision",
+    "value": {
+      "kind": "answer",
+      "answers": [{ "answerKey": "a_1", "selected": ["全部", "全部"] }]
+    },
+    "rejects": true
+  },
+  {
+    "label": "a notice for a resource the specification does not have",
+    "schema": "Event",
+    "value": {
+      "type": "revision",
+      "revision": "r_22",
+      "resources": ["unknown"]
+    },
+    "rejects": true
+  }
+]

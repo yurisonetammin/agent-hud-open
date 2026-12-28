@@ -1,0 +1,72 @@
+/* The workbench's styles: the shared theme, and the shell that shows three
+   panes side by side on a wide screen and one at a time on a narrow one.
+   A hidden pane stays mounted and keeps its scroll position. */
+@import "@agent-hud/ui/global.css";
+@source "./";
+
+.shell {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Each part keeps its row whether or not there is a banner to show: a
+   banner with nothing to say is not displayed, and the panes would take
+   its row, sized by their content, with the rest of the page left empty. */
+.shell > header {
+  grid-row: 1;
+}
+
+.shell > [data-banners] {
+  grid-row: 2;
+}
+
+.shell > .panes,
+.shell > .ended {
+  grid-row: 3;
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr) 24rem;
+  min-height: 0;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+@media (max-width: 1023px) {
+  .panes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .pane {
+    grid-area: 1 / 1;
+    background: var(--background);
+  }
+  .pane[data-off],
+  .pane[data-off] * {
+    /* On every descendant too, at once: a shared button transitions all
+       its properties, and a floating one would linger a moment over the
+       pane shown in its place. */
+    visibility: hidden;
+    transition: none;
+  }
+  .pane-details {
+    box-shadow: -1.75rem 0 2.5rem rgb(0 0 0 / 0.45);
+  }
+}

@@ -3,7 +3,7 @@
   "info": {
     "title": "Agent HUD Open Windows 工作台 API（提案）",
     "version": "0.1.0-draft",
-    "description": "独立浏览器协议，未实现。仅限可信 HTTPS 同源。除配对外所有路由均需已核准的 Web 会话。每项操作受设备、项目、会话、实时能力与桌面策略共同限制。分页游标只用于当前设备授权版本。"
+    "description": "独立浏览器协议，未实现。仅限可信 HTTPS 同源。除配对外所有路由均需已核准的 Web 会话。每项操作受设备、项目、会话、实时能力与桌面策略共同限制。分页游标只用于当前设备授权版本。GET /agents、GET /agents/{agentKey}/capabilities、GET /agents/{agentKey}/health 是 M2–M3 的接口增量，均标记 x-host-status: pending：仍待宿主实现，目前只有本规范、由它生成的类型和模拟数据。浏览器只以 sessionKey、agentKey 等不透明键请求资源，从不拼装原生会话 ID、路径或进程信息。"
   },
   "servers": [
     {
@@ -482,6 +482,172 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Offers"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/agents": {
+      "get": {
+        "operationId": "agents",
+        "summary": "列出设备有权在指定项目使用的 Agent，无会话时也是合法的新建目标",
+        "description": "待宿主实现（x-host-status: pending）。只列品牌、客户端键、引擎、版本、运行模式、安装状态和可用性。安装、在线、Hook 或 MCP 握手都不能推断可收发，收发以 capabilities 为准。仅有 list 权限时不返回账户和本地路径。",
+        "x-host-status": "pending",
+        "x-scope": "list",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agents"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/agents/{agentKey}/capabilities": {
+      "get": {
+        "operationId": "agentCapabilities",
+        "summary": "按项目和可选 sessionKey 返回逐项能力、原因、证据时间与版本",
+        "description": "待宿主实现（x-host-status: pending）。覆盖发现、历史、Agent 发件、Agent 收件、回信、用户发送、新建、轮末、空闲、追加、中断、审批、文件、Web 与手机。未列出的能力按不可用处理；状态区分未知、不可用、需授权、等待轮末和仅限本机桌面唤醒。",
+        "x-host-status": "pending",
+        "x-scope": "list",
+        "parameters": [
+          {
+            "name": "agentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          },
+          {
+            "name": "projectId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          },
+          {
+            "name": "sessionKey",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCapabilities"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/agents/{agentKey}/health": {
+      "get": {
+        "operationId": "agentHealth",
+        "summary": "授权范围内的通道心跳、失败原因和修复提示",
+        "description": "待宿主实现（x-host-status: pending）。不包含进程环境、命令、密钥和本地绝对路径。心跳正常不代表可以收发。",
+        "x-host-status": "pending",
+        "x-scope": "list",
+        "parameters": [
+          {
+            "name": "agentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          },
+          {
+            "name": "projectId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentHealth"
                 }
               }
             }
@@ -1553,6 +1719,39 @@
               "$ref": "#/components/schemas/Capability"
             }
           },
+          "agentKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "可选增量：所属 Agent 的不透明键，与 GET /agents 一致。"
+          },
+          "adapterInstance": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "可选增量：适配器实例的不透明键。同一 Agent 的桌面版和 CLI 是两个实例，只用于区分，不用于请求。"
+          },
+          "nativeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "可选增量：客户端自己的会话标识，仅供辨认。不同实例可以相同，浏览器一律用 sessionKey 请求。"
+          },
+          "engine": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AgentMode"
+          },
+          "capabilityVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
           "etag": {
             "type": "string",
             "minLength": 1,
@@ -1788,6 +1987,20 @@
           },
           "options": {
             "$ref": "#/components/schemas/Options"
+          },
+          "agentKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "engine": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AgentMode"
           }
         },
         "required": [
@@ -2032,6 +2245,24 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 256
+          },
+          "agentKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "capabilityVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "可选增量：状态最后一次变更对应的修订号，与 /events 的 revision 同一序列。"
           },
           "turnState": {
             "$ref": "#/components/schemas/TurnState"
@@ -2359,6 +2590,18 @@
             "type": "string",
             "format": "date-time"
           },
+          "fromAgentKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "toAgentKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
           "text": {
             "type": "string",
             "minLength": 1,
@@ -2468,6 +2711,11 @@
             "minLength": 1,
             "maxLength": 128,
             "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "可选增量：这条未送达消息等待的截止时间，过期后只能由原发件方重投。"
           }
         },
         "required": [
@@ -2578,7 +2826,8 @@
                 "requests",
                 "exchanges",
                 "held",
-                "capabilities"
+                "capabilities",
+                "agents"
               ]
             }
           },
@@ -2587,12 +2836,340 @@
             "minLength": 1,
             "maxLength": 128,
             "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "agentKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "可选增量：能力或健康发生变化的 Agent。"
           }
         },
         "required": [
           "type",
           "revision",
           "resources"
+        ]
+      },
+      "AgentMode": {
+        "type": "string",
+        "enum": [
+          "cli",
+          "desktop",
+          "ide",
+          "agent",
+          "extension",
+          "plugin",
+          "unknown"
+        ],
+        "description": "运行模式：cli 命令行，desktop 桌面应用，ide 编辑器内会话，agent 客户端的独立 Agent 对话（如 Cursor Agent），extension 编辑器扩展，plugin 宿主内插件。未知时为 unknown。浏览器遇到未知值按 unknown 显示。"
+      },
+      "Agent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "agentKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "brand": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "clientKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "engine": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AgentMode"
+          },
+          "installState": {
+            "type": "string",
+            "enum": [
+              "installed",
+              "notInstalled",
+              "unknown"
+            ]
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "online",
+              "offline",
+              "unverified"
+            ],
+            "description": "是否在线只说明此刻能否联系到客户端，不代表可以收发。"
+          },
+          "sessionCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "agentKey",
+          "brand",
+          "clientKey",
+          "label",
+          "mode",
+          "installState",
+          "availability",
+          "sessionCount"
+        ]
+      },
+      "Agents": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Agent"
+            }
+          },
+          "next": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        },
+        "required": [
+          "items",
+          "revision"
+        ]
+      },
+      "AgentFeature": {
+        "type": "string",
+        "enum": [
+          "discover",
+          "history",
+          "agentSend",
+          "agentReceive",
+          "reply",
+          "userSend",
+          "start",
+          "turnEnd",
+          "idle",
+          "steer",
+          "interrupt",
+          "decide",
+          "files",
+          "web",
+          "mobile"
+        ],
+        "description": "discover 发现会话，history 读取历史，agentSend 作为发件人，agentReceive 作为收件人，reply 明确回信，userSend 用户发送，start 新建会话，turnEnd 轮末领取，idle 空闲唤醒，steer 运行中追加，interrupt 中断，decide 处理审批与提问，files 文件详情，web 浏览器工作台，mobile 手机工作台。"
+      },
+      "AgentCapabilityState": {
+        "type": "string",
+        "enum": [
+          "available",
+          "unavailable",
+          "needsAuthorization",
+          "waitsTurnEnd",
+          "desktopWakeOnly",
+          "unknown"
+        ],
+        "description": "available 可用；unavailable 不可用；needsAuthorization 需授权；waitsTurnEnd 只能等目标当前一轮结束后的下一次 stop 领取；desktopWakeOnly 仅限本机桌面唤醒，不能承诺空闲唤醒；unknown 证据不足。浏览器遇到未知值按 unknown 处理，能力默认关闭。"
+      },
+      "AgentCapability": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "feature": {
+            "$ref": "#/components/schemas/AgentFeature"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AgentCapabilityState"
+          },
+          "reasonCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "面向用户的补充说明，不含路径、命令、环境变量或密钥。"
+          },
+          "evidenceAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "这项判断所依据证据的时间，越旧越不可信。"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "作出判断的适配器或能力版本。"
+          }
+        },
+        "required": [
+          "feature",
+          "state"
+        ]
+      },
+      "AgentCapabilities": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "agentKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "sessionKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "给出时按该会话评估；同一 Agent 的不同会话可以有不同的能力。"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentCapability"
+            }
+          },
+          "capabilityVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "evaluatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        },
+        "required": [
+          "agentKey",
+          "capabilities",
+          "capabilityVersion",
+          "evaluatedAt",
+          "revision"
+        ]
+      },
+      "AgentChannel": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "通道名，如 mcp、hook、queue、observer、plugin、adapter。"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded",
+              "down",
+              "unknown"
+            ]
+          },
+          "lastHeartbeatAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reasonCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "hint": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "修复提示，不含路径、命令、环境变量或密钥。"
+          }
+        },
+        "required": [
+          "channel",
+          "state"
+        ]
+      },
+      "AgentHealth": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "agentKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentChannel"
+            }
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        },
+        "required": [
+          "agentKey",
+          "channels",
+          "checkedAt",
+          "revision"
         ]
       },
       "TurnState": {
