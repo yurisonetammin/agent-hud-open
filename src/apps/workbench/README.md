@@ -2,7 +2,37 @@
 
 Agent HUD 的浏览器工作台（Windows M3 第一阶段）。一个独立的 React + TypeScript + Vite 应用，**只读**：读取项目、会话、历史、系统回执、往来、待审批与未送达消息，以及宿主对每个 Agent 的能力判断。所有写操作（发送、追加、中断、审批、重投、取消、新建）都保持禁用，并在界面上说明原因。
 
-本阶段不代表 M3 整体验收：宿主侧尚未实现 `/api/workbench/v1` 的任何路由（包括本次新增的三条只读路由），真实宿主联调尚未进行。
+本地开发宿主已接入 9 条只读路由。M3 仍缺桌面内置宿主、设备配对、操作回执、审批、往来与暂存等接口。写操作和局域网访问保持关闭。
+
+## 连接本机 HUD
+
+先启动正式数据模式的桌面 HUD。开发宿主通过引擎的 `--app-channel` 读取现有 HUD 的快照、目录与会话详情。它只监听 `127.0.0.1` 的临时 HTTPS 端口，启动 15 分钟后关闭。每次启动只授权一个目录，子目录单独计算。默认隐藏会话标题和历史正文。使用 `--history` 后，获准的浏览器能看到项目内会话标题及最近 100 条记录中的用户和助手文本，可能包含敏感内容。工具调用、工具结果、系统消息和开发者消息不参与投影。未读完的历史标为部分可用。
+
+使用专用开发证书。服务端证书应受测试浏览器信任，且包含 IP 地址 `127.0.0.1`。通过 `--client` 指定该浏览器专用的自签名客户端公钥证书，浏览器单独保管对应私钥。服务端要求双向 TLS 并核对客户端证书指纹。勿将证书私钥放进仓库或关闭证书验证。
+
+```powershell
+$env:AGENTHUD_DATA_DIR = "$HOME\.agenthud\data"
+pnpm --filter @agent-hud/workbench dev:local --project "E:\work\project" --engine "E:\tools\agent-hud-engine.exe" --cert "E:\certs\server.pem" --key "E:\certs\server.key" --client "E:\certs\client.pem"
+```
+
+在指定浏览器打开终端输出的地址。按 Ctrl+C 结束服务。开发构建使用单独的 `host/dist`，与模拟构建隔离。
+
+| GET 路由（前缀 `/api/workbench/v1`） | 数据范围 |
+|---|---|
+| `/me`、`/projects`、`/sessions`、`/sessions/{sessionKey}` | 临时授权、项目和会话摘要。重复的原生会话 ID 不能安全定位，直接忽略 |
+| `/sessions/{sessionKey}/history` | 仅显式授权后读取，返回前再次核对项目、来源、客户端和会话 |
+| `/agents`、`/agents/{agentKey}/capabilities`、`/agents/{agentKey}/health` | 目录返回本机已知客户端及当前项目的会话数。静态能力来自目录，缺少心跳时健康为未知，不能据此判断在线或自动领取 |
+| `/events` | 每 4 秒比较快照，只发送修订标识与需重读的资源名。没有持久事件回放 |
+
+未接入的 GET 操作返回 501，写请求返回 405。测试命令 `test:local` 会在内存中生成一次性证书，并读取指定项目一个会话的真实历史，不发送消息，不输出正文。需要 Node.js 26、OpenSSL 和已启动的 HUD。可设置 `OPENSSL` 指定程序路径。
+
+```powershell
+$env:HUD_WORKBENCH_PROJECT = "E:\work\project"
+$env:AGENTHUD_ENGINE = "E:\tools\agent-hud-engine.exe"
+$env:HUD_WORKBENCH_BROWSER = "1"
+$env:PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+pnpm --filter @agent-hud/workbench test:local
+```
 
 ## 启动
 
@@ -26,12 +56,12 @@ pnpm install --frozen-lockfile
 pnpm --filter @agent-hud/protocol typecheck
 pnpm --filter @agent-hud/workbench check:contract   # OpenAPI ↔ 类型 ↔ 基线 的漂移检查
 pnpm --filter @agent-hud/workbench typecheck
-pnpm --filter @agent-hud/workbench test             # Node 内置测试运行器，87 项
+pnpm --filter @agent-hud/workbench test             # Node 内置测试运行器，94 项
 pnpm --filter @agent-hud/workbench build
 pnpm --filter @agent-hud/workbench test:browser     # Playwright，真实浏览器，26 项
 node src/tooling/check-package-boundary.mjs
 node src/tooling/check-file-size.mjs
-pnpm --filter @agent-hud/workbench exec prettier --check src test contract vite.config.ts
+pnpm --filter @agent-hud/workbench exec prettier --check src test contract "host/*.ts" vite.config.ts
 git diff --check
 ```
 
@@ -71,4 +101,4 @@ git diff --check
 | 任一 GET 或 `/events` 被重定向到别的地址 | 不跟随；另一个地址收不到请求；不回退到演示数据；已读内容保留并在该部分提示失败 |
 | 200 但正文是 `null` 或结构与规范不符 | 该部分显示「宿主返回的数据与约定的格式不符」并带位置（如 `$.items[0].text`）和重试；不崩溃，其他部分照常，不显示别的会话的旧内容 |
 
-尚未覆盖：真实宿主上的这些情形（宿主还没有实现 `/api/workbench/v1` 的任何路由）。
+表中故障注入用例目前使用 HTTP 模拟服务。真实桌面联调范围以 `host/live-check.ts` 为准。
