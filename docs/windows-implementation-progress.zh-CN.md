@@ -1,5 +1,7 @@
 # Windows 实施进度 · M1、M2、M6
 
+**2026-12-28 晚间**　[合并基线、TRAE 进程归属、适配器与真实工作台联调](windows-evidence/2026-12-28-local-host.zh-CN.md)。合并基线为 `be0e8d27`。后续工作在独立分支验证，真实 HUD 和 Chrome 已联调 9 条只读接口。M1、M2、M6、M3 均保留未验收项。
+
 **2026-12-28**　[ZCode 工作台第一阶段验收与修复](windows-evidence/2026-12-28-zcode-workbench.zh-CN.md)。独立工作区已修复 5 项重连与授权问题，87 项 Node、26 项 Chrome 和原始失败用例复跑通过。仅通过只读前端模拟验收，真实宿主待联调。
 
 **2026-12-27 晚间**　[TRAE Agent 实机、ZCode 返修和 M2、M6 回归](windows-evidence/2026-12-27-trae-agent.zh-CN.md)。M1 增至五组。中国版独立 Agent 在临时目录授权下完成两向收发，启动轮由测试员触发，已撤销临时授权。国际版只测中继和隔离环境。
