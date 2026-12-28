@@ -1,0 +1,37 @@
+{
+  "name": "@agent-hud/workbench",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "dev:mock": "vite --mode mock --host 127.0.0.1",
+    "dev:http-mock": "node src/mock/start.ts",
+    "build": "vite build",
+    "build:mock": "vite build --mode mock",
+    "preview": "vite preview --host 127.0.0.1",
+    "preview:mock": "vite preview --mode mock --host 127.0.0.1",
+    "typecheck": "tsc -p .",
+    "test": "node --test \"test/*.test.ts\"",
+    "test:browser": "playwright test \"test/.*[.]spec[.]mjs$\"",
+    "generate:contract": "node contract/generate.ts",
+    "check:contract": "node contract/check-contract.ts"
+  },
+  "dependencies": {
+    "@agent-hud/protocol": "workspace:*",
+    "@agent-hud/ui": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "prettier": "3.9.10",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}
