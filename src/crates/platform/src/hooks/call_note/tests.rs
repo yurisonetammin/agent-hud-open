@@ -32,6 +32,48 @@ fn none() -> Vec<ProcessAncestor> {
     Vec::new()
 }
 
+#[test]
+fn trae_agent_matches_wrapped_arguments_and_never_guesses_between_shared_sessions() {
+    let root = tempfile::tempdir().unwrap();
+    let data = root.path().join("data");
+    let now = SystemTime::now();
+    let note = |id: &str, session: &str, args: Value| {
+        json!({
+            "hook_event_name":"PreToolUse","session_id":session,"tool_use_id":id,
+            "tool_name":"mcp__mcp_agent-hud__send_message","tool_input":{"args":args}
+        })
+    };
+    let args = json!({"to":"codex","text":"one","require_reply":true});
+    let caller = |arguments: &Value| {
+        crate::hooks::mailbox::caller(&data, 5759, "send_message", arguments, now)
+    };
+    let mut first = note("call_a", "alpha", args.clone());
+    let mut second = note("call_a", "beta", args.clone());
+    record(&data, "trae-cn", &first, &ancestors, now);
+    assert_eq!(caller(&args).as_deref(), Some("trae-cn:alpha"));
+    assert_eq!(caller(&json!({"to":"codex","text":"two"})), None);
+    record(&data, "trae-cn", &second, &ancestors, now);
+    assert_eq!(caller(&args), None);
+    second["hook_event_name"] = json!("PostToolUse");
+    clear(&data, "trae", &second);
+    assert_eq!(caller(&args), None);
+    clear(&data, "trae-cn", &second);
+    assert_eq!(caller(&args).as_deref(), Some("trae-cn:alpha"));
+    first["hook_event_name"] = json!("PostToolUse");
+    clear(&data, "trae-cn", &first);
+    assert_eq!(caller(&args), None);
+    for (field, bad) in [
+        ("tool_name", json!("mcp__mcp_other__send_message")),
+        ("tool_input", json!({"args":"wrong"})),
+        ("tool_use_id", Value::Null),
+    ] {
+        let mut payload = note("call_bad", "alpha", args.clone());
+        payload[field] = bad;
+        record(&data, "trae-cn", &payload, &ancestors, now);
+        assert!(wrote(&data, 5759).is_empty());
+    }
+}
+
 fn wrote(data: &Path, pid: u32) -> Vec<Value> {
     let folder = data.join("hook-channel/calls").join(pid.to_string());
     match fs::read_dir(&folder) {

@@ -22,6 +22,11 @@ use std::{
 
 mod send;
 
+// These hooks write their own notes on Unix.
+pub(super) fn hand_over_note(_: &Path, _: &str, _: &Value) -> bool {
+    false
+}
+
 pub(crate) use send::{exchange, send};
 
 fn identity(path: &Path) -> Option<(u64, u64)> {

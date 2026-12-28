@@ -31,11 +31,11 @@ const env = {
 delete env.AGENTHUD_ENGINE;
 delete env.AGENTHUD_MCP_CLIENT;
 const queue = join(data, "hook-channel", "prompts", "cursor--c1");
-const complete = (client, payload) =>
+const complete = (client, payload, flag = "--completion-hook") =>
   new Promise((resolve, reject) => {
     const child = execFile(
       exe,
-      ["--completion-hook", client],
+      [flag, client],
       { env, cwd: root, timeout: 15000, windowsHide: true },
       (error, output) => {
         if (error) return reject(error);
@@ -63,6 +63,44 @@ const stop = async (
       loop_count: loop,
     })
   ).followup_message;
+
+async function checkTraeCallNotes(client) {
+  const dir = join(data, "hook-channel", "calls", String(process.pid));
+  const args = { to: "codex:sample", text: "fixture only" };
+  const report = (session, event) =>
+    complete(
+      client,
+      {
+        session_id: session,
+        hook_event_name: event,
+        tool_use_id: "same-call-id",
+        tool_name: "mcp__mcp_agent-hud__send_message",
+        tool_input: { args },
+      },
+      "--call-note-hook",
+    );
+  const notes = () =>
+    readdirSync(dir)
+      .filter((file) => file.endsWith(".json"))
+      .map((file) => JSON.parse(readFileSync(join(dir, file), "utf8")));
+  await report("alpha", "PreToolUse");
+  await report("beta", "PreToolUse");
+  assert.deepEqual(
+    notes()
+      .map((n) => n.sessionId)
+      .sort(),
+    [client + ":alpha", client + ":beta"],
+  );
+  for (const note of notes()) assert.deepEqual(note.arguments, args);
+  await report("beta", "PostToolUse");
+  assert.deepEqual(
+    notes().map((n) => n.sessionId),
+    [client + ":alpha"],
+  );
+  await report("alpha", "PostToolUse");
+  assert.deepEqual(notes(), []);
+  console.log("PASS", client, "isolated shared relay call notes and cleanup.");
+}
 
 async function checkTraeChain(client, session) {
   const dir = join(data, "hook-channel", "prompts", "trae--" + session);
@@ -233,6 +271,8 @@ try {
   await checkStop("workbuddy", "w1");
   await checkStop("trae", "t1");
   await checkStop("trae-cn", "t2");
+  await checkTraeCallNotes("trae");
+  await checkTraeCallNotes("trae-cn");
   await checkTraeChain("trae", "chain1");
   await checkTraeChain("trae-cn", "chain2");
   for (const client of ["cursor", "zcode", "workbuddy", "trae", "trae-cn"]) {

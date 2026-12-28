@@ -55,7 +55,10 @@ fn private_files_keep_user_ownership_and_reopening_preserves_contents() {
 fn private_pipe_round_trip_and_exclusive_owner() {
     let temp = tempfile::tempdir().unwrap();
     let data = temp.path().join("private");
-    let handler: Handler = Arc::new(|message, _| Some(message));
+    let handler: Handler = Arc::new(|message, _, peer| {
+        assert_eq!(peer, Some(std::process::id()));
+        Some(message)
+    });
     let server = Server::start(&data, "test", 1024, 1024, handler.clone()).unwrap();
     assert!(server.is_listening());
     assert!(owned_path(&data));
@@ -102,7 +105,7 @@ fn saturated_pipe_shutdown_cancels_waiting_approvals() {
     let data = temp.path().join("private");
     let started = Arc::new(AtomicUsize::new(0));
     let count = started.clone();
-    let handler: Handler = Arc::new(move |_, active| {
+    let handler: Handler = Arc::new(move |_, active, _| {
         count.fetch_add(1, Ordering::Release);
         while active.load(Ordering::Acquire) {
             std::thread::sleep(Duration::from_millis(5));

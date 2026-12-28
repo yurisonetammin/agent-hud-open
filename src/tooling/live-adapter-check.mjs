@@ -31,9 +31,34 @@ function ask(method, params) {
 const catalog = ask("custom_agents", { catalog: true });
 assert.ok(Array.isArray(catalog) && catalog.length > 0);
 if (!manifest) {
-  for (const { agentKey, capabilities } of catalog) {
-    const { send, receive, reply } = capabilities;
-    console.log(JSON.stringify({ agentKey, send, receive, reply }));
+  const keys = new Set();
+  for (const { agentKey, builtin, capabilities } of catalog) {
+    assert(!keys.has(agentKey), "Duplicate client key");
+    keys.add(agentKey);
+    const { send, receive, reply, start, delivery, idleRoute, callNote } =
+      capabilities;
+    // The desktop may predate transport metadata. Missing evidence is unknown.
+    if (delivery !== undefined) {
+      assert.equal(delivery !== "none", receive, agentKey);
+      if (!builtin) {
+        assert.equal(delivery, receive ? "managed" : "none");
+        assert.equal(idleRoute, receive ? "unknown" : "none");
+        assert.equal(callNote, false);
+      }
+    }
+    console.log(
+      JSON.stringify({
+        agentKey,
+        builtin,
+        send,
+        receive,
+        reply,
+        start,
+        delivery: delivery ?? "unknown",
+        idleRoute: idleRoute ?? "unknown",
+        callNote: callNote ?? null,
+      }),
+    );
   }
 } else {
   const { id } = JSON.parse(readFileSync(manifest, "utf8"));

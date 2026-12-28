@@ -16,7 +16,7 @@ impl Server {
     ) -> Result<Self, String> {
         let folder = data.to_path_buf();
         let handler = Arc::new(
-            move |message: Value, active: &std::sync::atomic::AtomicBool| {
+            move |message: Value, active: &std::sync::atomic::AtomicBool, peer: Option<u32>| {
                 let (Some(source), Some(flag), Some(payload)) = (
                     message["source"].as_str(),
                     message["flag"].as_str(),
@@ -26,6 +26,36 @@ impl Server {
                 };
                 if !active.load(Ordering::Acquire) {
                     return None;
+                }
+                if flag == "--call-note-hook" {
+                    if !matches!(source, "trae" | "trae-cn") {
+                        return None;
+                    }
+                    let pid = peer?;
+                    let session = payload["session_id"].as_str()?;
+                    if super::switches::turned_off(
+                        &folder,
+                        (source, session),
+                        crate::os::home_dir().ok().as_deref(),
+                        &std::env::vars().collect(),
+                    ) {
+                        return None;
+                    }
+                    let handled = match payload["hook_event_name"].as_str()? {
+                        "PreToolUse" => super::call_note::record(
+                            &folder,
+                            source,
+                            payload,
+                            &|| crate::os::parents_of(pid),
+                            std::time::SystemTime::now(),
+                        ),
+                        "PostToolUse" => {
+                            super::call_note::clear(&folder, source, payload);
+                            true
+                        }
+                        _ => false,
+                    };
+                    return Some(json!({"callNote":handled}));
                 }
                 if flag == "hook" {
                     if super::custom::receive(&folder, source, payload, &reminders) {
@@ -63,6 +93,14 @@ impl Server {
         self.0.is_listening()
     }
 }
+// A sandboxed TRAE Agent can report to the running HUD even when its
+// hooks cannot write the private calls directory. Older HUDs return {}.
+pub(super) fn hand_over_note(data: &Path, source: &str, payload: &Value) -> bool {
+    matches!(source, "trae" | "trae-cn")
+        && send(data, source, "--call-note-hook", payload)
+            .is_ok_and(|answer| answer.is_some_and(|v| v["callNote"] == true))
+}
+
 /// A report to the app, and its reply. A permission request goes through
 /// `exchange` (`held::ask_app`), which can wait for the next app.
 pub(super) fn send(
@@ -122,3 +160,48 @@ pub(super) fn exchange(
 #[cfg(test)]
 #[path = "held_transport_tests.rs"]
 mod held_tests;
+
+#[test]
+fn trae_call_notes_use_the_pipe_clients_real_parent_and_clear_after_the_call() {
+    let root = tempfile::tempdir().unwrap();
+    let data = root.path().join("data");
+    let _server = Server::start(
+        &data,
+        Requests::default(),
+        Arc::new(|| {}),
+        super::reminders::Reminders::default(),
+    )
+    .unwrap();
+    let parent = crate::os::parent_processes()[0].pid.unwrap();
+    let args = json!({"to":"codex:sample","text":"example"});
+    let mut payload = json!({
+        "tool_name":"mcp__mcp_agent-hud__send_message","tool_use_id":"call_one",
+        "hook_event_name":"PreToolUse","session_id":"session1",
+        "tool_input":{"args":args},"pid":1,"parents":[1]
+    });
+    let report = |payload: &serde_json::Value| {
+        send(&data, "trae-cn", "--call-note-hook", payload)
+            .unwrap()
+            .unwrap()["callNote"]
+            == true
+    };
+    let caller = |pid| {
+        crate::hooks::mailbox::caller(
+            &data,
+            pid,
+            "send_message",
+            &args,
+            std::time::SystemTime::now(),
+        )
+    };
+    assert!(report(&payload));
+    assert_eq!(caller(parent).as_deref(), Some("trae-cn:session1"));
+    assert_eq!(caller(1), None);
+    payload["hook_event_name"] = json!("PostToolUse");
+    assert!(report(&payload));
+    assert_eq!(caller(parent), None);
+    payload["hook_event_name"] = json!("PreToolUse");
+    payload["tool_name"] = json!("mcp__other__send_message");
+    assert!(!report(&payload));
+    assert_eq!(caller(parent), None);
+}

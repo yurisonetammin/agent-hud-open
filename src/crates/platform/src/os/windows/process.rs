@@ -118,13 +118,14 @@ fn process_parents() -> Option<HashMap<u32, u32>> {
 /// is not this user's, cannot be opened, started after its child (a reused
 /// PID) or whose image path or command line cannot be read.
 pub(crate) fn parent_processes() -> Vec<ProcessAncestor> {
+    parents_of(std::process::id())
+}
+
+pub(crate) fn parents_of(pid: u32) -> Vec<ProcessAncestor> {
     let Some(me) = token_user(unsafe { GetCurrentProcess() }) else {
         return Vec::new();
     };
-    let Some(mut child_started) = i32::try_from(std::process::id())
-        .ok()
-        .and_then(process_start)
-    else {
+    let Some(mut child_started) = i32::try_from(pid).ok().and_then(process_start) else {
         return Vec::new();
     };
     let mut parents = HashMap::new();
@@ -145,7 +146,7 @@ pub(crate) fn parent_processes() -> Vec<ProcessAncestor> {
     }
     // SAFETY: the snapshot handle is owned here and closed once.
     unsafe { CloseHandle(snapshot) };
-    let mut child = std::process::id();
+    let mut child = pid;
     let mut seen = HashSet::new();
     let mut result = Vec::new();
     while result.len() < 16 {

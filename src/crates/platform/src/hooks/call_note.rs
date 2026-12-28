@@ -42,6 +42,21 @@ fn millis(at: SystemTime) -> i64 {
 /// server's `send_message` sends no Agent HUD message, and a bare name with
 /// no server is the client's own tool.
 fn tool(source: &str, payload: &Value) -> Option<&'static str> {
+    // TRAE Agent wraps the relay's actual arguments and uses a distinct
+    // server prefix. A generic tool with the same name is insufficient.
+    if matches!(source, "trae" | "trae-cn") {
+        call(payload)?;
+        match payload["hook_event_name"].as_str()? {
+            "PreToolUse" if payload["tool_input"]["args"].is_object() => {}
+            "PostToolUse" => {}
+            _ => return None,
+        }
+        let name = payload["tool_name"].as_str()?;
+        let bare = name
+            .strip_prefix("mcp__mcp_agent-hud__")
+            .or_else(|| name.strip_prefix("mcp__mcp_agent_hud__"))?;
+        return TOOLS.iter().copied().find(|&candidate| candidate == bare);
+    }
     let native = source == "cursor"
         && matches!(
             payload["hook_event_name"].as_str(),
@@ -110,11 +125,13 @@ fn call(payload: &Value) -> Option<&str> {
 
 /// A note's file name: the client's id for the call when it gives one, so
 /// only that call's note is cleared, else the time it was written.
-fn name(payload: &Value, at: i64) -> String {
-    match call(payload) {
-        Some(id) => format!("{id}.json"),
-        None => format!("note-{at}-{}.json", std::process::id()),
+fn call_key(source: &str, session: &str, id: &str) -> String {
+    if matches!(source, "trae" | "trae-cn") {
+        // Separate agents can reuse a call id under a common relay parent.
+        use sha2::{Digest, Sha256};
+        return format!("trae-{:x}", Sha256::digest(format!("{session}\0{id}")));
     }
+    id.to_owned()
 }
 
 /// Every process's calls folder under the channel.
@@ -132,31 +149,39 @@ pub(super) fn record(
     payload: &Value,
     parents: &dyn Fn() -> Vec<ProcessAncestor>,
     now: SystemTime,
-) {
+) -> bool {
     let Some(tool) = tool(source, payload) else {
-        return;
+        return false;
     };
     let Some(raw) = session_of(source, payload) else {
-        return;
+        return false;
     };
     let at = millis(now);
+    let session = agent_hud_agents::hooks::session_id(source, &raw);
     let note = json!({
         "tool": tool,
-        "arguments": arguments(payload),
-        "sessionId": agent_hud_agents::hooks::session_id(source, &raw),
+        "arguments": if matches!(source, "trae" | "trae-cn") {
+            payload["tool_input"]["args"].clone()
+        } else { arguments(payload) },
+        "sessionId": session,
         "at": at,
     });
-    let file = name(payload, at);
+    let file = match call(payload) {
+        Some(id) => format!("{}.json", call_key(source, &session, id)),
+        None => format!("note-{at}-{}.json", std::process::id()),
+    };
     let mut pids = super::entry::ancestor_pids(&parents());
     pids.dedup();
     take_gone(data, &pids);
+    let mut written = false;
     for pid in pids {
         let folder = folders(data).join(pid.to_string());
         prune(&folder, at);
         if crate::os::private_directory(&folder).is_ok() {
-            let _ = write(&folder.join(&file), note.to_string().as_bytes());
+            written |= write(&folder.join(&file), note.to_string().as_bytes()).is_ok();
         }
     }
+    written
 }
 
 /// Writes `bytes` to `path` through a private temporary file beside it, so a
@@ -209,13 +234,21 @@ pub(super) fn clear(data: &Path, source: &str, payload: &Value) {
     let Some(raw) = session_of(source, payload) else {
         return;
     };
+    let session = agent_hud_agents::hooks::session_id(source, &raw);
     if let Some(id) = call(payload) {
-        for path in named(data, id) {
+        for path in named(data, &call_key(source, &session, id)) {
+            if matches!(source, "trae" | "trae-cn")
+                && !fs::read(&path)
+                    .ok()
+                    .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+                    .is_some_and(|n| n["tool"] == tool && n["sessionId"] == session)
+            {
+                continue;
+            }
             let _ = fs::remove_file(path);
         }
         return;
     }
-    let session = agent_hud_agents::hooks::session_id(source, &raw);
     let arguments = arguments(payload);
     for path in notes(data) {
         let matched = fs::read(&path)

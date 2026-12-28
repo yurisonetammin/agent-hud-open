@@ -293,7 +293,7 @@ mod tests {
         put(
             &calls,
             "x.json",
-            json!({"tool":"start_session","arguments":{},"sessionId":"trae:conv-1","at":at}),
+            json!({"tool":"start_session","arguments":{},"sessionId":"codex:conv-1","at":at}),
         );
         assert_eq!(caller(&data, 4242, "start_session", &json!({}), now), None);
         put(
@@ -304,6 +304,15 @@ mod tests {
         assert_eq!(
             caller(&data, 4242, "start_session", &json!({}), now).as_deref(),
             Some("cursor:conv-1")
+        );
+        put(
+            &calls,
+            "t.json",
+            json!({"tool":"start_session","arguments":{"text":"hi"},"sessionId":"trae:conv-1","at":at}),
+        );
+        assert_eq!(
+            caller(&data, 4242, "start_session", &json!({"text":"hi"}), now).as_deref(),
+            Some("trae:conv-1")
         );
     }
 }

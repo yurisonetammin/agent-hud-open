@@ -42,7 +42,8 @@ pub(crate) use engines::{
 };
 pub(crate) use process::app_ancestors;
 pub(crate) use process::{
-    codex_cli_on_port, parent_processes, process_runs, process_stamp, process_start, terminal_io,
+    codex_cli_on_port, parent_processes, parents_of, process_runs, process_stamp, process_start,
+    terminal_io,
 };
 pub(crate) use secrets::{app_cookie, app_secret, stored_secret, unseal_safe_storage};
 pub(crate) use shell_path::{same_path, shell_reading};

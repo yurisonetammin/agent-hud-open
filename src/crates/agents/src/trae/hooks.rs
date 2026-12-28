@@ -8,7 +8,9 @@
 //! No permission is answered from the HUD: a hook's `allow` does not lift a
 //! tool TRAE asks about by itself, so a request stays in TRAE's window and
 //! the HUD only shows that the session waits.
-use crate::hooks::{stop, Began, Begin, Completed, Completion, Hooks, Launch, Layout, Setup};
+use crate::hooks::{
+    stop, Began, Begin, CallNote, Completed, Completion, Hooks, Launch, Layout, Setup,
+};
 use crate::l10n::tr;
 use crate::process::Imported;
 use crate::{text, Location};
@@ -35,7 +37,12 @@ const fn hooks(folder: &'static [&'static str]) -> Hooks {
             }),
         }),
         origin: None,
-        call_note: None,
+        call_note: Some(CallNote {
+            begin: "PreToolUse",
+            end: &["PostToolUse"],
+            matcher: "^mcp__mcp_agent[-_]hud__(send_message|start_session)$",
+            timeout: 5,
+        }),
         // `permission_prompt`: a tool call waits for the user's confirmation.
         attention: true,
         compaction: None,
