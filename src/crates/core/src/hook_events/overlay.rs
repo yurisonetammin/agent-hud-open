@@ -212,6 +212,14 @@ impl HookEvidence {
             }
         }
 
+        if let Some(stop) = entry.completion.as_ref().filter(|e| {
+            matches!(e.source.as_str(), "trae" | "trae-cn")
+                && valid(e, now, 7_200_000)
+                && e.data["stopHookActive"] == true
+                && e.data["completedDeliveries"].is_array()
+        }) {
+            facts(session)["completedDeliveries"] = stop.data["completedDeliveries"].clone();
+        }
         let qoder_segment = session["source"] == agent_hud_agents::qoder::QODER.id
             && session["logPath"].as_str().is_some_and(|path| {
                 agent_hud_agents::qoder::events::session_id(std::path::Path::new(path)).is_some()

@@ -17,11 +17,17 @@ struct Session {
     history: Vec<Value>,
 }
 
+struct Record {
+    method: &'static str,
+    params: Value,
+    receipt: Value,
+}
+
 pub struct Demo {
     id: String,
     token: Option<String>,
     sessions: BTreeMap<String, Session>,
-    receipts: BTreeMap<String, Value>,
+    receipts: BTreeMap<String, Record>,
     events: VecDeque<Event>,
     seq: u64,
 }
@@ -36,10 +42,11 @@ impl Demo {
             events: VecDeque::new(),
             seq: 0,
         };
+        let first = demo.next_session();
         demo.sessions.insert(
-            "demo-1".into(),
+            first.clone(),
             Session {
-                id: "demo-1".into(),
+                id: first,
                 title: "Demo session".into(),
                 cwd: None,
                 state: "idle".into(),
@@ -65,20 +72,20 @@ impl Demo {
                 let session = self.session(id)?;
                 Ok(json!({"messages": session.history}))
             }
-            "start" => self.start(params),
-            "send" => self.send(params),
+            "start" => self.deliver("start", params),
+            "send" => self.deliver("send", params),
             "receipt" => {
                 let request = params["requestId"].as_str().unwrap_or_default();
                 self.receipts
                     .get(request)
-                    .cloned()
+                    .map(|record| record.receipt.clone())
                     .ok_or_else(|| AdapterError::new(Code::NotFound, "unknown receipt"))
             }
             "cancel" => {
                 let request = params["requestId"].as_str().unwrap_or_default();
-                if let Some(receipt) = self.receipts.get_mut(request) {
-                    receipt["state"] = json!("cancelled");
-                    return Ok(receipt.clone());
+                if let Some(record) = self.receipts.get_mut(request) {
+                    record.receipt["state"] = json!("cancelled");
+                    return Ok(record.receipt.clone());
                 }
                 Err(AdapterError::new(Code::NotFound, "unknown receipt"))
             }
@@ -94,12 +101,44 @@ impl Demo {
         self.events.drain(..).collect()
     }
 
-    fn start(&mut self, params: Value) -> Result<Value, AdapterError> {
-        let request_id = params["requestId"].as_str().unwrap_or("start").to_owned();
-        if let Some(receipt) = self.receipts.get(&request_id) {
-            return Ok(receipt.clone());
+    fn next_session(&self) -> String {
+        let prefix = if self.id == "custom-demo" {
+            "demo"
+        } else {
+            &self.id
+        };
+        format!("{prefix}-{}", self.sessions.len() + 1)
+    }
+
+    fn deliver(&mut self, method: &'static str, params: Value) -> Result<Value, AdapterError> {
+        let request_id = params["requestId"]
+            .as_str()
+            .filter(|id| !id.trim().is_empty())
+            .ok_or_else(|| AdapterError::new(Code::Protocol, "requestId is required"))?;
+        if let Some(record) = self.receipts.get(request_id) {
+            if record.method != method || record.params != params {
+                return Err(AdapterError::new(Code::Protocol, "conflicting requestId"));
+            }
+            return Ok(record.receipt.clone());
         }
-        let id = format!("demo-{}", self.sessions.len() + 1);
+        let receipt = if method == "start" {
+            self.start(request_id, &params)
+        } else {
+            self.send(request_id, &params)?
+        };
+        self.receipts.insert(
+            request_id.into(),
+            Record {
+                method,
+                params,
+                receipt: receipt.clone(),
+            },
+        );
+        Ok(receipt)
+    }
+
+    fn start(&mut self, request_id: &str, params: &Value) -> Value {
+        let id = self.next_session();
         let text = params["text"].as_str().unwrap_or_default().to_owned();
         let mut session = Session {
             id: id.clone(),
@@ -112,24 +151,15 @@ impl Demo {
             session.history.push(json!({"role":"user","text": text}));
         }
         self.sessions.insert(id.clone(), session);
-        let receipt = json!({
+        json!({
             "requestId": request_id,
             "sessionId": id,
             "state": "started",
-        });
-        self.receipts.insert(request_id, receipt.clone());
-        Ok(receipt)
+        })
     }
 
-    fn send(&mut self, params: Value) -> Result<Value, AdapterError> {
+    fn send(&mut self, request_id: &str, params: &Value) -> Result<Value, AdapterError> {
         let session_id = params["sessionId"].as_str().unwrap_or_default().to_owned();
-        let request_id = params["requestId"].as_str().unwrap_or_default().to_owned();
-        if request_id.is_empty() {
-            return Err(AdapterError::new(Code::Protocol, "requestId is required"));
-        }
-        if let Some(existing) = self.receipts.get(&request_id) {
-            return Ok(existing.clone());
-        }
         let text = params["text"].as_str().unwrap_or_default().to_owned();
         {
             let session = self.session_mut(&session_id)?;
@@ -141,7 +171,6 @@ impl Demo {
             "sessionId": session_id,
             "state": "queued",
         });
-        self.receipts.insert(request_id.clone(), receipt.clone());
         if params["requireReply"] == true {
             let reply = params["replyText"]
                 .as_str()

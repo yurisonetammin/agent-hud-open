@@ -272,13 +272,22 @@ impl LocalClients {
             | Provider::Kimi
             | Provider::Pi
             | Provider::OpenCode => {
-                // Only the session's own completion hook takes it, when a turn
-                // ends; nothing here reaches into the client.
+                // Only the session's own completion hook takes it. An opted-in local
+                // desktop may request an inbox check after enqueueing.
                 hook_session_key(request.provider, &request.session_id)
                     .ok_or_else(|| Failure::InvalidInput("identity".into()))
                     .and_then(|key| {
-                        self.hook_channel()
-                            .leave_asked(&key, request, asked.by, now)
+                        let state = self
+                            .hook_channel()
+                            .leave_asked(&key, request, asked.by, now)?;
+                        if state == DeliveryState::Waiting
+                            && asked.by != By::Remote
+                            && asked.agent != Some("codebuddy")
+                            && !request.session_id.starts_with("codebuddy:")
+                        {
+                            super::desktop_wake::schedule(self.data(), &key, &request.request_id);
+                        }
+                        Ok(state)
                     })
                     .map(|state| {
                         receipt.state = state;

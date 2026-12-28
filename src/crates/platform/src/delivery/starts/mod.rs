@@ -84,11 +84,19 @@ impl StartConfig {
     /// (`QueueRoute::programs`), in the environment it starts sessions in.
     /// None when no Codex is here now.
     pub fn codex_queue(&self) -> Option<QueueRoute> {
+        let mut route = self.codex_query()?;
+        route.applications = self.codex_applications();
+        Some(route)
+    }
+
+    /// Listing projects and models only needs stdio. Scanning desktop
+    /// installations to wake a window can block an otherwise local query.
+    pub(super) fn codex_query(&self) -> Option<QueueRoute> {
         self.codex()?;
         Some(QueueRoute {
             executable: self.codex_executable.clone(),
             environment: environment(self),
-            applications: self.codex_applications(),
+            applications: Vec::new(),
         })
     }
     /// Codex's command line now, looked for at this use, so the path set in

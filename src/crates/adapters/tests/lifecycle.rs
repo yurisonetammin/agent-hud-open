@@ -191,8 +191,8 @@ fn generated_node_adapter_round_trips_and_restarts_in_a_clean_directory() {
     assert!(!hub.owns(id));
     hub.enable(id).unwrap();
     assert_eq!(hub.start_clients(), vec![id]);
-    assert_eq!(hub.sessions()[0]["id"], "demo-1");
-    let send = || hub.send(id, "demo-1", "req", "hello", "m-1", None, true);
+    assert_eq!(hub.sessions()[0]["id"], "custom-clean-1");
+    let send = || hub.send(id, "custom-clean-1", "req", "hello", "m-1", None, true);
     assert_eq!(send().state, "queued");
     assert_eq!(send().state, "queued");
     let replies = hub.take_inbound();
@@ -204,7 +204,7 @@ fn generated_node_adapter_round_trips_and_restarts_in_a_clean_directory() {
     assert!(hub.take_updates(id).is_empty());
     assert_eq!(replies[0].reply_to.as_deref(), Some("m-1"));
     assert_eq!(
-        hub.call(id, "history", json!({"sessionId":"demo-1"}))
+        hub.call(id, "history", json!({"sessionId":"custom-clean-1"}))
             .unwrap()["messages"][0]["text"],
         "hello"
     );
@@ -212,14 +212,33 @@ fn generated_node_adapter_round_trips_and_restarts_in_a_clean_directory() {
         hub.call(id, "receipt", json!({"requestId":"req"})).unwrap()["state"],
         "queued"
     );
+    assert_eq!(hub.start(id, "req-start", "hello", "").state, "started");
+    // An identical request can read its old result. Conflicting requests
+    // cannot borrow a queued or cancelled receipt, even in another session.
+    assert_eq!(send().state, "queued");
+    assert_eq!(hub.start(id, "req", "hello", "").state, "refused");
+    for (target, text, message) in [
+        ("custom-clean-2", "hello", "m-1"),
+        ("custom-clean-1", "changed", "m-1"),
+        ("custom-clean-1", "hello", "m-2"),
+    ] {
+        assert_eq!(
+            hub.send(id, target, "req", text, message, None, true).state,
+            "refused"
+        );
+    }
+    assert!(hub.take_inbound().is_empty());
+    assert!(hub.take_updates(id).is_empty());
+    assert_eq!(hub.sessions().len(), 2);
     assert_eq!(
         hub.call(id, "cancel", json!({"requestId":"req"})).unwrap()["state"],
         "cancelled"
     );
-    assert_eq!(hub.start(id, "req-start", "hello", "").state, "started");
+    assert_eq!(send().state, "refused");
+    assert!(hub.take_inbound().is_empty());
     hub.shutdown();
     let restored = AdapterHub::open(&data);
-    assert_eq!(restored.sessions()[0]["id"], "demo-1");
+    assert_eq!(restored.sessions()[0]["id"], "custom-clean-1");
     restored.settings(&json!({"uninstall":id})).unwrap();
     assert!(restored.start_clients().is_empty());
 }
@@ -237,7 +256,8 @@ fn updates_restore_original_paths_revoke_permissions_and_drop_pending_events() {
     assert!(hub.start_clients().is_empty());
     assert_eq!(hub.start(id, "test", "hi", "").state, "refused");
     assert_eq!(
-        hub.send(id, "demo-1", "req", "hi", "m-2", None, true).state,
+        hub.send(id, "custom-update-1", "req", "hi", "m-2", None, true)
+            .state,
         "refused"
     );
     assert!(hub
@@ -248,7 +268,8 @@ fn updates_restore_original_paths_revoke_permissions_and_drop_pending_events() {
     hub.settings(&json!({"approve":id})).unwrap();
     hub.enable(id).unwrap();
     assert_eq!(
-        hub.send(id, "demo-1", "req", "hi", "m-2", None, true).state,
+        hub.send(id, "custom-update-1", "req", "hi", "m-2", None, true)
+            .state,
         "queued"
     );
     let next = root.path().join("v2");
@@ -267,5 +288,118 @@ fn updates_restore_original_paths_revoke_permissions_and_drop_pending_events() {
     assert_eq!(hub.enable(id).unwrap_err().code, Code::Unapproved);
     hub.settings(&json!({"approve":id})).unwrap();
     hub.enable(id).unwrap();
-    assert_eq!(hub.sessions()[0]["id"], "demo-1");
+    assert_eq!(hub.sessions()[0]["id"], "custom-update-1");
+}
+
+#[test]
+fn rust_adapters_keep_receipts_bound_to_the_operation_and_session() {
+    let root = tempfile::tempdir().unwrap();
+    let hub = AdapterHub::open(root.path().join("data"));
+    for id in ["custom-east", "custom-west"] {
+        let dir = root.path().join(id);
+        fs::create_dir(&dir).unwrap();
+        let manifest = write_manifest(&dir, id, &demo_exe());
+        hub.settings(&json!({"import":manifest})).unwrap();
+        hub.settings(&json!({"approve":id})).unwrap();
+        hub.enable(id).unwrap();
+        let first = format!("{id}-1");
+        let next = format!("{id}-2");
+        let start = || hub.start(id, "start", "task", "");
+        assert_eq!(start().session_id, Some(next.clone()));
+        assert_eq!(start().session_id, Some(next.clone()));
+        assert_eq!(hub.start(id, "start", "other", "").state, "refused");
+        assert_eq!(hub.start(id, " ", "task", "").state, "refused");
+        let send = |to, text| hub.send(id, to, "req", text, "m-1", None, true).state;
+        assert_eq!(send(&first, "ping"), "queued");
+        assert_eq!(send(&first, "ping"), "queued");
+        assert_eq!(send(&next, "ping"), "refused");
+        assert_eq!(send(&first, "different"), "refused");
+        assert_eq!(hub.start(id, "req", "ping", "").state, "refused");
+        let replies = hub.take_inbound();
+        assert_eq!(replies.len(), 1);
+        assert_eq!(replies[0].from_session, first);
+        assert_eq!(replies[0].adapter_id, id);
+        assert_eq!(replies[0].reply_to.as_deref(), Some("m-1"));
+        hub.call(id, "cancel", json!({"requestId":"req"})).unwrap();
+        assert_eq!(send(&first, "ping"), "refused");
+        assert!(hub.take_inbound().is_empty());
+    }
+    assert_eq!(hub.sessions().len(), 4);
+    assert_eq!(hub.reachable("custom-east", "custom-west-1").0, false);
+}
+
+#[test]
+fn two_scaffolds_route_explicit_replies_and_uninstall_independently() {
+    let root = tempfile::tempdir().unwrap();
+    let hub = AdapterHub::open(root.path().join("data"));
+    for id in ["custom-ping", "custom-pong"] {
+        let folder = root.path().join(id);
+        let status = std::process::Command::new("node")
+            .arg(
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../tooling/scaffold-adapter.mjs"),
+            )
+            .arg(id)
+            .arg(&folder)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        hub.settings(&json!({"import":folder.join("manifest.json")}))
+            .unwrap();
+        assert!(hub.enable(id).is_err());
+        hub.settings(&json!({"approve":id})).unwrap();
+        hub.enable(id).unwrap();
+    }
+    assert_eq!(hub.sessions().len(), 2);
+    for (to, from, request, response) in [
+        ("custom-ping", "custom-pong", "req1", "reply1"),
+        ("custom-pong", "custom-ping", "req2", "reply2"),
+    ] {
+        let target = format!("{to}-1");
+        let origin = format!("{from}-1");
+        assert_eq!(hub.reachable(from, &target).0, false);
+        assert_eq!(hub.reachable(to, &target).0, true);
+        for _ in 0..2 {
+            assert_eq!(
+                hub.send(to, &target, request, "hello", request, None, true)
+                    .state,
+                "queued"
+            );
+        }
+        let replies = hub.take_inbound();
+        assert_eq!(replies.len(), 1);
+        let reply = &replies[0];
+        assert_eq!(reply.adapter_id, to);
+        assert_eq!(reply.from_session, target);
+        assert_eq!(reply.reply_to.as_deref(), Some(request));
+        assert_eq!(
+            hub.send(
+                from,
+                &origin,
+                response,
+                &reply.text,
+                response,
+                Some(request),
+                false
+            )
+            .state,
+            "queued"
+        );
+        assert!(hub.take_inbound().is_empty());
+        let history = hub
+            .call(from, "history", json!({"sessionId": origin}))
+            .unwrap();
+        assert_eq!(
+            history["messages"].as_array().unwrap().last().unwrap()["text"],
+            "demo-reply"
+        );
+    }
+    hub.disable("custom-ping").unwrap();
+    assert_eq!(hub.reachable("custom-ping", "custom-ping-1").0, false);
+    assert_eq!(hub.sessions().len(), 1);
+    for id in ["custom-ping", "custom-pong"] {
+        hub.settings(&json!({"uninstall":id})).unwrap();
+    }
+    assert!(hub.sessions().is_empty());
+    assert!(hub.start_clients().is_empty());
 }

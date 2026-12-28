@@ -26,6 +26,16 @@ mod handoffs;
 mod journal;
 mod lifecycle;
 pub use lifecycle::Lifecycle;
+#[cfg(windows)]
+#[path = "desktop_wake_windows.rs"]
+mod desktop_wake;
+#[cfg(not(windows))]
+mod desktop_wake {
+    pub(super) fn opted_in(_: &std::path::Path, _: &str) -> bool {
+        false
+    }
+    pub(super) fn schedule(_: &std::path::Path, _: &str, _: &str) {}
+}
 pub mod kap;
 pub mod models;
 pub mod process;
@@ -98,7 +108,7 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 pub use take_back::TakenBack;
-pub use targets::{takes_messages_on, Capability, ReachableTarget};
+pub use targets::{takes_messages_here, takes_messages_on, Capability, ReachableTarget};
 
 pub type Result<T> = std::result::Result<T, Failure>;
 

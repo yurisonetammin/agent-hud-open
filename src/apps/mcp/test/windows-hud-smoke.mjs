@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import {
   mkdirSync,
+  readdirSync,
   mkdtempSync,
   readFileSync,
   writeFileSync,
@@ -30,31 +31,168 @@ const env = {
 delete env.AGENTHUD_ENGINE;
 delete env.AGENTHUD_MCP_CLIENT;
 const queue = join(data, "hook-channel", "prompts", "cursor--c1");
-const stop = (generation, loop = 0, session = "c1", status = "completed") =>
+const complete = (client, payload) =>
   new Promise((resolve, reject) => {
     const child = execFile(
       exe,
-      ["--completion-hook", "cursor"],
+      ["--completion-hook", client],
       { env, cwd: root, timeout: 15000, windowsHide: true },
       (error, output) => {
         if (error) return reject(error);
         try {
-          resolve(JSON.parse(output).followup_message);
+          resolve(JSON.parse(output));
         } catch (parseError) {
           reject(parseError);
         }
       },
     );
-    child.stdin.end(
-      JSON.stringify({
-        conversation_id: session,
-        generation_id: generation,
-        hook_event_name: "stop",
-        status,
-        loop_count: loop,
-      }),
-    );
+    child.stdin.end(JSON.stringify(payload));
   });
+const stop = async (
+  generation,
+  loop = 0,
+  session = "c1",
+  status = "completed",
+) =>
+  (
+    await complete("cursor", {
+      conversation_id: session,
+      generation_id: generation,
+      hook_event_name: "stop",
+      status,
+      loop_count: loop,
+    })
+  ).followup_message;
+
+async function checkTraeChain(client, session) {
+  const dir = join(data, "hook-channel", "prompts", "trae--" + session);
+  mkdirSync(dir, { recursive: true });
+  const ids = ["m-first-" + client, "m-second-" + client];
+  for (const [i, id] of ids.entries()) {
+    const at = Date.now() - 100 + i;
+    writeFileSync(
+      join(dir, id + ".json"),
+      JSON.stringify({ id, text: id, at, expiresAt: at + 60000 }),
+    );
+  }
+  for (const loop_count of [0, 1, 2]) {
+    const result = await complete(client, {
+      session_id: session,
+      hook_event_name: "Stop",
+      cwd: root,
+      stop_hook_active: loop_count !== 0,
+      loop_count,
+      last_assistant_message: "ok",
+    });
+    assert.equal(result.reason, ids[loop_count]);
+  }
+  const inbox = join(data, "hooks", "inbox");
+  const records = readdirSync(inbox)
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => JSON.parse(readFileSync(join(inbox, file), "utf8")));
+  const receipt = records.find(
+    (r) =>
+      r.source === client &&
+      r.sessionId === client + ":" + session &&
+      r.kind === "completion",
+  );
+  assert.deepEqual(receipt?.data.completedDeliveries, ids);
+  console.log(
+    "PASS",
+    client,
+    "successive Stop receipts across hook processes.",
+  );
+}
+
+async function checkStop(client, session) {
+  const channel = client === "trae-cn" ? "trae" : client;
+  const dir = join(data, "hook-channel", "prompts", channel + "--" + session);
+  mkdirSync(dir, { recursive: true });
+  const id = "m-" + client;
+  const at = Date.now();
+  writeFileSync(
+    join(dir, id + ".json"),
+    JSON.stringify({ id, text: client + " test", at, expiresAt: at + 60000 }),
+  );
+  const run = (session_id) =>
+    complete(client, {
+      session_id,
+      hook_event_name: "Stop",
+      cwd: root,
+      stop_hook_active: false,
+    });
+  assert.deepEqual(await run("wrong"), {});
+  const replies = await Promise.all([run(session), run(session)]);
+  assert.deepEqual(
+    replies.filter((x) => x.decision),
+    [{ decision: "block", reason: client + " test" }],
+  );
+  assert.deepEqual(await run(session), {});
+  assert.ok(existsSync(join(dir, id + ".claim")));
+  console.log(
+    "PASS",
+    client,
+    "Stop: wrong session, competing claims and replay.",
+  );
+}
+
+// Each invocation is a new process. Leave a claim without an acknowledgement
+// to model a crash after reservation. It must never replay on the next Stop.
+async function checkRecovery(client) {
+  const now = Date.now();
+  const run = async (session, turn) => {
+    if (client === "cursor") return stop(turn, 0, session);
+    const result = await complete(client, {
+      session_id: session,
+      hook_event_name: "Stop",
+      cwd: root,
+      stop_hook_active: false,
+    });
+    return result.reason;
+  };
+  const channel = client === "trae-cn" ? "trae" : client;
+  const sessions = [client + "-left", client + "-right"];
+  const path = (session, file) =>
+    join(data, "hook-channel", "prompts", channel + "--" + session, file);
+  for (const session of sessions) {
+    mkdirSync(path(session, "."), { recursive: true });
+    for (const [id, extra] of [
+      ["a-expired", { expiresAt: now - 1 }],
+      ["b-cancel", {}],
+      ["c-crash", {}],
+      ["d-refused", { refused: "disabled" }],
+      ["e-taken", { takenAt: now }],
+      ["f-started", { startedAt: now }],
+      ["g-live", {}],
+    ]) {
+      const text = [client, session, id].join("/");
+      const row = { id, text, at: now, expiresAt: now + 120000, ...extra };
+      writeFileSync(path(session, id + ".json"), JSON.stringify(row));
+    }
+    writeFileSync(path(session, "b-cancel.cancel"), "");
+    writeFileSync(path(session, "c-crash.claim"), "");
+    writeFileSync(path(session, "bad.json"), "{");
+  }
+  const result = await Promise.all(sessions.map((id) => run(id, "same-turn")));
+  assert.deepEqual(
+    result,
+    sessions.map((id) => client + "/" + id + "/g-live"),
+  );
+  for (const id of sessions) {
+    assert.equal(await run(id, "next-turn"), undefined);
+    const read = (key) =>
+      JSON.parse(readFileSync(path(id, key + ".json"), "utf8"));
+    assert.ok(read("a-expired").expiredAt);
+    assert.ok(read("b-cancel").cancelledAt);
+    assert.equal(read("c-crash").takenAt, undefined);
+    assert.ok(read("g-live").startedAt);
+  }
+  console.log(
+    "PASS",
+    client,
+    "two sessions, expiry, cancellation and crash recovery.",
+  );
+}
 try {
   mkdirSync(queue, { recursive: true });
   const now = Date.now();
@@ -91,9 +229,23 @@ try {
   console.log(
     "PASS Cursor fixture: five ordered claims, duplicate processes, wrong session, failed turn, loop limit and restart.",
   );
+  await checkStop("zcode", "z1");
+  await checkStop("workbuddy", "w1");
+  await checkStop("trae", "t1");
+  await checkStop("trae-cn", "t2");
+  await checkTraeChain("trae", "chain1");
+  await checkTraeChain("trae-cn", "chain2");
+  for (const client of ["cursor", "zcode", "workbuddy", "trae", "trae-cn"]) {
+    await checkRecovery(client);
+  }
   for (const args of [
     ["--mcp", "--client", "cursor"],
     ["--mcp", "--client=codex"],
+    ["--mcp", "--client=zcode"],
+    ["--mcp", "--client=workbuddy"],
+    ["--mcp", "--client=opencode"],
+    ["--mcp", "--client=trae"],
+    ["--mcp", "--client=traeCn"],
   ]) {
     const client = new Client({ name: "hud-isolated-smoke", version: "1.0.0" });
     try {

@@ -88,28 +88,44 @@ fn pick(app: &tauri::AppHandle, params: &Value) -> Result<Value, String> {
 /// Chrome's native messaging: each message a 32-bit length in the
 /// machine's byte order, then that much JSON, both ways.
 pub(crate) fn relay(arguments: &[String]) -> Option<i32> {
-    if !arguments
+    let mut origins = arguments
         .iter()
         .skip(1)
-        .any(|argument| argument.starts_with("chrome-extension://"))
-    {
-        return None;
+        .filter(|argument| argument.starts_with("chrome-extension://"));
+    let origin = origins.next()?;
+    if origins.next().is_some() || !super::hosts::origins().any(|known| known == *origin) {
+        return Some(1);
     }
     let socket = agent_hud_runtime::local_tools_directory()
         .map(|data| folder(&data))
         .ok();
-    let mut input = std::io::stdin().lock();
-    let mut output = std::io::stdout().lock();
+    Some(relay_frames(
+        std::io::stdin().lock(),
+        std::io::stdout().lock(),
+        socket.as_deref(),
+    ))
+}
+
+fn relay_frames(mut input: impl Read, mut output: impl Write, socket: Option<&Path>) -> i32 {
     loop {
         let mut length = [0u8; 4];
-        if input.read_exact(&mut length).is_err() {
-            return Some(0);
+        match input.read(&mut length[..1]) {
+            Ok(0) => return 0,
+            Ok(_) => {}
+            Err(_) => return 1,
         }
-        let mut body = vec![0u8; u32::from_ne_bytes(length) as usize];
+        if input.read_exact(&mut length[1..]).is_err() {
+            return 1;
+        }
+        let len = u32::from_ne_bytes(length);
+        if u64::from(len) > agent_hud_runtime::local_tools::REQUEST_LIMIT {
+            return 1;
+        }
+        let mut body = vec![0u8; len as usize];
         if input.read_exact(&mut body).is_err() {
-            return Some(0);
+            return 1;
         }
-        let reply = match (serde_json::from_slice::<Value>(&body), &socket) {
+        let reply = match (serde_json::from_slice::<Value>(&body), socket) {
             (Ok(message), Some(socket)) => request(socket, &message)
                 .unwrap_or_else(|_| json!({ "ok": false, "error": "Agent HUD is not running" })),
             _ => json!({ "ok": false, "error": "The message could not be read" }),
@@ -120,7 +136,49 @@ pub(crate) fn relay(arguments: &[String]) -> Option<i32> {
             .and_then(|_| output.write_all(&bytes))
             .and_then(|_| output.flush());
         if sent.is_err() {
-            return Some(0);
+            return 1;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn relay_rejects_unregistered_or_ambiguous_origins() {
+        assert_eq!(relay(&["hud".into(), "--mcp".into()]), None);
+        let real = super::super::hosts::origins().next().unwrap();
+        for other in [
+            "chrome-extension://unknown/".to_owned(),
+            format!("{real}extra"),
+        ] {
+            assert_eq!(relay(&["hud".into(), other]), Some(1));
+        }
+        assert_eq!(relay(&["hud".into(), real.clone(), real]), Some(1));
+    }
+
+    #[test]
+    fn rejects_partial_or_oversized_frames_and_recovers_at_json_boundaries() {
+        for frame in [&[1, 0][..], &4u32.to_ne_bytes(), &u32::MAX.to_ne_bytes()] {
+            let mut output = Vec::new();
+            assert_eq!(relay_frames(frame, &mut output, None), 1);
+            assert!(output.is_empty());
+        }
+        let mut input = Vec::new();
+        for body in ["{", "{}"] {
+            input.extend((body.len() as u32).to_ne_bytes());
+            input.extend(body.as_bytes());
+        }
+        let mut output = Vec::new();
+        assert_eq!(relay_frames(input.as_slice(), &mut output, None), 0);
+        let mut frames = output.as_slice();
+        for _ in 0..2 {
+            let len = u32::from_ne_bytes(frames[..4].try_into().unwrap()) as usize;
+            let reply: Value = serde_json::from_slice(&frames[4..4 + len]).unwrap();
+            assert_eq!(reply["ok"], false);
+            frames = &frames[4 + len..];
+        }
+        assert!(frames.is_empty());
     }
 }

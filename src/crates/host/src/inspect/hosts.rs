@@ -27,6 +27,13 @@ const EXTENSION_ID: &str = "iihocfnohlhbepcckimekpoioandkpkl";
 /// upload (2026-11-18).
 const STORE_ID: Option<&str> = Some("eaihfcfnoaafgcggajlbegjnfjinkckk");
 
+/// The manifest and the command-line relay must accept the same origins.
+pub(super) fn origins() -> impl Iterator<Item = String> {
+    std::iter::once(EXTENSION_ID)
+        .chain(STORE_ID)
+        .map(|id| format!("chrome-extension://{id}/"))
+}
+
 /// The extension's page in the Chrome Web Store, once it is there.
 pub(crate) fn store_url() -> Option<String> {
     STORE_ID.map(|id| format!("https://chromewebstore.google.com/detail/{id}"))
@@ -51,10 +58,7 @@ pub(super) fn install(executable: &Path) {
         "description": "Agent HUD: sends what the browser extension picks to an agent session",
         "path": executable,
         "type": "stdio",
-        "allowed_origins": std::iter::once(EXTENSION_ID)
-            .chain(STORE_ID)
-            .map(|id| format!("chrome-extension://{id}/"))
-            .collect::<Vec<_>>(),
+        "allowed_origins": origins().collect::<Vec<_>>(),
     });
     let bytes = serde_json::to_vec_pretty(&note).unwrap_or_default();
     for folder in host::folders(&home) {

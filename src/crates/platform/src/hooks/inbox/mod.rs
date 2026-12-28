@@ -9,6 +9,7 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
+mod trae;
 mod watch;
 
 pub(super) use watch::Inbox;
@@ -128,6 +129,9 @@ pub fn record_event(data: &Path, event: &HookEvent) -> Result<(), String> {
         .then(|| lock(&directory, ACCOUNT_LOCK))
         .transpose()?;
     let path = directory.join(format!("{}.json", key(event)));
+    let trae = matches!(event.source.as_str(), "trae" | "trae-cn")
+        && matches!(event.kind.as_str(), "completion" | "session-observation");
+    let _trae_lock = trae.then(|| lock(&directory, ".trae.lock")).transpose()?;
     let old = read(&path).map(|(old, _)| old);
     if old.as_ref().is_some_and(|old| old.at_ms > event.at_ms) {
         return Ok(());
@@ -135,8 +139,11 @@ pub fn record_event(data: &Path, event: &HookEvent) -> Result<(), String> {
     let carried;
     let first = old.as_ref().and_then(|old| first_surface(event, old));
     let title = old.as_ref().and_then(|old| kept_title(event, old));
-    let event = if first.is_some() || title.is_some() {
+    let event = if trae || first.is_some() || title.is_some() {
         let mut next = event.clone();
+        if trae {
+            trae::carry(&directory, &mut next, old.as_ref());
+        }
         if let Some(first) = first {
             next.data["first"] = first;
         }

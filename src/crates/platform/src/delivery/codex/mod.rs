@@ -350,11 +350,31 @@ impl LocalClients {
         request: &SendRequest,
     ) -> Result<Receipt> {
         let data = &self.paths.codex_data;
-        if self.taken_over(Provider::Codex, &request.session_id) {
+        // A thread that was started here may have since been opened by
+        // Desktop or a CLI. Never race that writer with another resume.
+        // Decide before attempting a send, never retry an uncertain send.
+        if self.taken_over(Provider::Codex, &request.session_id)
+            && !queue_for_current_writer(data, target, request)
+        {
             return self.codex.deliver_own(data, target, request, self.timeout);
         }
         self.codex.deliver(data, target, request, self.timeout)
     }
+}
+
+pub(super) fn queue_for_current_writer(
+    data: &Path,
+    target: &SessionTarget,
+    request: &SendRequest,
+) -> bool {
+    matches!(request.operation, Operation::Automatic | Operation::Enqueue)
+        && request.expected_turn_id.is_none()
+        && request.images.is_empty()
+        && refusal(request).is_none()
+        && target
+            .thread_id
+            .as_deref()
+            .is_some_and(|thread| valid_uuid(thread) && thread_open(data, thread))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

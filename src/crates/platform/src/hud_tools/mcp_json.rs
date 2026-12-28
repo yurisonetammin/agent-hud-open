@@ -26,7 +26,7 @@ pub(super) fn turned_off(text: Option<&str>) -> bool {
         return false;
     };
     value["mcpServers"][SERVER_NAME]["disabled"] == true
-        || value["mcp"][SERVER_NAME]["enabled"] == false
+        || opencode_servers(&value)[SERVER_NAME]["enabled"] == false
 }
 
 /// The file's new text with Agent HUD's server added (`Some` executable and
@@ -187,9 +187,18 @@ pub(super) fn edit_zcode(
 }
 
 /// Whether OpenCode's `opencode.json` lists Agent HUD's server under `mcp`.
+pub(super) fn opencode_servers(root: &Value) -> &Value {
+    let mcp = &root["mcp"];
+    if mcp["servers"].is_object() && !mcp["servers"]["type"].is_string() {
+        &mcp["servers"]
+    } else {
+        mcp
+    }
+}
+
 pub(super) fn listed_opencode(text: Option<&str>) -> bool {
     text.and_then(|text| serde_json::from_str::<Value>(text).ok())
-        .is_some_and(|value| value["mcp"][SERVER_NAME].is_object())
+        .is_some_and(|value| opencode_servers(&value)[SERVER_NAME].is_object())
 }
 
 /// Updates OpenCode's `opencode.json`: `mcp.agent-hud` as a local server whose
@@ -207,11 +216,23 @@ pub(super) fn edit_opencode(
         None => Value::Object(Map::new()),
         Some(text) => serde_json::from_str(text).map_err(|_| not_plain(client))?,
     };
+    // v2 groups servers under mcp.servers. v1 also allows an individual
+    // server named "servers", distinguished by its own type.
+    let nested =
+        value["mcp"]["servers"].is_object() && !value["mcp"]["servers"]["type"].is_string();
     let root = value.as_object_mut().ok_or_else(|| not_plain(client))?;
+    let key = if nested { "servers" } else { "mcp" };
+    let root = if nested {
+        root.get_mut("mcp")
+            .and_then(Value::as_object_mut)
+            .ok_or_else(|| not_plain(client))?
+    } else {
+        root
+    };
     match server {
         Some((executable, args)) => {
             let servers = root
-                .entry("mcp")
+                .entry(key)
                 .or_insert_with(|| json!({}))
                 .as_object_mut()
                 .ok_or_else(|| not_plain(client))?;
@@ -240,7 +261,7 @@ pub(super) fn edit_opencode(
             }
         }
         None => {
-            let Some(servers) = root.get_mut("mcp").and_then(Value::as_object_mut) else {
+            let Some(servers) = root.get_mut(key).and_then(Value::as_object_mut) else {
                 return unchanged;
             };
             if servers.remove(SERVER_NAME).is_none() {
@@ -250,4 +271,44 @@ pub(super) fn edit_opencode(
     }
     let bytes = crate::json_text::rewrite(original.map(str::as_bytes), &value).unwrap();
     Ok(Some(String::from_utf8(bytes).unwrap()))
+}
+
+#[cfg(test)]
+#[test]
+fn opencode_preserves_both_schemas_and_other_tools() {
+    for original in [
+        r#"{"mcp":{"servers":{"browse":{"type":"local"}}}}"#,
+        r#"{"mcp":{"servers":{"type":"remote","url":"https://example.org"}}}"#,
+    ] {
+        let added = edit_opencode(
+            "OpenCode",
+            Some(original),
+            Some((Path::new("HUD"), &["--mcp".into()])),
+        )
+        .unwrap()
+        .unwrap();
+        assert!(listed_opencode(Some(&added)));
+        let parsed: Value = serde_json::from_str(&added).unwrap();
+        assert_eq!(
+            opencode_servers(&parsed)[SERVER_NAME]["command"],
+            json!(["HUD", "--mcp"])
+        );
+        let removed = edit_opencode("OpenCode", Some(&added), None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&removed).unwrap(),
+            serde_json::from_str::<Value>(original).unwrap()
+        );
+    }
+}
+
+#[test]
+fn disabled_nested_opencode_server_stays_off() {
+    assert!(turned_off(Some(
+        r#"{"mcp":{"servers":{"agent-hud":{"enabled":false}}}}"#
+    )));
+    assert!(!turned_off(Some(
+        r#"{"mcp":{"servers":{"type":"remote","agent-hud":{"enabled":false}}}}"#
+    )));
 }

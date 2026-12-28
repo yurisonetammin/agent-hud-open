@@ -4,6 +4,54 @@ use super::*;
 
 const NOW: i64 = 1_792_600_000_000;
 
+#[test]
+fn trae_settles_only_the_named_return_in_its_own_session() {
+    let mut world = World::on();
+    world.send(("codex", CODEX), CLAUDE, "Review this");
+    let parent = world
+        .messaging
+        .journal
+        .messages()
+        .next()
+        .unwrap()
+        .id
+        .clone();
+    world.call(
+        Some(("claude", CLAUDE)),
+        "send_message",
+        json!({"reply_to":parent,"text":"Done"}),
+    );
+    let id = {
+        let mut messages = world.messaging.journal.messages_mut();
+        let first = messages.next().unwrap();
+        first.from.client = "trae-cn".into();
+        first.from.session_id = "trae-cn:s".into();
+        let reply = messages.next().unwrap();
+        reply.to = first.from.clone();
+        reply.state = "started".into();
+        reply.asked = false;
+        reply.id.clone()
+    };
+    for (session, receipt, settled) in [
+        ("trae-cn:other", &id, false),
+        ("trae-cn:s", &parent, false),
+        ("trae-cn:s", &id, true),
+    ] {
+        let snapshot = json!({"sessions":[{"source":"trae-cn","id":session,"state":"running",
+            "liveFacts":{"completedDeliveries":[receipt]}}]});
+        let query = world.transcripts.query();
+        let host = Host {
+            snapshot: &snapshot,
+            query: &query,
+            conversations: None,
+        };
+        world.messaging.fly_answers(&host, NOW + 100);
+        let saved = world.messaging.journal.find(&id).unwrap();
+        assert_eq!(saved.answered, settled);
+        assert!(saved.turn.is_none());
+    }
+}
+
 impl World {
     /// The first step of a call named `call` from the Codex session.
     fn begin(&mut self, call: &str, name: &str, arguments: Value) -> Step {

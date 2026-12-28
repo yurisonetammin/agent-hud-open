@@ -89,6 +89,9 @@ pub fn hook_running(language: Language) -> String {
         "Its stop hook hands the message over as the next input when the current turn ends.",
     )
 }
+pub fn agent_window_idle(language: Language) -> String {
+    tr_in(language, "Agent HUD will try an inbox check if this desktop chat is visible and selected with an empty editor. Its stop hook must claim the message within an hour.")
+}
 pub fn hook_idle(language: Language, client: &str) -> String {
     fill(
         &tr_in(language, "Agent HUD does not start a turn in an idle {{client}} session: the message waits for this session's next turn to end, when its stop hook hands it over, and expires if no turn ends within an hour."),

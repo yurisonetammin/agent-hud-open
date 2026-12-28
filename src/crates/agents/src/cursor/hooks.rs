@@ -32,11 +32,11 @@ pub static HOOKS: Hooks = Hooks {
     }),
     origin: None,
     // Cursor's MCP calls name no conversation. Its sessions share the desktop
-    // app, so a `preToolUse` of Agent HUD's messaging tools notes which
-    // conversation is calling (`platform::hooks::call_note`).
+    // app. The native Agent only names the server in beforeMCPExecution.
+    // Keep the legacy generic events too for older clients.
     call_note: Some(CallNote {
         begin: "preToolUse",
-        end: &["postToolUse", "postToolUseFailure"],
+        end: &["afterMCPExecution", "postToolUse", "postToolUseFailure"],
         matcher: CALL_NOTE_MATCHER,
         timeout: 10,
     }),
@@ -291,7 +291,16 @@ mod tests {
         let notes = crate::hooks::configuration::configuration("cursor", "--call-note-hook")
             .unwrap()
             .events;
-        assert_eq!(notes, ["preToolUse", "postToolUse", "postToolUseFailure"]);
+        assert_eq!(
+            notes,
+            [
+                "preToolUse",
+                "beforeMCPExecution",
+                "afterMCPExecution",
+                "postToolUse",
+                "postToolUseFailure"
+            ]
+        );
         assert_eq!(
             session(&json!({"conversation_id":"ca086626-b368-46b5-8492-2c8b493f7e7a"})).as_deref(),
             Some("ca086626-b368-46b5-8492-2c8b493f7e7a")

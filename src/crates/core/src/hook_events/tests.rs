@@ -85,6 +85,28 @@ fn a_qoder_stop_hook_still_completes_a_turn_recorded_by_a_runtime_segment() {
 }
 
 #[test]
+fn trae_finished_return_is_visible_during_the_next_turn() {
+    let at = 1_792_470_000_000i64;
+    let event = |kind: &str, at_ms: i64, data: Value| HookEvent {
+        source: "trae-cn".into(),
+        session_id: "trae-cn:s".into(),
+        kind: kind.into(),
+        at_ms,
+        data,
+    };
+    let mut evidence = HookEvidence::default();
+    evidence.ingest(&[
+        event("completion",at,json!({"turnId":"t","loopCount":1,"stopHookActive":true,"completedDeliveries":["a"]})),
+        event("session-observation",at+1,json!({"startedAtMs":at+1,"state":"running","delivered":"b"})),
+    ],at+2);
+    let row = &evidence.extra_sessions(at + 2, 1, &HashSet::new())[0];
+    assert_eq!(row["state"], "running");
+    assert_eq!(row["liveFacts"]["completedDeliveries"], json!(["a"]));
+    assert_eq!(row["liveFacts"]["delivered"], "b");
+    assert!(row["liveFacts"]["endedAt"].is_null());
+}
+
+#[test]
 fn a_turn_that_asked_for_the_user_waits_past_its_heartbeat() {
     let at = 1_792_470_000_000i64;
     let event = |kind: &str, at: i64, data: Value| HookEvent {

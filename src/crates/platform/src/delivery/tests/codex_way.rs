@@ -104,6 +104,22 @@ fn a_thread_reopened_elsewhere_refuses_takeover_and_controls() {
     std::fs::create_dir_all(&locks).unwrap(); // plain directory
     let lock = std::fs::File::create(locks.join(format!("{THREAD}.lock"))).unwrap();
     lock.lock().unwrap();
+    let destination = target(Provider::Codex);
+    let mut plain = request(Provider::Codex);
+    assert!(codex::queue_for_current_writer(&data, &destination, &plain));
+    plain.permission = Some("explicit".into());
+    assert!(!codex::queue_for_current_writer(
+        &data,
+        &destination,
+        &plain
+    ));
+    plain.permission = None;
+    plain.operation = Operation::Interrupt;
+    assert!(!codex::queue_for_current_writer(
+        &data,
+        &destination,
+        &plain
+    ));
     let refused = codex::deliver_own(
         &data,
         &target(Provider::Codex),

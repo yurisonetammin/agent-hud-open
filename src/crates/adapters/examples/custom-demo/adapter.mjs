@@ -3,14 +3,32 @@
 // would rather ship a script than a binary. The host starts this file only
 // after Settings approval.
 import { createInterface } from "node:readline";
+import { isDeepStrictEqual } from "node:util";
 
 const id = process.env.AGENTHUD_ADAPTER_ID ?? "custom-demo";
 const token = process.env.AGENTHUD_ADAPTER_TOKEN ?? "";
+// HUD routes by session ID. Independent scaffolds must not all own demo-1.
+const prefix = id === "custom-demo" ? "demo" : id;
+const first = `${prefix}-1`;
 const sessions = new Map([
-  ["demo-1", { id: "demo-1", title: "Demo session", state: "idle", history: [] }],
+  [first, { id: first, title: "Demo session", state: "idle", history: [] }],
 ]);
 const receipts = new Map();
 let sequence = 0;
+
+// A replay may return its own receipt only. A reused ID must not turn a
+// different operation, session, message or reply into an apparent success.
+function previous(method, params) {
+  if (typeof params.requestId !== "string" || !params.requestId.trim()) {
+    throw new Error("missing requestId");
+  }
+  const record = receipts.get(params.requestId);
+  if (!record) return;
+  if (method !== record.method || !isDeepStrictEqual(params, record.params)) {
+    throw new Error("conflicting requestId");
+  }
+  return record.receipt;
+}
 
 function reply(id, ok, result, error) {
   const body = ok
@@ -42,8 +60,9 @@ function handle(method, params) {
     case "history":
       return { messages: sessions.get(params.sessionId)?.history ?? [] };
     case "start": {
-      if (receipts.has(params.requestId)) return receipts.get(params.requestId);
-      const sessionId = `demo-${sessions.size + 1}`;
+      const replay = previous(method, params);
+      if (replay) return replay;
+      const sessionId = `${prefix}-${sessions.size + 1}`;
       sessions.set(sessionId, {
         id: sessionId,
         title: "Started demo session",
@@ -51,11 +70,12 @@ function handle(method, params) {
         history: params.text ? [{ role: "user", text: params.text }] : [],
       });
       const receipt = { requestId: params.requestId, sessionId, state: "started" };
-      receipts.set(params.requestId, receipt);
+      receipts.set(params.requestId, { method, params, receipt });
       return receipt;
     }
     case "send": {
-      if (receipts.has(params.requestId)) return receipts.get(params.requestId);
+      const replay = previous(method, params);
+      if (replay) return replay;
       const session = sessions.get(params.sessionId);
       if (!session) throw new Error("unknown session");
       session.history.push({ role: "user", text: params.text ?? "" });
@@ -64,7 +84,7 @@ function handle(method, params) {
         sessionId: params.sessionId,
         state: "queued",
       };
-      receipts.set(params.requestId, receipt);
+      receipts.set(params.requestId, { method, params, receipt });
       process.stdout.write(JSON.stringify({v:1,event:"message",seq:++sequence,params:{sessionId:params.sessionId,requestId:params.requestId,state:"queued"}})+"\n");
       if (params.requireReply) {
         session.history.push({ role: "assistant", text: "demo-reply" });
@@ -84,9 +104,9 @@ function handle(method, params) {
       return receipt;
     }
     case "receipt":
-      return receipts.get(params.requestId) ?? { state: "refused" };
+      return receipts.get(params.requestId)?.receipt ?? { state: "refused" };
     case "cancel": {
-      const receipt = receipts.get(params.requestId);
+      const receipt = receipts.get(params.requestId)?.receipt;
       if (receipt) receipt.state = "cancelled";
       return receipt ?? { state: "refused" };
     }

@@ -217,7 +217,7 @@ impl Client {
         let root: serde_json::Value = serde_json::from_str(&text)
             .map_err(|_| format!("Invalid MCP settings: {}", path.display()))?;
         let entry = match self {
-            Self::OpenCode => &root["mcp"][SERVER_NAME],
+            Self::OpenCode => &mcp_json::opencode_servers(&root)[SERVER_NAME],
             Self::ZCode => &root["mcp"]["servers"][SERVER_NAME],
             _ => &root["mcpServers"][SERVER_NAME],
         };

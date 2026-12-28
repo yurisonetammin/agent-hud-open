@@ -33,6 +33,22 @@ impl Messaging {
                 continue;
             };
             let live = &session["liveFacts"];
+            // A TRAE Stop can already have handed over the next message.
+            // Settle only a consumed return trip. Never invent an answer
+            // or a turn for an outstanding request.
+            if matches!(message.to.client.as_str(), "trae" | "trae-cn")
+                && message.state == "started"
+                && !message.asked
+                && replies.contains(&message.id)
+                && live["completedDeliveries"].as_array().is_some_and(|ids| {
+                    ids.iter()
+                        .any(|id| id.as_str() == Some(message.id.as_str()))
+                })
+            {
+                message.answered = true;
+                changed = true;
+                continue;
+            }
             let began = live["turnStartedAt"]
                 .as_str()
                 .map(transcript::at)

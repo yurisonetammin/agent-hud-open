@@ -166,6 +166,14 @@ impl LocalClients {
     pub fn take_hook_failures(&self) -> Vec<String> {
         crate::hooks::failures::take(&self.data().join("hook-channel"))
     }
+    pub fn desktop_inbox(&self, provider: Provider, session: &str) -> bool {
+        matches!(
+            provider,
+            Provider::Cursor | Provider::ZCode | Provider::WorkBuddy
+        ) && !session.starts_with("codebuddy:")
+            && hook_session_key(provider, session)
+                .is_some_and(|key| super::desktop_wake::opted_in(self.data(), &key))
+    }
     pub fn cursor_deadline(&self, session: &str, request: &str) -> Option<u64> {
         let key = hook_session_key(Provider::Cursor, session)?;
         crate::claude_plugin::ClaudeChannel::new(self.data().join("hook-channel"))

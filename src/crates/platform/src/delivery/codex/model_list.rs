@@ -97,7 +97,7 @@ pub(crate) fn persist_started_thread(
 /// the model its settings name, else the one it marks as its default.
 pub(crate) fn models(config: &StartConfig) -> Result<models::Models> {
     let route = config
-        .codex_queue()
+        .codex_query()
         .ok_or_else(|| Failure::Unavailable("Codex executable".into()))?;
     let mut server = process::StdioServer::open(
         &route.program()?,

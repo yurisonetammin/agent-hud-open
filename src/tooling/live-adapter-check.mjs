@@ -1,83 +1,61 @@
 #!/usr/bin/env node
-// Live M2 check: talk to an isolated Agent HUD over its local tools pipe.
-// Does not touch another HUD's data directory or client Hook/MCP files.
+// Read-only companion to the isolated adapter round trip. Only Settings may
+// approve programs. Never borrow an arbitrary live session as the caller.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import assert from "node:assert/strict";
 
 const data = process.env.AGENTHUD_DATA_DIR;
 const engine = process.env.AGENTHUD_ENGINE;
-const manifest = process.argv[2];
-if (!data || !engine || !manifest) {
-  console.error("Need AGENTHUD_DATA_DIR, AGENTHUD_ENGINE and a manifest path.");
-  process.exit(2);
+const [manifest, messageId] = process.argv.slice(2);
+if (!data || !engine || Boolean(manifest) !== Boolean(messageId)) {
+  throw new Error(
+    "Set AGENTHUD_DATA_DIR and AGENTHUD_ENGINE. Optional arguments: manifest.json message-id",
+  );
 }
 
-function ask(method, params = {}) {
+function ask(method, params) {
   const result = spawnSync(engine, ["--app-channel"], {
-    input: `${JSON.stringify({ id: 1, method, params })}\n`,
+    input: JSON.stringify({ id: 1, method, params }) + "\n",
     encoding: "utf8",
-    env: process.env,
     timeout: 45000,
   });
-  if (result.status !== 0) {
-    throw new Error(result.stderr || `engine exited ${result.status}`);
-  }
-  const line = result.stdout.trim().split(/\n/).filter(Boolean).at(-1);
-  const body = JSON.parse(line);
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, result.stderr);
+  const body = JSON.parse(result.stdout.trim().split(/\r?\n/).at(-1));
   if (body.error) throw new Error(JSON.stringify(body.error));
   return body.result;
 }
 
-function host(name, args, caller) {
-  return ask("host_tool", {
-    name,
-    arguments: args,
-    caller,
-    call: `${name}-${Date.now()}`,
-  });
+const catalog = ask("custom_agents", { catalog: true });
+assert.ok(Array.isArray(catalog) && catalog.length > 0);
+if (!manifest) {
+  for (const { agentKey, capabilities } of catalog) {
+    const { send, receive, reply } = capabilities;
+    console.log(JSON.stringify({ agentKey, send, receive, reply }));
+  }
+} else {
+  const { id } = JSON.parse(readFileSync(manifest, "utf8"));
+  assert.match(id, /^custom-[a-z0-9]+(-[a-z0-9]+)*$/);
+  const target = catalog.find((row) => row.agentKey === id);
+  assert.ok(target && !target.builtin && target.capabilities.reply);
+  const path = join(data, "messaging", "messages.json");
+  const { messages } = JSON.parse(readFileSync(path, "utf8"));
+  const sent = messages.find((row) => row.id === messageId);
+  assert.equal(sent?.to.client, id);
+  const replies = messages.filter((row) => row.replyTo === messageId);
+  assert.equal(replies.length, 1, "Expected exactly one explicit reply");
+  const [reply] = replies;
+  assert.equal(reply.id, sent.repliedBy);
+  for (const key of ["client", "sessionId"]) {
+    assert.equal(reply.from[key], sent.to[key]);
+    assert.equal(reply.to[key], sent.from[key]);
+  }
+  for (const row of [sent, reply]) {
+    assert.ok(["queued", "started"].includes(row.state), row.state);
+  }
+  console.log(
+    JSON.stringify({ id, messageId, replyId: reply.id, state: reply.state }),
+  );
 }
-
-mkdirSync(data, { recursive: true });
-const evidence = { steps: [] };
-
-function record(step, value) {
-  evidence.steps.push({ step, at: new Date().toISOString(), value });
-  console.log(JSON.stringify({ step, value }, null, 2));
-}
-
-record("host_tools", ask("host_tools"));
-record("import", ask("custom_agents", { import: manifest }));
-record("approve", ask("custom_agents", { approve: "custom-demo" }));
-record("enable", ask("custom_agents", { enable: "custom-demo" }));
-
-const listed = host("list_sessions", {}, null);
-record("list_sessions", listed);
-const demo = (listed.sessions ?? []).find(
-  (row) => row.client === "custom-demo",
-);
-if (!demo) throw new Error("demo adapter session was not listed");
-const sender = (listed.sessions ?? []).find(
-  (row) => row.client !== "custom-demo" && row.self !== true && row.id,
-);
-if (!sender) throw new Error("no sender session was listed");
-
-const sent = host(
-  "send_message",
-  { to: demo.id, text: "M2 live adapter check: please reply." },
-  { client: sender.client, sessionId: sender.id, turnId: null },
-);
-record("send_message", sent);
-if (sent.delivered !== true) {
-  throw new Error(`send was not delivered: ${JSON.stringify(sent)}`);
-}
-
-const journalPath = join(data, "messaging", "messages.json");
-if (!existsSync(journalPath)) throw new Error("journal missing");
-const journal = JSON.parse(readFileSync(journalPath, "utf8"));
-const messages = journal.messages ?? journal;
-record("journal", messages);
-writeFileSync(
-  join(data, "m2-live-adapter-check.json"),
-  `${JSON.stringify(evidence, null, 2)}\n`,
-);

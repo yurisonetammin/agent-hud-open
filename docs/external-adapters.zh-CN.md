@@ -29,3 +29,25 @@ JavaScript 参考实现：`src/crates/adapters/examples/custom-demo/adapter.mjs`
 ## 更新与回退
 
 建议保留每个版本的独立目录。在清单路径输入新版本的 manifest.json，对同一 ID 点更新，检查入口和权限后重新核准并启用。点撤销恢复上一个版本的登记，也需重新核准。回退不会恢复被原地覆盖或删除的脚本和程序。测试按钮使用一次性进程检查未启用的适配器，保持其原有启用状态。事件序号在单个进程中应严格递增。
+
+## 同时接入多个示例
+
+Rust 和 Node 示例均按适配器隔离会话。请求标识仅能重放同一方法和相同参数，复用标识更换操作或参数会被拒绝。进程内缓存不提供跨重启幂等保证。运行 `cargo test --locked -p agent-hud-adapters --test lifecycle` 复核 Rust 示例。保留默认示例的 `demo-1`，其他脚手架在会话 ID 里带适配器名，例如 `custom-ping-1` 和 `custom-pong-1`。在仓库根目录运行下列测试，生成器会在临时目录里建立两个示例，并用真实 Node 子进程检查双向回信、重复请求、会话隔离、禁用与卸载。
+
+```powershell
+cargo test --locked -p agent-hud-adapters --test lifecycle two_scaffolds_route_explicit_replies_and_uninstall_independently
+```
+
+### 只读检查本地 HUD
+
+Node 模板只在同一进程内复用同一操作和完全相同参数的回执。重复使用请求 ID 改变操作、正文、会话、消息 ID 或回信关联会被拒绝。取消后不能再拿原请求当作新发送。生产适配器需要自行持久化去重记录和状态，才能在重启后继续保证幂等。
+
+`src/tooling/live-adapter-check.mjs` 只查询目录和已存在的消息记录。旧版脚本尝试从本地工具管道启动适配器，当前宿主只允许在设置窗口完成导入、核准、启用和卸载。检查脚本不会冒用列表里的其他会话发件。先按上面的流程启用示例，并从自己的专用测试会话发送要求回信的消息。
+
+```powershell
+$env:AGENTHUD_DATA_DIR = Join-Path $HOME '.agenthud/data'
+$env:AGENTHUD_ENGINE = (Resolve-Path './bin/m1-live/agent-hud-engine.exe').Path
+node src/tooling/live-adapter-check.mjs
+```
+
+若 HUD 在其他位置，请使用该实例的数据目录及引擎路径。给命令追加已启用的 `manifest.json` 路径和原始消息 ID 可核对显式回信。结果中的 `queued` 只代表已入队，实际执行须另查收件记录。

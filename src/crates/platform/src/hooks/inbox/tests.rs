@@ -6,6 +6,64 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 #[test]
+fn trae_only_confirms_consecutive_stop_handoffs() {
+    for source in ["trae", "trae-cn"] {
+        let root = tempfile::tempdir().unwrap();
+        let directory = root.path().join("data");
+        crate::os::private_directory(&directory).unwrap();
+        let base = now_ms() - 20_000;
+        let note = |kind: &str, offset: i64, data| {
+            let event = HookEvent {
+                source: source.into(),
+                session_id: "s".into(),
+                at_ms: base + offset,
+                kind: kind.into(),
+                data,
+            };
+            record_event(&directory, &event).unwrap();
+            read(
+                &directory
+                    .join("hooks/inbox")
+                    .join(format!("{}.json", key(&event))),
+            )
+            .unwrap()
+            .0
+            .data
+        };
+        let stop = |at: i64, count: u64| {
+            note(
+                "completion",
+                at,
+                json!({"loopCount": count, "stopHookActive":count > 0,"completedDeliveries":["injected"]}),
+            )
+        };
+        let handoff = |at: i64, id: &str| note("session-observation", at, json!({"delivered":id}));
+        assert!(stop(0, 0)["completedDeliveries"].is_null());
+        handoff(1, "first");
+        assert_eq!(stop(10, 1)["completedDeliveries"], json!(["first"]));
+        handoff(11, "second");
+        for i in 12..15 {
+            note("session-observation", i, json!({"postToolUse":true}));
+        }
+        assert_eq!(
+            stop(20, 2)["completedDeliveries"],
+            json!(["first", "second"])
+        );
+        handoff(21, "third");
+        note("session-observation", 22, json!({"state":"running"}));
+        assert_eq!(
+            stop(30, 3)["completedDeliveries"],
+            json!(["first", "second"])
+        );
+        handoff(31, "fourth");
+        assert!(stop(40, 0)["completedDeliveries"].is_null());
+        assert!(stop(50, 1)["completedDeliveries"].is_null());
+        handoff(51, "fifth");
+        assert!(stop(60, 3)["completedDeliveries"].is_null());
+    }
+}
+
+#[test]
 fn a_session_record_keeps_its_first_surface() {
     let root = tempfile::tempdir().unwrap();
     let data = root.path();

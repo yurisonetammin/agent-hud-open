@@ -1371,6 +1371,7 @@
   "{{change}} vs {{compared}}": "比{{compared}} {{change}}",
   "{{client}} loads it by itself within seconds, open sessions included. Open {{client}} to use it.": "{{client}} 会在几秒内自动加载，已经打开的会话也一样。打开 {{client}} 即可使用。",
   "{{client}} offers no model named {{model}}; list_models lists the ones it does.": "{{client}} 没有名为 {{model}} 的模型；list_models 会列出它提供的模型。",
+  "Agent HUD will try an inbox check if this desktop chat is visible and selected with an empty editor. Its stop hook must claim the message within an hour.": "已为此桌面对话开启唤醒。对话选中、可见且输入框为空时，HUD 会尝试发起收件检查。仍需停止钩子在一小时内领取消息。",
   "Agent HUD does not start a turn in an idle {{client}} session: the message waits for this session's next turn to end, when its stop hook hands it over, and expires if no turn ends within an hour.": "Agent HUD 不会让空闲的 {{client}} 会话开始新一轮：消息会等到这个会话下一轮结束时由停止钩子交给它；一小时内没有轮次结束就过期。",
   "{{client}} sessions cannot be steered; send it with delivery queue to have it taken as a new turn.": "{{client}} 会话不能插话；改用 delivery queue 发送，它会作为新的一轮收到。",
   "{{client}}'s desktop app runs a new session in the model chosen in the app, so a start here cannot name one. Leave model out.": "{{client}} 桌面版会用它里面选好的模型跑新会话，所以在这里新开会话不能指定模型。去掉 model 即可。",

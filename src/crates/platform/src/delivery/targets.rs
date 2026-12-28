@@ -264,6 +264,8 @@ impl LocalClients {
                     {
                         Cow::Borrowed("A rewake hook waits in the session and hands it over at once, even while the session is idle")
                     }
+                    provider if self.desktop_inbox(provider, &target.session_id) =>
+                        Cow::Borrowed("Agent HUD can request an inbox check in the selected, visible desktop chat with an empty editor. Its stop hook still has to claim the message."),
                     provider if provider.uses_hook_channel() => Cow::Borrowed(
                         "Waits for the session's own stop hook, which hands it over when one of its turns ends",
                     ),
@@ -315,6 +317,10 @@ pub fn takes_messages_on(client: &str, os: agent_hud_agents::Os) -> bool {
         return false;
     };
     !provider.uses_hook_channel() || client_hook_supported_on(client, provider, os)
+}
+
+pub fn takes_messages_here(client: &str) -> bool {
+    takes_messages_on(client, crate::os::OS)
 }
 
 fn hook_capability(provider: Provider) -> Capability {

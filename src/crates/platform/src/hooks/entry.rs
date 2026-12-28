@@ -174,7 +174,9 @@ pub(super) fn handle_around(
         let begin = agent_hud_agents::hooks::hooks_by_id(source)
             .and_then(|hooks| hooks.call_note.as_ref())
             .map(|note| note.begin);
-        if payload["hook_event_name"].as_str() == begin {
+        if payload["hook_event_name"].as_str() == begin
+            || (source == "cursor" && payload["hook_event_name"] == "beforeMCPExecution")
+        {
             super::call_note::record(
                 data,
                 source,
@@ -233,6 +235,12 @@ pub(super) fn handle_around(
             && crate::delivery::Provider::parse(source).is_some_and(|p| p.uses_hook_channel());
         let parents = if turn { parents() } else { Vec::new() };
         super::completion::mark_stop(&mut event, &parents);
+        if matches!(source.as_str(), "trae" | "trae-cn")
+            && event.kind == "session-observation"
+            && payload["hook_event_name"] == "PostToolUse"
+        {
+            event.data["postToolUse"] = json!(true);
+        }
         // The processes the client ran this hook from: the one that also
         // starts Agent HUD's MCP relay names the session of an MCP call
         // (`host::tools`), for clients whose calls carry no session.

@@ -229,7 +229,11 @@ fn a_folder_two_projects_cover_alike_is_not_offered_to_codex() {
 fn offers_answer_from_the_last_catalog_and_read_codex_behind_them() {
     let fixture = StartFixture::new();
     let config = fixture.config();
-    // Nothing at the Codex path, so the read behind the offers fails fast.
+    // The stand-in cannot start a server. A query must not discover desktop
+    // programs on the test machine to wake a window.
+    let query = config.codex_query().unwrap();
+    assert!(query.applications.is_empty());
+    assert_eq!(query.executable, config.codex_executable);
     let catalog = super::super::codex_host::ProjectCatalog::default();
     let (first, _) = catalog.offered(&config);
     assert!(first.unwrap().is_empty());

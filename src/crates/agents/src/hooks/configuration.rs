@@ -47,6 +47,7 @@ pub fn configuration(source_name: &str, flag: &str) -> Result<HookConfiguration,
         },
         "--call-note-hook" => match &hooks.call_note {
             Some(note) => std::iter::once(note.begin)
+                .chain((source == "cursor").then_some("beforeMCPExecution"))
                 .chain(note.end.iter().copied())
                 .collect(),
             None => return Err("This client does not support the requested hook".into()),
