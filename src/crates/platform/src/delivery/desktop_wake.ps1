@@ -27,6 +27,8 @@ public class DeskTest {
 [DllImport("user32.dll")]public static extern uint GetClipboardSequenceNumber();
 [DllImport("user32.dll")]public static extern bool SetForegroundWindow(IntPtr w);
 [DllImport("user32.dll")]public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")]public static extern IntPtr WindowFromPoint(long point);
+[DllImport("user32.dll")]public static extern IntPtr GetAncestor(IntPtr hwnd,uint flags);
 [DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);
 [DllImport("user32.dll")]public static extern void mouse_event(uint flags,int x,int y,int data,UIntPtr extra);
 [DllImport("user32.dll")]public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr handle);
@@ -158,11 +160,27 @@ function Read-Editor {
         $emptySend.Count -eq 1 -and !$emptySend[0].Current.IsEnabled) {return ''}
     return $content
 }
+function Test-SendTarget($target,$x,$y) {
+    # UIA can see a transparent overlay that native mouse hit testing skips.
+    # Require the original, still enabled Send control and the actual input window.
+    $native = [DeskTest]::WindowFromPoint(([long]$y -shl 32) -bor ([long]$x -band 4294967295L))
+    return ($client -eq 'workbuddy' -and $emptySend.Count -eq 1 -and
+        [DeskTest]::GetAncestor($native,2).ToInt32() -eq $h -and
+        $target.Current.ProcessId -eq $w.Current.ProcessId -and
+        $target.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and
+        $target.Current.Name -in '发送','Send' -and $target.Current.IsEnabled -and
+        !$target.Current.IsOffscreen -and $target.Current.BoundingRectangle -eq $emptySend[0].Cached.BoundingRectangle -and
+        $target.Current.BoundingRectangle.Contains($x,$y))
+}
 function Invoke-At($x,$y,$target,$button) {
     $script:point = [Drawing.Point]::new($x,$y)
     if (![DeskTest]::SetCursorPos($x,$y)) {throw 'pointer unavailable'}
     Start-Sleep -Milliseconds 120
     $hit = [Windows.Automation.AutomationElement]::FromPoint([Windows.Point]::new($x,$y))
+    $sending = $client -eq 'workbuddy' -and $target.Current.ControlType -eq [Windows.Automation.ControlType]::Button
+    if ($sending -and $hit -and $hit.Current.ProcessId -ne $w.Current.ProcessId -and (Test-SendTarget $target $x $y)) {
+        $hit = $target
+    }
     $pane = $target.Current.ControlType -eq [Windows.Automation.ControlType]::Edit -and $hit.Current.ControlType -eq [Windows.Automation.ControlType]::Pane -and
         $hit.Current.ProcessId -eq $w.Current.ProcessId -and $hit.Current.BoundingRectangle.Width -ge $bounds.Width - 40 -and
         $target.Current.BoundingRectangle.Contains($x,$y) -and !$target.Current.IsOffscreen
@@ -175,6 +193,10 @@ function Invoke-At($x,$y,$target,$button) {
     if (!$hit -or $hit.Current.ProcessId -ne $w.Current.ProcessId -or [Windows.Forms.Cursor]::Position -ne $point -or
         (!$pane -and ![Windows.Automation.Automation]::Compare($hit,$target))) {throw 'pointer moved'}
     if ($target.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and (Read-Editor) -cne $wake) {throw 'draft changed'}
+    if ($sending) {
+        Assert-Editor
+        if (!(Test-SendTarget $target $x $y) -or [Windows.Forms.Cursor]::Position -ne $point) {throw 'send target changed'}
+    }
     [DeskTest]::mouse_event($button,0,0,0,[UIntPtr]::Zero)
     Start-Sleep -Milliseconds 95
     [DeskTest]::mouse_event(($button * 2),0,0,0,[UIntPtr]::Zero)
@@ -228,7 +250,7 @@ function Send-Signal {
     if ($client -eq 'workbuddy') {
         Assert-Editor
         $box = $emptySend[0].Cached.BoundingRectangle
-        $btn = [Windows.Automation.AutomationElement]::FromPoint([Windows.Point]::new(($box.Left + $box.Width/2),($box.Top + $box.Height/2)))
+        $btn = $emptySend[0]
         if ($btn.Current.ProcessId -ne $w.Current.ProcessId -or $btn.Current.ControlType -ne [Windows.Automation.ControlType]::Button -or
             $btn.Current.IsOffscreen -or !$btn.Current.IsEnabled -or $btn.Current.Name -notin '发送','Send' -or (Read-Editor) -cne $wake) {throw 'no send action'}
         try {
