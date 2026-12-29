@@ -9,7 +9,7 @@ impl Server {
             "tools",
             REQUEST_LIMIT as usize,
             RESPONSE_LIMIT as usize,
-            Arc::new(move |request, active| Some(handler(request, active))),
+            Arc::new(move |request, active, _| Some(handler(request, active))),
         )
         .map(Self)
     }

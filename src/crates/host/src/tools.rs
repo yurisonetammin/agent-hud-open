@@ -215,6 +215,61 @@ fn handle(
     }
     match method {
         "snapshot" => return Ok(published.as_ref().clone()),
+        "workbench_inboxes" => {
+            let project = params["project"].as_str().ok_or("Project required")?;
+            return owners
+                .messages
+                .get()
+                .ok_or("Application data is loading")?
+                .as_user(|messaging, host| {
+                    messaging.workbench_inboxes(host, std::path::Path::new(project))
+                });
+        }
+        "workbench_delivery" => {
+            return owners
+                .messages
+                .get()
+                .ok_or("Application data is loading")?
+                .as_user(|messaging, host| messaging.workbench_delivery(host, &params))?;
+        }
+        "workbench_exchanges" => {
+            let preferences = agent_hud_messaging::Preferences::read(&published["settings"]);
+            if !preferences.enabled {
+                return Err("Agent messaging disabled".into());
+            }
+            let project = params["project"]
+                .as_str()
+                .filter(|p| std::path::Path::new(p).is_absolute())
+                .ok_or("Project required")?;
+            let mut counts = std::collections::HashMap::new();
+            let sessions = published["sessions"]
+                .as_array()
+                .ok_or("Sessions unavailable")?;
+            for id in sessions.iter().filter_map(|s| s["id"].as_str()) {
+                *counts.entry(id).or_insert(0usize) += 1;
+            }
+            let ids = sessions
+                .iter()
+                .filter(|s| {
+                    s["cwd"].as_str().is_some_and(|cwd| {
+                        std::path::Path::new(cwd) == std::path::Path::new(project)
+                    })
+                })
+                .filter(|s| {
+                    s["clientId"]
+                        .as_str()
+                        .or_else(|| s["source"].as_str())
+                        .is_some_and(|client| preferences.takes_agents(client))
+                })
+                .filter_map(|s| s["id"].as_str())
+                .filter(|id| !id.is_empty() && counts.get(id) == Some(&1))
+                .collect();
+            return Ok(owners
+                .messages
+                .get()
+                .ok_or("Application data is loading")?
+                .exchange_metadata(&ids));
+        }
         "get_hud_screenshot" => return super::picture::capture(app, params),
         _ => {}
     }

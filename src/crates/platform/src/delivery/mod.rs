@@ -159,7 +159,10 @@ pub const NO_TURN_TO_STEER: &str = "No turn is in progress to steer";
 pub use agent_hud_agents::access::{route, Access, Basis, By, Closed, Route, Use, Why};
 use asked::{check_open, closed_entirely, closed_for_all, closed_notice};
 pub use asked::{closed, Asked};
-pub use provider::{wakes_idle, Abilities, Client, Idle, Provider, Starts, Takes};
+pub use provider::{
+    native_routes, native_routes_on, wakes_idle, Abilities, Client, Idle, NativeRoutes, Provider,
+    Starts, Takes,
+};
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]

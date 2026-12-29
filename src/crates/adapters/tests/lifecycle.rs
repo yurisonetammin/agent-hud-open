@@ -55,11 +55,28 @@ fn enable_without_approval_is_refused_and_demo_round_trips() {
     let hub = AdapterHub::open(&data);
     let manifest = write_manifest(root.path(), "custom-demo", &demo_exe());
     hub.settings(&json!({"import": manifest})).unwrap();
+    let check_catalog = |enabled: bool| {
+        let catalog = hub.catalog();
+        let mut matches = catalog
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| row["agentKey"] == "custom-demo");
+        let row = matches.next().unwrap();
+        assert!(matches.next().is_none());
+        assert_eq!(row["builtin"], false);
+        for feature in ["list", "history", "start", "send", "receive", "reply"] {
+            assert_eq!(row["capabilities"][feature], enabled, "{feature}");
+        }
+    };
+    check_catalog(false);
     let err = hub.enable("custom-demo").unwrap_err();
     assert_eq!(err.code, Code::Unapproved);
 
     hub.settings(&json!({"approve": "custom-demo"})).unwrap();
+    check_catalog(false);
     hub.settings(&json!({"enable": "custom-demo"})).unwrap();
+    check_catalog(true);
     assert!(hub.owns("custom-demo"));
     let sessions = hub.sessions();
     assert_eq!(sessions[0]["id"], "demo-1");
@@ -77,7 +94,15 @@ fn enable_without_approval_is_refused_and_demo_round_trips() {
     assert_eq!(started.state, "started");
     assert!(started.session_id.is_some());
 
+    hub.disable("custom-demo").unwrap();
+    check_catalog(false);
     hub.settings(&json!({"uninstall": "custom-demo"})).unwrap();
+    assert!(hub
+        .catalog()
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|row| row["agentKey"] != "custom-demo"));
     assert!(!hub.owns("custom-demo"));
     assert!(hub.sessions().is_empty());
 }

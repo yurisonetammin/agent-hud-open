@@ -169,9 +169,9 @@ impl LocalClients {
     pub fn desktop_inbox(&self, provider: Provider, session: &str) -> bool {
         matches!(
             provider,
-            Provider::Cursor | Provider::ZCode | Provider::WorkBuddy
+            Provider::Cursor | Provider::ZCode | Provider::WorkBuddy | Provider::Trae
         ) && !session.starts_with("codebuddy:")
-            && hook_session_key(provider, session)
+            && desktop_key(provider, session)
                 .is_some_and(|key| super::desktop_wake::opted_in(self.data(), &key))
     }
     pub fn cursor_deadline(&self, session: &str, request: &str) -> Option<u64> {
@@ -182,6 +182,20 @@ impl LocalClients {
     pub(super) fn hook_channel(&self) -> ClaudeChannel {
         ClaudeChannel::new(self.data().join("hook-channel"))
     }
+}
+
+// TRAE editions share a Stop queue format but must not wake each other's windows.
+pub(super) fn desktop_key(provider: Provider, value: &str) -> Option<String> {
+    if provider == Provider::Trae {
+        let (edition, session) = value.split_once(':')?;
+        return (matches!(edition, "trae" | "trae-cn")
+            && session.len() == 24
+            && session
+                .bytes()
+                .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()))
+        .then(|| format!("{edition}--{session}"));
+    }
+    hook_session_key(provider, value)
 }
 
 pub fn hook_session_key(provider: Provider, value: &str) -> Option<String> {

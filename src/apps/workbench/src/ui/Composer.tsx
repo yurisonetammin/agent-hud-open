@@ -1,11 +1,14 @@
-// The writing controls, all disabled in this phase. Each says why: this
-// page sends nothing yet, and where the host also says no, the host's
-// reason. What the host did not list counts as unavailable.
+import { QueueMessage } from "./QueueMessage.tsx";
 import type { Capability, Session } from "@agent-hud/protocol/workbench";
 import type { Language } from "../text/language.ts";
 import type { Key } from "../text/messages.ts";
 import { named, sessionCapability } from "../text/terms.ts";
-import { useLanguage, useT, useWorkbenchState } from "./context.tsx";
+import {
+  useLanguage,
+  useT,
+  useWorkbenchState,
+  useWorkbench,
+} from "./context.tsx";
 import type { T } from "./context.tsx";
 
 /** Why a control stays disabled, from the host's own word for the session. */
@@ -34,7 +37,22 @@ export function Composer() {
   const t = useT();
   const language = useLanguage();
   const view = state.session;
+  const { demo } = useWorkbench();
   if (!view) return null;
+  if (
+    !demo &&
+    state.me?.scopes.includes("send") &&
+    view.detail &&
+    view.detail.sessionKey === view.sessionKey &&
+    sessionCapability(view.detail, "send")
+  )
+    return (
+      <QueueMessage
+        key={state.me.deviceId + ":" + view.sessionKey}
+        me={state.me}
+        session={view.detail}
+      />
+    );
   return (
     <section
       className="border-t px-4 py-2"

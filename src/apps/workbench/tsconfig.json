@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "contract", "test", "vite.config.ts"]
+  "include": ["src", "contract", "host", "test", "vite.config.ts"]
 }

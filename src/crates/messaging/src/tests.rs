@@ -918,6 +918,33 @@ fn start_session_offers_the_open_clients_the_table_lets_agents_start() {
 }
 
 #[test]
+fn workbench_limits_exchange_metadata_to_both_endpoints() {
+    let mut world = World::on();
+    world.check_in(QUIET);
+    let sent = world.send(("claude", CLAUDE), CODEX, "private body");
+    let hidden = world.send(("claude", CLAUDE), QUIET, "hidden");
+    let ids = [CLAUDE, CODEX].into_iter().collect();
+    let items = world.messaging.exchange_metadata(&ids);
+    assert_eq!(items.as_array().unwrap().len(), 1);
+    assert_eq!(items[0]["id"], sent["id"]);
+    for denied in [
+        "private body",
+        "title",
+        "fingerprint",
+        "reason",
+        hidden["id"].as_str().unwrap(),
+    ] {
+        assert!(!items.to_string().contains(denied));
+    }
+    assert_eq!(
+        world
+            .messaging
+            .exchange_metadata(&[CODEX].into_iter().collect()),
+        json!([])
+    );
+}
+
+#[test]
 fn the_outbox_lists_this_sessions_own_sends_newest_first() {
     let mut world = World::on();
     world.check_in(QUIET);

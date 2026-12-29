@@ -1,6 +1,61 @@
 //! The clients Agent HUD can hand a message to, and how each takes one.
 use serde::{Deserialize, Serialize};
 
+/// Static routes for a *client*, not evidence that any session is reachable.
+/// Keep this projection in the driver so the host and W02 test use the same rules.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NativeRoutes {
+    pub delivery: &'static str,
+    pub idle_route: &'static str,
+    pub call_note: bool,
+    pub start: bool,
+}
+
+pub fn native_routes(client: &str) -> Option<NativeRoutes> {
+    native_routes_on(client, crate::os::OS)
+}
+
+pub fn native_routes_on(client: &str, os: agent_hud_agents::Os) -> Option<NativeRoutes> {
+    // Desktop shares the thread transport, but isn't a separate start target.
+    let driver = if client == "codex-desktop" {
+        "codex"
+    } else {
+        client
+    };
+    let provider = Provider::parse(driver)?;
+    let brand = agent_hud_agents::brand::by_id(provider.as_str())?;
+    let kind = match client {
+        "codex-desktop" | "qoder-work" => Client::Other,
+        _ => Client::Cli,
+    };
+    let row = of_brand(brand, kind, os);
+    let receives = super::takes_messages_on(driver, os);
+    let delivery = match (receives, row.takes) {
+        (false, _) => "none",
+        (_, Takes::Plugin) => "plugin",
+        (_, Takes::StopHook) => "turnEnd",
+        (_, Takes::Observer) => "observer",
+        (_, Takes::App) => "queue",
+    };
+    let idle_route = match (receives, row.idle) {
+        (false, _) => "none",
+        (_, Idle::Same) => "same",
+        (_, Idle::Rewake) => "rewake",
+        (_, Idle::Acp) => "acp",
+        (_, Idle::Nothing) => "turnEndOnly",
+    };
+    Some(NativeRoutes {
+        delivery,
+        idle_route,
+        call_note: provider.notes_calls()
+            && crate::hooks::launches_on(client, os)
+            && agent_hud_agents::hooks::hooks_by_id(client)
+                .is_some_and(|hooks| hooks.call_note.is_some()),
+        start: client == driver && row.starts == Starts::Agents,
+    })
+}
+
 #[derive(Clone, Copy, Debug, Hash, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Provider {
@@ -119,7 +174,10 @@ impl Provider {
     /// and environment name no session and whose sessions share one relay
     /// process.
     pub fn notes_calls(self) -> bool {
-        matches!(self, Self::WorkBuddy | Self::ZCode | Self::Cursor)
+        matches!(
+            self,
+            Self::WorkBuddy | Self::ZCode | Self::Cursor | Self::Trae
+        )
     }
     /// Whether a message may go into the session's turn in progress
     /// (`Abilities::steer`).
@@ -371,7 +429,10 @@ mod tests {
         let hooks = [Cursor, Trae, WorkBuddy, ZCode, Qoder, Kimi, Pi, OpenCode];
         assert_eq!(with(Provider::uses_hook_channel), hooks);
         assert_eq!(with(Provider::uses_observer), [Pi, OpenCode]);
-        assert_eq!(with(Provider::notes_calls), [Cursor, WorkBuddy, ZCode]);
+        assert_eq!(
+            with(Provider::notes_calls),
+            [Cursor, Trae, WorkBuddy, ZCode]
+        );
         assert_eq!(with(Provider::takes_steer), [Claude, Antigravity, DeepSeek]);
         assert_eq!(
             with(Provider::queues_in_channel),

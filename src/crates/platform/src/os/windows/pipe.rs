@@ -23,6 +23,7 @@ use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;
 mod client;
 
 pub use client::request;
+pub(crate) use client::request_tracking;
 
 pub(crate) fn name(data: &Path, channel: &str) -> Result<String, String> {
     let mut hash = Sha256::new();
@@ -56,7 +57,7 @@ fn pipe(name: &str, first: bool) -> Result<NamedPipeServer, String> {
     }
     .map_err(|_| "The local named-pipe endpoint is occupied or unavailable".into())
 }
-pub type Handler = Arc<dyn Fn(Value, &AtomicBool) -> Option<Value> + Send + Sync>;
+pub type Handler = Arc<dyn Fn(Value, &AtomicBool, Option<u32>) -> Option<Value> + Send + Sync>;
 pub struct Server {
     running: Arc<AtomicBool>,
     stop: watch::Sender<bool>,
@@ -190,11 +191,18 @@ async fn serve(
     let _lifetime = ConnectionAlive(alive.clone());
     let callback_alive = alive.clone();
     let callback_running = running.clone();
+    // A payload cannot supply the process identity used for session attribution.
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::System::Pipes::GetNamedPipeClientProcessId;
+    let mut pid = 0;
+    // SAFETY: stream owns this live pipe handle, pid is a writable DWORD.
+    let known = unsafe { GetNamedPipeClientProcessId(stream.as_raw_handle(), &mut pid) };
+    let peer = (known != 0 && pid != 0).then_some(pid);
     let mut result = tokio::task::spawn_blocking(move || {
         if !callback_running.load(Ordering::Acquire) {
             None
         } else {
-            handler(request, &callback_alive)
+            handler(request, &callback_alive, peer)
         }
     });
     let mut extra = [0u8; 1];

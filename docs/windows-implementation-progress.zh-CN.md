@@ -1,5 +1,15 @@
 # Windows 实施进度 · M1、M2、M6
 
+**2026-12-29 本机队列**　[单会话提交、回执查询与桌面收件回归](windows-evidence/2026-12-29-local-queue.zh-CN.md)。真实 Chrome 向已打开的 Codex Desktop 会话提交成功，回执为 queued。最终包复核 TRAE CN 与 WorkBuddy 的按会话唤醒配置，TRAE 再次自动领取并生成关联回信。M1、M2、M6 和工作台均有未完成项。
+
+**2026-12-29 下午**　[TRAE CN 独立 Agent 空闲实测](windows-evidence/2026-12-29-trae-idle.zh-CN.md)。重编译后连续两轮自动领取并回复，含窗口最小化恢复。仅限已登记、已选中且具备两处目录权限的会话。
+
+**2026-12-29 实测**　[重编译切换、WorkBuddy 空闲领取、TRAE 和工作台往来](windows-evidence/2026-12-29-local-bindings.zh-CN.md)。已验证 10 个客户端的 15 份配置，独立 WorkBuddy 完成一轮空闲自动领取与关联回信。真实工作台已接入 10 条本机只读接口。
+
+**2026-12-29**　按[当前验收范围](windows-workbench-plan.zh-CN.md#81-范围和完成口径)，远程设备和手机端另行排期，M1、M2、M6 及工作台保留其余验收项。Cursor 和 TRAE 测独立 Agent。ZCode 暂停实机调用。Windows 本地重编译接入[自动切换和配置检查](windows-local-update.zh-CN.md)。
+
+**2026-12-28 晚间**　[合并基线、TRAE 进程归属、适配器与真实工作台联调](windows-evidence/2026-12-28-local-host.zh-CN.md)。合并基线为 `be0e8d27`。后续工作在独立分支验证，真实 HUD 和 Chrome 已联调 9 条只读接口。M1、M2、M6、M3 均保留未验收项。
+
 **2026-12-28**　[ZCode 工作台第一阶段验收与修复](windows-evidence/2026-12-28-zcode-workbench.zh-CN.md)。独立工作区已修复 5 项重连与授权问题，87 项 Node、26 项 Chrome 和原始失败用例复跑通过。仅通过只读前端模拟验收，真实宿主待联调。
 
 **2026-12-27 晚间**　[TRAE Agent 实机、ZCode 返修和 M2、M6 回归](windows-evidence/2026-12-27-trae-agent.zh-CN.md)。M1 增至五组。中国版独立 Agent 在临时目录授权下完成两向收发，启动轮由测试员触发，已撤销临时授权。国际版只测中继和隔离环境。

@@ -16,33 +16,32 @@ const ADAPTER_KEYS: &[&str] = &[
 
 /// Native transport support, independent of the current session state.
 pub(crate) fn catalog(hub: &agent_hud_adapters::AdapterHub) -> Value {
-    use agent_hud_runtime::delivery::{Provider, Starts};
     let mut catalog = hub.catalog();
-    for row in catalog
-        .as_array_mut()
-        .into_iter()
-        .flatten()
-        .filter(|row| row["builtin"] == true)
-    {
+    for row in catalog.as_array_mut().into_iter().flatten() {
         let Some(client) = row["agentKey"].as_str() else {
             continue;
         };
-        // Codex Desktop shares the Codex thread route. It is not an
-        // independent start target. Other split clients may have different
-        // transports, so do not infer their capabilities from a brand.
-        let (driver, start) = if let Some(provider) = Provider::parse(client) {
-            (client, provider.abilities().starts == Starts::Agents)
-        } else if agent_hud_runtime::brand::agent_of(client) == Provider::Codex.as_str() {
-            (Provider::Codex.as_str(), false)
+        let native = row["builtin"] == true;
+        let routes = native
+            .then(|| agent_hud_runtime::delivery::native_routes(client))
+            .flatten();
+        let caps = &mut row["capabilities"];
+        if let Some(route) = routes {
+            let receives = route.delivery != "none";
+            caps["start"] = json!(route.start);
+            caps["receive"] = json!(receives);
+            caps["reply"] = json!(receives && caps["send"] == true);
+            caps["delivery"] = json!(route.delivery);
+            caps["idleRoute"] = json!(route.idle_route);
+            caps["callNote"] = json!(route.call_note);
         } else {
-            continue;
-        };
-        // A mailbox observer consumes the same queue without launching a
-        // completion hook. Session liveness is checked by list_sessions.
-        let receives = agent_hud_runtime::delivery::takes_messages_here(driver);
-        row["capabilities"]["start"] = json!(start);
-        row["capabilities"]["receive"] = json!(receives);
-        row["capabilities"]["reply"] = json!(receives && row["capabilities"]["send"] == true);
+            // Never borrow a built-in transport from a manifest engine name.
+            // Approval to receive does not prove an idle wake mechanism.
+            let managed = !native && caps["receive"] == true;
+            caps["delivery"] = json!(if managed { "managed" } else { "none" });
+            caps["idleRoute"] = json!(if managed { "unknown" } else { "none" });
+            caps["callNote"] = json!(false);
+        }
     }
     catalog
 }
@@ -52,6 +51,21 @@ fn catalog_keeps_mailbox_clients_receivable_without_a_stop_hook() {
     let root = tempfile::tempdir().unwrap();
     let hub = agent_hud_adapters::AdapterHub::open(root.path().join("data"));
     let catalog = catalog(&hub);
+    for row in catalog.as_array().unwrap() {
+        let caps = &row["capabilities"];
+        assert_eq!(
+            caps["delivery"] != "none",
+            caps["receive"] == true,
+            "{}",
+            row["agentKey"]
+        );
+        if matches!(
+            row["agentKey"].as_str(),
+            Some("trae" | "trae-cn" | "cursor" | "workbuddy" | "zcode")
+        ) {
+            assert_eq!(caps["callNote"], true, "{}", row["agentKey"]);
+        }
+    }
     for id in ["opencode", "pi"] {
         let row = catalog
             .as_array()
@@ -60,6 +74,7 @@ fn catalog_keeps_mailbox_clients_receivable_without_a_stop_hook() {
             .find(|row| row["agentKey"] == id)
             .unwrap();
         assert_eq!(row["capabilities"]["receive"], true, "{id}");
+        assert_eq!(row["capabilities"]["delivery"], "observer");
         assert_eq!(row["capabilities"]["reply"], row["capabilities"]["send"]);
     }
     let desktop = catalog
@@ -71,6 +86,7 @@ fn catalog_keeps_mailbox_clients_receivable_without_a_stop_hook() {
     assert_eq!(desktop["capabilities"]["receive"], true);
     assert_eq!(desktop["capabilities"]["reply"], true);
     assert_eq!(desktop["capabilities"]["start"], false);
+    assert_eq!(desktop["capabilities"]["delivery"], "queue");
 }
 
 pub(crate) fn merge(

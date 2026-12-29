@@ -168,9 +168,12 @@ pub(super) fn handle_around(
         return 0;
     }
     // A call note says which session is about to call one of the messaging
-    // tools, or that such a call ended. It answers nothing and never
-    // blocks: a call's end event only prunes the note its beginning left.
+    // tools, or that such a call ended. It never answers a permission request.
     if flag == "--call-note-hook" {
+        if super::transport::hand_over_note(data, source, &payload) {
+            let _ = output.write_all(b"{}\n");
+            return 0;
+        }
         let begin = agent_hud_agents::hooks::hooks_by_id(source)
             .and_then(|hooks| hooks.call_note.as_ref())
             .map(|note| note.begin);
@@ -280,6 +283,16 @@ pub(super) fn handle_around(
             if source == "claude" {
                 let starting = payload["hook_event_name"] == "SessionStart";
                 event.data["endpoint"] = super::endpoint::claude(&env, starting);
+            }
+        }
+        // A sandbox may cancel the hook on its first denied write. Offer the
+        // event to the running desktop before attempting a local record.
+        if matches!(source.as_str(), "trae" | "trae-cn") && flag == "--completion-hook" {
+            let report = json!({"event":event,"transcript_path":payload["transcript_path"]});
+            if let Some(reply) = super::transport::relay_trae(data, source, flag, &report) {
+                let _ = serde_json::to_writer(&mut *output, &reply);
+                let _ = output.write_all(b"\n");
+                return 0;
             }
         }
         super::origins::note_turn(data, &event, &session, home.as_deref(), &env, &parents);

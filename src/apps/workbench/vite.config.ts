@@ -20,6 +20,7 @@ function source(mode: string): Plugin {
 
 export default defineConfig(({ mode }) => ({
   plugins: [source(mode), react(), tailwindcss(), contentSecurityPolicy()],
+  build: mode === "local-host" ? { outDir: "host/dist" } : {},
   resolve: { dedupe: ["react", "react-dom"] },
   // Loopback only, for the development server and the preview alike.
   server: {

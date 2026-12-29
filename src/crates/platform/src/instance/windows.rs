@@ -21,7 +21,7 @@ pub(super) fn listen(lock: &Path, on_show: OnShow) -> Result<Endpoint, String> {
         "instance",
         LIMIT,
         LIMIT,
-        Arc::new(move |request: Value, _| {
+        Arc::new(move |request: Value, _, _| {
             (request == json!("show")).then(|| {
                 on_show();
                 json!("shown")

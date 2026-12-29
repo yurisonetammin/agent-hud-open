@@ -51,6 +51,7 @@ mod under_way;
 mod user;
 mod wake;
 mod words;
+mod workbench;
 
 pub use deliver::{not_restored, Delivered, Pending, Step};
 pub use exchanges::{reason, Exchange, Exchanges};
@@ -150,6 +151,7 @@ pub type Follow = Arc<dyn Fn(StartReceipt) + Send + Sync>;
 pub type Fly = Arc<dyn Fn(Flight) + Send + Sync>;
 
 pub struct Messaging {
+    workbench_grants: PathBuf,
     /// The user's choices, as the snapshot of the call or look being
     /// answered says.
     preferences: Preferences,
@@ -187,6 +189,37 @@ pub struct Messaging {
 }
 
 impl Messaging {
+    /// Local desktop projection. The journal keeps no message text. Do not
+    /// serialize Message itself: it also has fingerprints, call ids and titles.
+    pub fn exchange_metadata(&self, sessions: &std::collections::HashSet<&str>) -> Value {
+        let visible = |m: &&Message| {
+            sessions.contains(m.from.session_id.as_str())
+                && sessions.contains(m.to.session_id.as_str())
+        };
+        let ids: std::collections::HashSet<_> = self
+            .journal
+            .messages()
+            .filter(visible)
+            .map(|m| m.id.as_str())
+            .collect();
+        let link =
+            |id: &Option<String>| id.as_ref().filter(|id| ids.contains(id.as_str())).cloned();
+        Value::Array(
+            self.journal
+                .messages()
+                .rev()
+                .filter(visible)
+                .map(|m| {
+                    json!({
+                        "id": m.id, "from": m.from.session_id, "to": m.to.session_id,
+                        "state": m.state, "sentAtMs": m.sent_at_ms, "asked": m.asked,
+                        "replyTo": link(&m.reply_to), "repliedBy": link(&m.replied_by),
+                    })
+                })
+                .collect(),
+        )
+    }
+
     pub fn starts(&self) -> Arc<SessionStarts> {
         self.starts.clone()
     }
@@ -203,6 +236,7 @@ impl Messaging {
         Self {
             preferences: Preferences::default(),
             journal: Journal::load(directory.join("messaging/messages.json")),
+            workbench_grants: directory.join("workbench-grants"),
             places,
             drivers,
             clients,

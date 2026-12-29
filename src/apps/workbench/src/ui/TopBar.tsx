@@ -52,7 +52,13 @@ export function TopBar() {
           {t("Mock data")}
         </Badge>
       )}
-      <Badge variant="outline">{t("Read-only in this phase")}</Badge>
+      <Badge variant="outline">
+        {t(
+          !demo && state.me?.scopes.includes("send")
+            ? "One session authorized"
+            : "Read-only in this phase",
+        )}
+      </Badge>
       {state.me && !narrow && (
         <span className="max-w-40 truncate text-xs text-muted-foreground">
           {state.me.label}

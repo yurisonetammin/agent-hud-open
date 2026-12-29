@@ -4409,7 +4409,13 @@
       "source": "trae-cn"
     },
     "output": {
-      "error": "This client does not support the requested hook"
+      "events": [
+        "PreToolUse",
+        "PostToolUse"
+      ],
+      "flag": "--call-note-hook",
+      "relativePath": ".trae-cn/hooks.json",
+      "source": "trae-cn"
     }
   },
   "configuration/trae-cn/--compaction-hook": {
@@ -4493,7 +4499,13 @@
       "source": "trae"
     },
     "output": {
-      "error": "This client does not support the requested hook"
+      "events": [
+        "PreToolUse",
+        "PostToolUse"
+      ],
+      "flag": "--call-note-hook",
+      "relativePath": ".trae/hooks.json",
+      "source": "trae"
     }
   },
   "configuration/trae/--compaction-hook": {
@@ -9875,7 +9887,7 @@
       "source": "trae-cn"
     },
     "output": {
-      "error": "This client does not support the requested hook"
+      "error": "This flag is not a reporting hook"
     }
   },
   "event/matrix/trae-cn/--compaction-hook": {
@@ -10037,7 +10049,7 @@
       "source": "trae"
     },
     "output": {
-      "error": "This client does not support the requested hook"
+      "error": "This flag is not a reporting hook"
     }
   },
   "event/matrix/trae/--compaction-hook": {
@@ -20024,6 +20036,95 @@
       "removedCommands": []
     }
   },
+  "patch-sequence/trae-cn/--call-note-hook/empty": {
+    "input": {
+      "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn",
+      "flag": "--call-note-hook",
+      "movedCommand": "'/Users/me/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn",
+      "source": "trae-cn",
+      "start": {},
+      "steps": [
+        "install",
+        "install again",
+        "install moved",
+        "remove",
+        "remove again"
+      ]
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "installedCommands": [
+        "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn",
+        "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn"
+      ],
+      "move": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Users/me/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Users/me/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "movedCommands": [
+        "'/Users/me/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn",
+        "'/Users/me/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn"
+      ],
+      "reinstallChanges": false,
+      "remove": {
+        "hooks": {}
+      },
+      "removeAgainChanges": false,
+      "removeRestoresStart": false,
+      "removedCommands": []
+    }
+  },
   "patch-sequence/trae-cn/--completion-hook/empty": {
     "input": {
       "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae-cn",
@@ -20188,6 +20289,95 @@
       },
       "movedCommands": [
         "'/Users/me/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --attention-hook trae"
+      ],
+      "reinstallChanges": false,
+      "remove": {
+        "hooks": {}
+      },
+      "removeAgainChanges": false,
+      "removeRestoresStart": false,
+      "removedCommands": []
+    }
+  },
+  "patch-sequence/trae/--call-note-hook/empty": {
+    "input": {
+      "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae",
+      "flag": "--call-note-hook",
+      "movedCommand": "'/Users/me/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae",
+      "source": "trae",
+      "start": {},
+      "steps": [
+        "install",
+        "install again",
+        "install moved",
+        "remove",
+        "remove again"
+      ]
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "installedCommands": [
+        "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae",
+        "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae"
+      ],
+      "move": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Users/me/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Users/me/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "movedCommands": [
+        "'/Users/me/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae",
+        "'/Users/me/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae"
       ],
       "reinstallChanges": false,
       "remove": {
@@ -47594,6 +47784,258 @@
       }
     }
   },
+  "patch/trae-cn/--call-note-hook/empty": {
+    "input": {
+      "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn",
+      "current": {},
+      "flag": "--call-note-hook",
+      "source": "trae-cn"
+    },
+    "output": {
+      "hookCommands": [],
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "remove": {}
+    }
+  },
+  "patch/trae-cn/--call-note-hook/every-agent-hud-hook": {
+    "input": {
+      "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn",
+      "current": {
+        "hooks": {
+          "Notification": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --attention-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": "permission_prompt|agent_needs_input"
+            }
+          ],
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "Stop": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "UserPromptSubmit": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ]
+        },
+        "model": "opus",
+        "permissions": {
+          "allow": [
+            "Bash(npm test)"
+          ],
+          "deny": []
+        },
+        "statusLine": {
+          "command": "~/.claude/statusline.sh",
+          "type": "command"
+        }
+      },
+      "flag": "--call-note-hook",
+      "source": "trae-cn"
+    },
+    "output": {
+      "hookCommands": [],
+      "install": {
+        "hooks": {
+          "Notification": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --attention-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": "permission_prompt|agent_needs_input"
+            }
+          ],
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae-cn",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "Stop": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "UserPromptSubmit": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ]
+        },
+        "model": "opus",
+        "permissions": {
+          "allow": [
+            "Bash(npm test)"
+          ],
+          "deny": []
+        },
+        "statusLine": {
+          "command": "~/.claude/statusline.sh",
+          "type": "command"
+        }
+      },
+      "remove": {
+        "hooks": {
+          "Notification": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --attention-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": "permission_prompt|agent_needs_input"
+            }
+          ],
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "Stop": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "UserPromptSubmit": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ]
+        },
+        "model": "opus",
+        "permissions": {
+          "allow": [
+            "Bash(npm test)"
+          ],
+          "deny": []
+        },
+        "statusLine": {
+          "command": "~/.claude/statusline.sh",
+          "type": "command"
+        }
+      }
+    }
+  },
   "patch/trae-cn/--completion-hook/empty": {
     "input": {
       "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae-cn",
@@ -47966,6 +48408,258 @@
       },
       "remove": {
         "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "Stop": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "UserPromptSubmit": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ]
+        },
+        "model": "opus",
+        "permissions": {
+          "allow": [
+            "Bash(npm test)"
+          ],
+          "deny": []
+        },
+        "statusLine": {
+          "command": "~/.claude/statusline.sh",
+          "type": "command"
+        }
+      }
+    }
+  },
+  "patch/trae/--call-note-hook/empty": {
+    "input": {
+      "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae",
+      "current": {},
+      "flag": "--call-note-hook",
+      "source": "trae"
+    },
+    "output": {
+      "hookCommands": [],
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "remove": {}
+    }
+  },
+  "patch/trae/--call-note-hook/every-agent-hud-hook": {
+    "input": {
+      "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae",
+      "current": {
+        "hooks": {
+          "Notification": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --attention-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": "permission_prompt|agent_needs_input"
+            }
+          ],
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "Stop": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "UserPromptSubmit": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ]
+        },
+        "model": "opus",
+        "permissions": {
+          "allow": [
+            "Bash(npm test)"
+          ],
+          "deny": []
+        },
+        "statusLine": {
+          "command": "~/.claude/statusline.sh",
+          "type": "command"
+        }
+      },
+      "flag": "--call-note-hook",
+      "source": "trae"
+    },
+    "output": {
+      "hookCommands": [],
+      "install": {
+        "hooks": {
+          "Notification": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --attention-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": "permission_prompt|agent_needs_input"
+            }
+          ],
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --call-note-hook trae",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "Stop": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ],
+          "UserPromptSubmit": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --completion-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ]
+            }
+          ]
+        },
+        "model": "opus",
+        "permissions": {
+          "allow": [
+            "Bash(npm test)"
+          ],
+          "deny": []
+        },
+        "statusLine": {
+          "command": "~/.claude/statusline.sh",
+          "type": "command"
+        }
+      },
+      "remove": {
+        "hooks": {
+          "Notification": [
+            {
+              "hooks": [
+                {
+                  "command": "'/Applications/Agent HUD.app/Contents/MacOS/agent-hud' --attention-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": "permission_prompt|agent_needs_input"
+            }
+          ],
           "PostToolUse": [
             {
               "hooks": [
@@ -99731,6 +100425,405 @@
       "removeRestoresStart": false
     }
   },
+  "windows-sequence/trae-cn/--call-note-hook/empty": {
+    "input": {
+      "executable": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+      "flag": "--call-note-hook",
+      "movedExecutable": "D:\\Apps\\Agent HUD\\agent-hud.exe",
+      "source": "trae-cn",
+      "start": {},
+      "steps": [
+        "install",
+        "install again",
+        "install moved",
+        "remove",
+        "remove again"
+      ]
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "installedCommands": [
+        "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+        "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn"
+      ],
+      "move": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'D:\\Apps\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBEADoAXABBAHAAcABzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'D:\\Apps\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBEADoAXABBAHAAcABzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "reinstallChanges": false,
+      "remove": {
+        "hooks": {}
+      },
+      "removeAgainChanges": false,
+      "removeRestoresStart": false
+    }
+  },
+  "windows-sequence/trae-cn/--call-note-hook/foreign": {
+    "input": {
+      "executable": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+      "flag": "--call-note-hook",
+      "movedExecutable": "D:\\Apps\\Agent HUD\\agent-hud.exe",
+      "source": "trae-cn",
+      "start": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "steps": [
+        "install",
+        "install again",
+        "install moved",
+        "remove",
+        "remove again"
+      ]
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "installedCommands": [
+        "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+        "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn"
+      ],
+      "move": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'D:\\Apps\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBEADoAXABBAHAAcABzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'D:\\Apps\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBEADoAXABBAHAAcABzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "reinstallChanges": false,
+      "remove": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "removeAgainChanges": false,
+      "removeRestoresStart": true
+    }
+  },
+  "windows-sequence/trae-cn/--call-note-hook/owned-posix": {
+    "input": {
+      "executable": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+      "flag": "--call-note-hook",
+      "movedExecutable": "D:\\Apps\\Agent HUD\\agent-hud.exe",
+      "source": "trae-cn",
+      "start": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "steps": [
+        "install",
+        "install again",
+        "install moved",
+        "remove",
+        "remove again"
+      ]
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "installedCommands": [
+        "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+        "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn"
+      ],
+      "move": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'D:\\Apps\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBEADoAXABBAHAAcABzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'D:\\Apps\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBEADoAXABBAHAAcABzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "reinstallChanges": false,
+      "remove": {
+        "hooks": {}
+      },
+      "removeAgainChanges": false,
+      "removeRestoresStart": false
+    }
+  },
   "windows-sequence/trae-cn/--completion-hook/empty": {
     "input": {
       "executable": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
@@ -100506,6 +101599,405 @@
                   "async": true,
                   "command": "'D:\\Apps\\Agent HUD\\agent-hud.exe' --attention-hook trae",
                   "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBEADoAXABBAHAAcABzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYQB0AHQAZQBuAHQAaQBvAG4ALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "reinstallChanges": false,
+      "remove": {
+        "hooks": {}
+      },
+      "removeAgainChanges": false,
+      "removeRestoresStart": false
+    }
+  },
+  "windows-sequence/trae/--call-note-hook/empty": {
+    "input": {
+      "executable": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+      "flag": "--call-note-hook",
+      "movedExecutable": "D:\\Apps\\Agent HUD\\agent-hud.exe",
+      "source": "trae",
+      "start": {},
+      "steps": [
+        "install",
+        "install again",
+        "install moved",
+        "remove",
+        "remove again"
+      ]
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "installedCommands": [
+        "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+        "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae"
+      ],
+      "move": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'D:\\Apps\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBEADoAXABBAHAAcABzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'D:\\Apps\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBEADoAXABBAHAAcABzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "reinstallChanges": false,
+      "remove": {
+        "hooks": {}
+      },
+      "removeAgainChanges": false,
+      "removeRestoresStart": false
+    }
+  },
+  "windows-sequence/trae/--call-note-hook/foreign": {
+    "input": {
+      "executable": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+      "flag": "--call-note-hook",
+      "movedExecutable": "D:\\Apps\\Agent HUD\\agent-hud.exe",
+      "source": "trae",
+      "start": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "steps": [
+        "install",
+        "install again",
+        "install moved",
+        "remove",
+        "remove again"
+      ]
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "installedCommands": [
+        "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+        "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae"
+      ],
+      "move": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'D:\\Apps\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBEADoAXABBAHAAcABzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'D:\\Apps\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBEADoAXABBAHAAcABzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "reinstallChanges": false,
+      "remove": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "removeAgainChanges": false,
+      "removeRestoresStart": true
+    }
+  },
+  "windows-sequence/trae/--call-note-hook/owned-posix": {
+    "input": {
+      "executable": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+      "flag": "--call-note-hook",
+      "movedExecutable": "D:\\Apps\\Agent HUD\\agent-hud.exe",
+      "source": "trae",
+      "start": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "steps": [
+        "install",
+        "install again",
+        "install moved",
+        "remove",
+        "remove again"
+      ]
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "installedCommands": [
+        "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+        "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae"
+      ],
+      "move": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'D:\\Apps\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBEADoAXABBAHAAcABzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'D:\\Apps\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBEADoAXABBAHAAcABzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
                   "timeout": 600,
                   "type": "command"
                 }
@@ -133127,11 +134619,36 @@
     },
     "output": {
       "install": {
-        "error": "This client does not support the requested hook"
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
       },
-      "remove": {
-        "error": "This client does not support the requested hook"
-      }
+      "remove": {}
     }
   },
   "windows/matrix/trae-cn/--compaction-hook": {
@@ -133303,11 +134820,36 @@
     },
     "output": {
       "install": {
-        "error": "This client does not support the requested hook"
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
       },
-      "remove": {
-        "error": "This client does not support the requested hook"
-      }
+      "remove": {}
     }
   },
   "windows/matrix/trae/--compaction-hook": {
@@ -141964,6 +143506,1501 @@
       }
     }
   },
+  "windows/trae-cn/--call-note-hook/duplicates": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "command": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                },
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "type": "command"
+                },
+                "text"
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "command": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                },
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "type": "command"
+                },
+                "text"
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae-cn"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "type": "command"
+                },
+                "text"
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "type": "command"
+                },
+                "text"
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "type": "command"
+                },
+                "text"
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "type": "command"
+                },
+                "text"
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                "text"
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                "text"
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      }
+    }
+  },
+  "windows/trae-cn/--call-note-hook/empty": {
+    "input": {
+      "current": {},
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae-cn"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "remove": {}
+    }
+  },
+  "windows/trae-cn/--call-note-hook/empty-path-args": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae-cn"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      }
+    }
+  },
+  "windows/trae-cn/--call-note-hook/foreign": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae-cn"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      }
+    }
+  },
+  "windows/trae-cn/--call-note-hook/foreign-exec-args": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae-cn"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      }
+    }
+  },
+  "windows/trae-cn/--call-note-hook/odd-entries": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            },
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "command": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            },
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "command": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae-cn"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {
+          "PostToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            }
+          ],
+          "PreToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "windows/trae-cn/--call-note-hook/owned-command-windows": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand c3RhbGU=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand c3RhbGU=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae-cn"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {}
+      }
+    }
+  },
+  "windows/trae-cn/--call-note-hook/owned-exec-args": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "command": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae-cn"
+                  ],
+                  "command": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae-cn"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {}
+      }
+    }
+  },
+  "windows/trae-cn/--call-note-hook/owned-posix": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae-cn"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQAtAGMAbgA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae-cn",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAC0AYwBuAA==",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {}
+      }
+    }
+  },
+  "windows/trae-cn/--call-note-hook/root-array": {
+    "input": {
+      "current": [],
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae-cn"
+    },
+    "output": {
+      "install": {
+        "error": "Unrecognized hook configuration layout"
+      },
+      "install-empty-path": {
+        "error": "Unrecognized hook configuration layout"
+      },
+      "install-newline-path": {
+        "error": "Unrecognized hook configuration layout"
+      },
+      "install-quoted-path": {
+        "error": "Unrecognized hook configuration layout"
+      },
+      "remove": {
+        "error": "Unrecognized hook configuration layout"
+      }
+    }
+  },
   "windows/trae-cn/--completion-hook/duplicates": {
     "input": {
       "current": {
@@ -144928,6 +147965,1501 @@
         "remove": null
       },
       "flag": "--attention-hook",
+      "source": "trae"
+    },
+    "output": {
+      "install": {
+        "error": "Unrecognized hook configuration layout"
+      },
+      "install-empty-path": {
+        "error": "Unrecognized hook configuration layout"
+      },
+      "install-newline-path": {
+        "error": "Unrecognized hook configuration layout"
+      },
+      "install-quoted-path": {
+        "error": "Unrecognized hook configuration layout"
+      },
+      "remove": {
+        "error": "Unrecognized hook configuration layout"
+      }
+    }
+  },
+  "windows/trae/--call-note-hook/duplicates": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "command": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                },
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "type": "command"
+                },
+                "text"
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "command": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                },
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "type": "command"
+                },
+                "text"
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "type": "command"
+                },
+                "text"
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "type": "command"
+                },
+                "text"
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "type": "command"
+                },
+                "text"
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "type": "command"
+                },
+                "text"
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                "text"
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                "text"
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      }
+    }
+  },
+  "windows/trae/--call-note-hook/empty": {
+    "input": {
+      "current": {},
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "remove": {}
+    }
+  },
+  "windows/trae/--call-note-hook/empty-path-args": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "command": "",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      }
+    }
+  },
+  "windows/trae/--call-note-hook/foreign": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--hook"
+                  ],
+                  "command": "C:\\Tools\\audit.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      }
+    }
+  },
+  "windows/trae/--call-note-hook/foreign-exec-args": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "timeout": 5,
+                  "type": "command"
+                }
+              ],
+              "matcher": "^mcp__mcp_agent[-_]hud__(send_message|start_session)$"
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "other-client"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook"
+                  ],
+                  "command": "C:\\Tools\\other.exe",
+                  "type": "command"
+                },
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "exec": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      }
+    }
+  },
+  "windows/trae/--call-note-hook/odd-entries": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            },
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "command": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            },
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "command": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            },
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {
+          "PostToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            }
+          ],
+          "PreToolUse": [
+            "text",
+            {
+              "matcher": "Bash"
+            },
+            {
+              "hooks": "not-a-list"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "windows/trae/--call-note-hook/owned-command-windows": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand c3RhbGU=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand c3RhbGU=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {}
+      }
+    }
+  },
+  "windows/trae/--call-note-hook/owned-exec-args": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "command": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "args": [
+                    "--call-note-hook",
+                    "trae"
+                  ],
+                  "command": "C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {}
+      }
+    }
+  },
+  "windows/trae/--call-note-hook/owned-posix": {
+    "input": {
+      "current": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\me\\AppData\\Local\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
+      "source": "trae"
+    },
+    "output": {
+      "install": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Program Files\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABQAHIAbwBnAHIAYQBtACAARgBpAGwAZQBzAFwAQQBnAGUAbgB0ACAASABVAEQAXABhAGcAZQBuAHQALQBoAHUAZAAuAGUAeABlACcAIAAtAC0AYwBhAGwAbAAtAG4AbwB0AGUALQBoAG8AbwBrACAAdAByAGEAZQA=",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "install-empty-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-newline-path": {
+        "error": "The Windows hook executable path is invalid"
+      },
+      "install-quoted-path": {
+        "hooks": {
+          "PostToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ],
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "command": "'C:\\Users\\O'\\''Brien\\Agent HUD\\agent-hud.exe' --call-note-hook trae",
+                  "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AVQBUAEYAOABFAG4AYwBvAGQAaQBuAGcAXQA6ADoAbgBlAHcAKAAkAGYAYQBsAHMAZQApADsAIAAmACAAJwBDADoAXABVAHMAZQByAHMAXABPACcAJwBCAHIAaQBlAG4AXABBAGcAZQBuAHQAIABIAFUARABcAGEAZwBlAG4AdAAtAGgAdQBkAC4AZQB4AGUAJwAgAC0ALQBjAGEAbABsAC0AbgBvAHQAZQAtAGgAbwBvAGsAIAB0AHIAYQBlAA==",
+                  "timeout": 600,
+                  "type": "command"
+                }
+              ],
+              "matcher": ""
+            }
+          ]
+        }
+      },
+      "remove": {
+        "hooks": {}
+      }
+    }
+  },
+  "windows/trae/--call-note-hook/root-array": {
+    "input": {
+      "current": [],
+      "executables": {
+        "install": "C:\\Program Files\\Agent HUD\\agent-hud.exe",
+        "install-empty-path": "",
+        "install-newline-path": "C:\\Agent HUD\nagent-hud.exe",
+        "install-quoted-path": "C:\\Users\\O'Brien\\Agent HUD\\agent-hud.exe",
+        "remove": null
+      },
+      "flag": "--call-note-hook",
       "source": "trae"
     },
     "output": {
