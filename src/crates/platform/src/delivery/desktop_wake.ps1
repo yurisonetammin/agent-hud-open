@@ -5,12 +5,21 @@ $client = $env:HUD_WAKE_CLIENT
 $request = $env:HUD_CURSOR_REQUEST
 $data = $env:HUD_CURSOR_DATA
 $app = $env:HUD_CURSOR_APP
-$queue = Join-Path $data ('hook-channel\prompts\' + $client + '--' + $id)
+$trae = $client -in 'trae','trae-cn'
+$queueClient = if ($trae) {'trae'} else {$client}
+$queue = Join-Path $data ('hook-channel\prompts\' + $queueClient + '--' + $id)
 $opt = Join-Path $data ($client + '-agent-wake.json')
+if ($trae) {
+    if ($id -cnotmatch '^[a-f0-9]{24}$') {return}
+    $pin = ([IO.File]::ReadAllText($opt) | ConvertFrom-Json).traeAnchors.$id
+    if (!$pin.title -or $pin.received -cnotmatch '^m-[a-f0-9]{12}$') {return}
+}
 $wake = 'Agent HUD inbox check ' + [guid]::NewGuid() + '. Reply only READY and finish this turn. Process the next Agent HUD follow-up normally.'
 function Test-Queued {
     $msg = [IO.File]::ReadAllText((Join-Path $queue ($request + '.json'))) | ConvertFrom-Json
     $cfg = [IO.File]::ReadAllText($opt) | ConvertFrom-Json
+    if ($trae -and ($cfg.traeAnchors.$id.title -cne $pin.title -or
+        $cfg.traeAnchors.$id.received -cne $pin.received)) {return $false}
     return ($cfg.sessions -ccontains $id -and $cfg.executable -eq $app -and
         $msg.id -ceq $request -and $null -eq $msg.takenAt -and $null -eq $msg.startedAt -and
         $null -eq $msg.cancelledAt -and $null -eq $msg.expiredAt -and $null -eq $msg.refused -and
@@ -40,7 +49,7 @@ $root=[Windows.Automation.AutomationElement]::RootElement;$ds=[Windows.Automatio
 Add-Type -AssemblyName System.Windows.Forms
 function Get-Visible {
     $cache = [Windows.Automation.CacheRequest]::new()
-    foreach ($p in 'NameProperty','ControlTypeProperty','BoundingRectangleProperty','IsOffscreenProperty') {
+    foreach ($p in 'NameProperty','ClassNameProperty','ControlTypeProperty','BoundingRectangleProperty','IsOffscreenProperty') {
         $cache.Add([Windows.Automation.AutomationElement]::$p)
     }
     $cache.Push()
@@ -62,9 +71,12 @@ function Save-Clipboard {
     if (!$clip -or !$clip.GetFormats($false).Length) {return}
     $script:prev = [Windows.Forms.DataObject]::new()
     foreach ($fmt in $clip.GetFormats($false)) {
-        if ($fmt -notin 'UnicodeText','Text','Locale','OEMText','HTML Format','Chromium internal source RFH token','Chromium internal source URL') {throw 'clipboard in use'}
+        if ($fmt -notin 'UnicodeText','Text','Locale','OEMText','HTML Format','Chromium internal source RFH token','Chromium internal source URL','Chromium Web Custom MIME Data Format') {throw 'clipboard in use'}
         $part = $clip.GetData($fmt,$false)
         if ($null -eq $part -or $part.Length -gt 1048576) {throw 'clipboard unavailable'}
+        if ($part -is [IO.MemoryStream]) {
+            $part = [IO.MemoryStream]::new($part.ToArray())
+        } elseif ($part -isnot [string]) {throw 'clipboard unavailable'}
         $prev.SetData($fmt,$false,$part)
     }
 }
@@ -72,7 +84,7 @@ function Assert-Clipboard {
     if ($seq -ne [DeskTest]::GetClipboardSequenceNumber()) {throw 'clipboard changed'}
 }
 function Restore-Clipboard($expected) {
-    if ([Windows.Forms.Clipboard]::GetText() -cne $expected) {return}
+    if ($seq -ne [DeskTest]::GetClipboardSequenceNumber() -or [Windows.Forms.Clipboard]::GetText() -cne $expected) {return}
     if ($prev) {[Windows.Forms.Clipboard]::SetDataObject($prev,$true,6,60)} else {[Windows.Forms.Clipboard]::Clear()}
 }
 function Confirm-ZCode {
@@ -146,10 +158,36 @@ function Confirm-WorkBuddy {
     $head[0]
     $body[0]
 }
+function Confirm-Trae {
+    # A shared provider queue is not proof of which regional client owns it.
+    $journal = [IO.File]::ReadAllText((Join-Path $data 'messaging\messages.json')) | ConvertFrom-Json
+    $prior = @($journal.messages | Where-Object {$_.id -cmatch '^m-[a-f0-9]{12}$' -and $_.id -cne $request -and
+        $_.to.sessionId -ceq ($client + ':' + $id) -and $_.state -eq 'started'})
+    if (!$prior.Count) {throw 'unverified TRAE delivery'}
+    $header = @($els | Where-Object {$_.Cached.ControlType -eq [Windows.Automation.ControlType]::Text -and
+        $_.Cached.Name -ceq $pin.title -and $_.Cached.BoundingRectangle.Top -lt $bounds.Top + 200})
+    $agent = @($els | Where-Object {$_.Cached.ClassName -match 'solo-lite-titlebar-action-btn' -and
+        $_.Cached.Name -match '^(打开|Open) (TRAE )?IDE$'})
+    # Restored windows only expose the latest part of the transcript.
+    # Prefer the enrolled message, then a later handoff to this same session.
+    $dots = @($els | Where-Object {$_.Cached.ClassName -match '^user-message-navigator__query-dot'})
+    $marker = @()
+    foreach ($delivery in @($pin.received) + @($prior | Sort-Object sentAtMs -Descending | ForEach-Object id)) {
+        if ($delivery -cnotin $prior.id) {continue}
+        $marker = @($dots | Where-Object {$_.Cached.Name -cmatch ('\[Agent HUD · [^·\]]+ · ' + [regex]::Escape($delivery) + ' (·|\])')})
+        if ($marker.Count) {break}
+    }
+    if ($header.Count -ne 1 -or $agent.Count -ne 1 -or $marker.Count -ne 1 -or
+        $edit.Current.ClassName -cne 'chat-input-v2-input-box-editable') {throw 'unverified TRAE Agent document'}
+    $header[0]
+    $agent[0]
+    $marker[0]
+}
 function Assert-Editor {
     Assert-Active
     if ($edit.Current.IsOffscreen -or !$edit.Current.IsEnabled -or $value.Current.IsReadOnly) {throw 'editor unavailable'}
     if ($client -eq 'workbuddy') {Assert-Conversation}
+    if ($trae -and $w.Current.Name -cne $pin.title) {throw 'task changed'}
     foreach ($a in $anchors) {
         if ($a.Current.IsOffscreen -or $a.Current.Name -cne $a.Cached.Name) {throw 'session changed'}
     }
@@ -164,11 +202,13 @@ function Test-SendTarget($target,$x,$y) {
     # UIA can see a transparent overlay that native mouse hit testing skips.
     # Require the original, still enabled Send control and the actual input window.
     $native = [DeskTest]::WindowFromPoint(([long]$y -shl 32) -bor ([long]$x -band 4294967295L))
-    return ($client -eq 'workbuddy' -and $emptySend.Count -eq 1 -and
+    $sendControl = ($client -eq 'workbuddy' -and $target.Current.Name -in '发送','Send') -or
+        ($trae -and $target.Current.ClassName -ceq 'chat-input-v2-send-button')
+    return ($sendControl -and $emptySend.Count -eq 1 -and
         [DeskTest]::GetAncestor($native,2).ToInt32() -eq $h -and
         $target.Current.ProcessId -eq $w.Current.ProcessId -and
         $target.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and
-        $target.Current.Name -in '发送','Send' -and $target.Current.IsEnabled -and
+        $target.Current.IsEnabled -and
         !$target.Current.IsOffscreen -and $target.Current.BoundingRectangle -eq $emptySend[0].Cached.BoundingRectangle -and
         $target.Current.BoundingRectangle.Contains($x,$y))
 }
@@ -177,7 +217,7 @@ function Invoke-At($x,$y,$target,$button) {
     if (![DeskTest]::SetCursorPos($x,$y)) {throw 'pointer unavailable'}
     Start-Sleep -Milliseconds 120
     $hit = [Windows.Automation.AutomationElement]::FromPoint([Windows.Point]::new($x,$y))
-    $sending = $client -eq 'workbuddy' -and $target.Current.ControlType -eq [Windows.Automation.ControlType]::Button
+    $sending = ($client -eq 'workbuddy' -or $trae) -and $target.Current.ControlType -eq [Windows.Automation.ControlType]::Button
     if ($sending -and $hit -and $hit.Current.ProcessId -ne $w.Current.ProcessId -and (Test-SendTarget $target $x $y)) {
         $hit = $target
     }
@@ -209,13 +249,20 @@ function Send-Signal {
         if (Read-Editor) {throw 'draft'}
         $x = [int]($rect.Left + 44)
         $y = [int]($rect.Top + 21)
+        if ($trae) {
+            $x = [int]($rect.Left + $rect.Width/2)
+            $y = [int]($rect.Top + $rect.Height/2)
+        }
         Invoke-At $x $y $edit 2
         Assert-Clipboard
         [Windows.Forms.Clipboard]::SetText($wake)
         $script:seq = [DeskTest]::GetClipboardSequenceNumber()
         Invoke-At $x $y $edit 8
         Start-Sleep -Milliseconds 700
-        if ($client -eq 'workbuddy') {
+        if ($trae) {
+            $paste = @(Get-Visible | Where-Object {$_.Cached.ControlType -eq [Windows.Automation.ControlType]::MenuItem -and
+                $_.Cached.Name -match '^(粘贴|Paste)(\s|$)' -and $_.Current.IsEnabled})
+        } elseif ($client -eq 'workbuddy') {
             # A native Electron popup is outside the document. Only act on
             # an enabled Paste menu item, never on coordinates alone.
             $scale = [DeskTest]::GetDpiForWindow([IntPtr]$h) / 96
@@ -232,9 +279,9 @@ function Send-Signal {
         if ($paste.Count -ne 1) {throw 'no unique paste'}
         Assert-Active
         Assert-Clipboard
-        if ($client -eq 'workbuddy') {Assert-Editor}
+        if ($client -eq 'workbuddy' -or $trae) {Assert-Editor}
         if (Read-Editor) {throw 'draft changed'}
-        if ($client -eq 'workbuddy') {
+        if ($client -eq 'workbuddy' -or $trae) {
             $box = $paste[0].Current.BoundingRectangle
             Invoke-At ([int]($box.Left + $box.Width/2)) ([int]($box.Top + $box.Height/2)) $paste[0] 2
         } else {
@@ -247,6 +294,21 @@ function Send-Signal {
     }
     if ($client -eq 'zcode') {Confirm-ZCode}
     if ((Read-Editor) -cne $wake) {throw 'no signal'}
+    if ($trae) {
+        Assert-Editor
+        $btn = $emptySend[0]
+        if (!$btn.Current.IsEnabled -or $btn.Current.IsOffscreen -or
+            $btn.Current.ClassName -cnotmatch '^chat-input-v2-send-button( |$)' -or
+            $btn.Current.ProcessId -ne $w.Current.ProcessId) {throw 'no TRAE send action'}
+        $box = $btn.Current.BoundingRectangle
+        try {
+            $old = [Windows.Forms.Cursor]::Position
+            Invoke-At ([int]($box.Left + $box.Width/2)) ([int]($box.Top + $box.Height/2)) $btn 2
+        } finally {
+            if ([Windows.Forms.Cursor]::Position -eq $point) {[Windows.Forms.Cursor]::Position = $old}
+        }
+        return
+    }
     if ($client -eq 'workbuddy') {
         Assert-Editor
         $box = $emptySend[0].Cached.BoundingRectangle
@@ -271,11 +333,21 @@ $mutex = New-Object Threading.Mutex($false,'Local\AgentHudDesktopInbox')
 if (!$mutex.WaitOne(12000)) {return}
 try {
     $wins = @($root.FindAll($ch,$all) | Where-Object {
-        !$_.Current.IsOffscreen -and $_.Current.Name -match '^(ZCode|WorkBuddy)$' -and
+        $(if ($trae) {$_.Current.Name -ceq $pin.title} else {!$_.Current.IsOffscreen -and $_.Current.Name -match '^(ZCode|WorkBuddy)$'}) -and
         (Get-Process -Id $_.Current.ProcessId -ErrorAction SilentlyContinue).Path -eq $app
     })
     if ($wins.Count -ne 1) {throw 'no unique window'}
     $w = $wins[0]
+    if ($trae) {
+        $wp = $w.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern)
+        if ($wp.Current.WindowVisualState -eq [Windows.Automation.WindowVisualState]::Minimized) {
+            if (!(Test-Queued)) {return}
+            $wp.SetWindowVisualState([Windows.Automation.WindowVisualState]::Normal)
+            Start-Sleep -Milliseconds 700
+        }
+        if ($w.Current.IsOffscreen -or $w.Current.BoundingRectangle.IsEmpty -or
+            $w.Current.Name -cne $pin.title) {throw 'TRAE window unavailable'}
+    }
     $bounds = $w.Current.BoundingRectangle
     $h = $w.Current.NativeWindowHandle
     for ($i=0;$i -lt 3 -and [DeskTest]::GetForegroundWindow().ToInt32() -ne $h;$i++) {
@@ -306,12 +378,17 @@ try {
     if ($els | Where-Object {$_.Cached.ControlType -eq [Windows.Automation.ControlType]::Button -and
         $_.Cached.Name -in '停止生成','停止','Stop','Stop generating','允许','Allow','批准','Approve','运行','Run','拒绝','Reject'}) {throw 'busy'}
     $emptySend = @($els | Where-Object {$_.Cached.ControlType -eq [Windows.Automation.ControlType]::Button -and $_.Cached.Name -in '发送','Send'})
+    if ($trae) {
+        $emptySend = @($els | Where-Object {$_.Cached.ControlType -eq [Windows.Automation.ControlType]::Button -and
+            $_.Cached.ClassName -cmatch '^chat-input-v2-send-button( |$)'})
+    }
     if ($emptySend.Count -ne 1 -or $emptySend[0].Current.IsEnabled) {throw 'composer busy'}
     $edit = $editors[0]
     $rect = $edit.Current.BoundingRectangle
     $value = $edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
     if (Read-Editor) {throw 'draft'}
     if ($client -eq 'workbuddy') {$anchors = @(Confirm-WorkBuddy)}
+    elseif ($trae) {$anchors = @(Confirm-Trae)}
     elseif ($client -eq 'zcode') {Confirm-ZCode}
     else {throw 'unsupported'}
     Assert-Editor

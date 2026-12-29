@@ -23,6 +23,7 @@ use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;
 mod client;
 
 pub use client::request;
+pub(crate) use client::request_tracking;
 
 pub(crate) fn name(data: &Path, channel: &str) -> Result<String, String> {
     let mut hash = Sha256::new();

@@ -17,8 +17,31 @@ pub fn request(
     request_limit: usize,
     response_limit: usize,
     timeout: Duration,
-    mut settled: impl FnMut() -> bool,
+    settled: impl FnMut() -> bool,
 ) -> Result<Option<Value>, String> {
+    request_tracking(
+        data,
+        channel,
+        message,
+        (request_limit, response_limit),
+        timeout,
+        settled,
+        &mut false,
+    )
+}
+
+/// A caller may fall back to local handling only if the request never reached a pipe.
+pub(crate) fn request_tracking(
+    data: &Path,
+    channel: &str,
+    message: &Value,
+    limits: (usize, usize),
+    timeout: Duration,
+    mut settled: impl FnMut() -> bool,
+    connected: &mut bool,
+) -> Result<Option<Value>, String> {
+    *connected = false;
+    let (request_limit, response_limit) = limits;
     let mut bytes = serde_json::to_vec(message).unwrap();
     bytes.push(b'\n');
     if bytes.len() > request_limit {
@@ -31,6 +54,7 @@ pub fn request(
         .map_err(|_| "The local IPC runtime is unavailable")?;
     runtime.block_on(async {
         let mut stream = connect(&name, timeout.min(Duration::from_secs(2))).await?;
+        *connected = true;
         tokio::time::timeout(Duration::from_secs(2), stream.write_all(&bytes))
             .await
             .map_err(|_| "The local IPC request timed out")?

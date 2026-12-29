@@ -93,6 +93,22 @@ impl Server {
         self.0.is_listening()
     }
 }
+// A Stop can consume a queued item. Once connected, never claim a second
+// item locally, even if the reply was lost while the desktop was closing.
+pub(super) fn relay_trae(data: &Path, source: &str, flag: &str, payload: &Value) -> Option<Value> {
+    let mut connected = false;
+    let reply = crate::os::pipe::request_tracking(
+        data,
+        "hooks",
+        &json!({"source":source,"flag":flag,"payload":payload}),
+        (PAYLOAD_LIMIT, PAYLOAD_LIMIT),
+        Duration::from_secs(3),
+        || false,
+        &mut connected,
+    );
+    connected.then(|| reply.ok().flatten().unwrap_or_else(|| json!({})))
+}
+
 // A sandboxed TRAE Agent can report to the running HUD even when its
 // hooks cannot write the private calls directory. Older HUDs return {}.
 pub(super) fn hand_over_note(data: &Path, source: &str, payload: &Value) -> bool {
@@ -160,6 +176,73 @@ pub(super) fn exchange(
 #[cfg(test)]
 #[path = "held_transport_tests.rs"]
 mod held_tests;
+
+#[test]
+fn trae_stop_relay_claims_only_the_addressed_inbox_once() {
+    use crate::delivery::{
+        LocalClientPaths, LocalClients, Operation, PromptForm, Provider, SendRequest, SessionTarget,
+    };
+    let root = tempfile::tempdir().unwrap();
+    let data = root.path().join("data");
+    let server = Server::start(
+        &data,
+        Requests::default(),
+        Arc::new(|| {}),
+        super::reminders::Reminders::default(),
+    )
+    .unwrap();
+    let clients = LocalClients::new(
+        LocalClientPaths {
+            claude_channel: data.join("claude-channel"),
+            codex_data: data.join("codex"),
+            receipts: data.join("receipts"),
+        },
+        vec![SessionTarget {
+            provider: Provider::Trae,
+            session_id: "trae-cn:test1".into(),
+            thread_id: None,
+            parent_id: None,
+        }],
+    )
+    .unwrap()
+    .recording_deliveries(Some(data.clone()));
+    clients
+        .send(SendRequest {
+            provider: Provider::Trae,
+            session_id: "trae-cn:test1".into(),
+            request_id: "m-test".into(),
+            text: "test body".into(),
+            form: PromptForm::Own,
+            operation: Operation::Enqueue,
+            expected_turn_id: None,
+            model: None,
+            images: Vec::new(),
+            permission: None,
+            reasoning_effort: None,
+        })
+        .unwrap();
+    let stop = |id: &str| {
+        let args = [
+            "agent-hud".to_owned(),
+            "--completion-hook".to_owned(),
+            "trae-cn".to_owned(),
+        ];
+        let input = serde_json::to_vec(
+            &json!({"session_id":id,"hook_event_name":"Stop","cwd":"/w","workspace_roots":["/w"]}),
+        )
+        .unwrap();
+        let mut out = Vec::new();
+        assert_eq!(
+            super::handle_with_io(&args, &data, &mut input.as_slice(), &mut out),
+            Some(0)
+        );
+        serde_json::from_slice::<Value>(&out).unwrap()
+    };
+    assert!(server.is_listening());
+    assert!(stop("test2")["reason"].is_null());
+    assert_eq!(stop("test1")["reason"], "test body");
+    assert!(stop("test1")["reason"].is_null());
+}
 
 #[test]
 fn trae_call_notes_use_the_pipe_clients_real_parent_and_clear_after_the_call() {

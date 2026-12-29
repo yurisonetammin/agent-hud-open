@@ -285,6 +285,16 @@ pub(super) fn handle_around(
                 event.data["endpoint"] = super::endpoint::claude(&env, starting);
             }
         }
+        // A sandbox may cancel the hook on its first denied write. Offer the
+        // event to the running desktop before attempting a local record.
+        if matches!(source.as_str(), "trae" | "trae-cn") && flag == "--completion-hook" {
+            let report = json!({"event":event,"transcript_path":payload["transcript_path"]});
+            if let Some(reply) = super::transport::relay_trae(data, source, flag, &report) {
+                let _ = serde_json::to_writer(&mut *output, &reply);
+                let _ = output.write_all(b"\n");
+                return 0;
+            }
+        }
         super::origins::note_turn(data, &event, &session, home.as_deref(), &env, &parents);
         let recorded = super::record_event(data, &event).is_ok();
         if recorded {

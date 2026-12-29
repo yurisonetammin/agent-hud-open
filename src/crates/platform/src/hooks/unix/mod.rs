@@ -22,6 +22,10 @@ use std::{
 
 mod send;
 
+pub(super) fn relay_trae(_: &Path, _: &str, _: &str, _: &Value) -> Option<Value> {
+    None
+}
+
 // These hooks write their own notes on Unix.
 pub(super) fn hand_over_note(_: &Path, _: &str, _: &Value) -> bool {
     false

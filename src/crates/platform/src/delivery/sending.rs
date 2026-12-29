@@ -285,7 +285,15 @@ impl LocalClients {
                             && asked.agent != Some("codebuddy")
                             && !request.session_id.starts_with("codebuddy:")
                         {
-                            super::desktop_wake::schedule(self.data(), &key, &request.request_id);
+                            if let Some(wake_key) =
+                                super::service::desktop_key(request.provider, &request.session_id)
+                            {
+                                super::desktop_wake::schedule(
+                                    self.data(),
+                                    &wake_key,
+                                    &request.request_id,
+                                );
+                            }
                         }
                         Ok(state)
                     })

@@ -11,6 +11,15 @@ struct OptIn {
     sessions: Vec<String>,
     #[serde(default)]
     power_shell7: Option<PathBuf>,
+    #[serde(default)]
+    trae_anchors: std::collections::HashMap<String, TraeAnchor>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TraeAnchor {
+    title: String,
+    received: String,
 }
 
 // Some Electron releases expose their document only to the newer UIA client.
@@ -41,13 +50,28 @@ fn allowed(data: &Path, client: &str, session: &str, request: &str) -> Option<Pa
         "cursor" => ("Cursor.exe", session),
         "zcode" => ("ZCode.exe", session.strip_prefix("sess_")?),
         "workbuddy" => ("WorkBuddy-app.exe", session),
+        "trae-cn" => ("Trae CN.exe", session),
+        "trae" => ("Trae.exe", session),
         _ => return None,
     };
-    if !valid_uuid(uuid) || !valid_name(request) {
+    let trae = matches!(client, "trae" | "trae-cn");
+    if (!trae && !valid_uuid(uuid)) || !valid_name(request) {
         return None;
     }
     let path = data.join(format!("{client}-agent-wake.json"));
     let cfg: OptIn = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+    if trae {
+        super::service::desktop_key(super::Provider::Trae, &format!("{client}:{session}"))?;
+        let anchor = cfg.trae_anchors.get(session)?;
+        let message = anchor.received.strip_prefix("m-")?;
+        if message.len() != 12
+            || !message.bytes().all(|c| c.is_ascii_hexdigit())
+            || anchor.title.trim().is_empty()
+            || anchor.title.len() > 512
+        {
+            return None;
+        }
+    }
     (cfg.sessions.iter().any(|id| id == session)
         && cfg.executable.is_absolute()
         && cfg
@@ -124,6 +148,35 @@ pub(super) fn schedule(data: &Path, key: &str, request: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn trae_requires_the_exact_edition_and_a_pinned_prior_message() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path();
+        let session = "abcdef123456abcdef123456";
+        let path = data.join("trae-cn-agent-wake.json");
+        let exe = data.join("Trae CN.exe");
+        let mut cfg = serde_json::json!({"executable":exe, "sessions":[session]});
+        std::fs::write(&path, cfg.to_string()).unwrap();
+        assert_eq!(allowed(data, "trae-cn", session, "m-1"), None);
+        cfg["traeAnchors"] =
+            serde_json::json!({(session):{"received":"m-123456abcdef","title":"Test"}});
+        std::fs::write(&path, cfg.to_string()).unwrap();
+        assert_eq!(allowed(data, "trae-cn", session, "m-1"), Some(exe));
+        for (client, id, request) in [
+            ("trae", session, "m-1"),
+            ("trae-cn", "../escape", "m-1"),
+            ("trae-cn", session, "../bad"),
+        ] {
+            assert_eq!(allowed(data, client, id, request), None);
+        }
+        use super::super::{service::desktop_key, Provider};
+        assert_eq!(desktop_key(Provider::Trae, session), None);
+        assert_eq!(
+            desktop_key(Provider::Trae, &format!("trae-cn:{session}")),
+            Some(format!("trae-cn--{session}"))
+        );
+    }
 
     #[test]
     fn opt_in_cannot_start_an_interpreter_in_the_data_folder() {
