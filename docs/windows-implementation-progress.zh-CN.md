@@ -1,5 +1,9 @@
 # Windows 实施进度 · M1、M2、M6
 
+**2026-12-29 本机队列**　[单会话提交、回执查询与桌面收件回归](windows-evidence/2026-12-29-local-queue.zh-CN.md)。真实 Chrome 向已打开的 Codex Desktop 会话提交成功，回执为 queued。最终包复核 TRAE CN 与 WorkBuddy 的按会话唤醒配置，TRAE 再次自动领取并生成关联回信。M1、M2、M6 和工作台均有未完成项。
+
+**2026-12-29 下午**　[TRAE CN 独立 Agent 空闲实测](windows-evidence/2026-12-29-trae-idle.zh-CN.md)。重编译后连续两轮自动领取并回复，含窗口最小化恢复。仅限已登记、已选中且具备两处目录权限的会话。
+
 **2026-12-29 实测**　[重编译切换、WorkBuddy 空闲领取、TRAE 和工作台往来](windows-evidence/2026-12-29-local-bindings.zh-CN.md)。已验证 10 个客户端的 15 份配置，独立 WorkBuddy 完成一轮空闲自动领取与关联回信。真实工作台已接入 10 条本机只读接口。
 
 **2026-12-29**　按[当前验收范围](windows-workbench-plan.zh-CN.md#81-范围和完成口径)，远程设备和手机端另行排期，M1、M2、M6 及工作台保留其余验收项。Cursor 和 TRAE 测独立 Agent。ZCode 暂停实机调用。Windows 本地重编译接入[自动切换和配置检查](windows-local-update.zh-CN.md)。

@@ -41,16 +41,21 @@ export function keys() {
 }
 export type Key = ReturnType<typeof keys>;
 export interface Grant {
+  send?: { session: string; probe(): Promise<boolean> };
   project: string;
   history: boolean;
   exchanges?: boolean;
   key: Key;
 }
 function belongs(cwd: unknown, project: string) {
+  const canonical = (p: string) =>
+    process.platform === "win32"
+      ? normalize(p).replace(/^[a-z]:/i, (d) => d.toUpperCase())
+      : normalize(p);
   return (
     typeof cwd === "string" &&
     isAbsolute(cwd) &&
-    normalize(cwd) === normalize(project)
+    canonical(cwd) === canonical(project)
   );
 }
 
@@ -157,9 +162,10 @@ async function exchangeRows(
 
 export async function projectView(desktop: Desktop, grant: Grant) {
   const { project, history, key } = grant;
-  const [raw, catalog] = await Promise.all([
+  const [raw, catalog, inboxes] = await Promise.all([
     desktop.snapshot(),
     desktop.catalog(),
+    desktop.inboxes?.(project).catch(() => undefined),
   ]);
   const snapshot = row(raw);
   if (snapshot.mode !== "live") throw new Error("Live desktop required");
@@ -211,7 +217,15 @@ export async function projectView(desktop: Desktop, grant: Grant) {
     if (seen.has(s.id)) duplicates.add(s.id);
     seen.add(s.id);
   }
-  const sessions = new Map<string, { session: Session; id: string }>();
+  const configured = new Map(
+    (Array.isArray(inboxes) ? rows(inboxes) : [])
+      .filter((r) => r.route === "desktopWakeOnly" && typeof r.id === "string")
+      .map((r) => [r.id, r.source]),
+  );
+  const sessions = new Map<
+    string,
+    { session: Session; id: string; version: string; desktopWake: boolean }
+  >();
   for (const s of all) {
     if (
       !belongs(s.cwd, project) ||
@@ -256,7 +270,34 @@ export async function projectView(desktop: Desktop, grant: Grant) {
       ],
       etag: key(sessionKey, state, updatedAt, title),
     };
-    sessions.set(sessionKey, { session, id: s.id });
+    if (
+      grant.history &&
+      grant.send?.session === s.id &&
+      source === "codex" &&
+      client === "codex-desktop" &&
+      s.parentId == null &&
+      s.archived !== true
+    ) {
+      const available =
+        (state === "running" || state === "idle") && (await grant.send.probe());
+      session.capabilities.push({
+        action: "send",
+        delivery: "queue",
+        available,
+        reasonCode: available ? undefined : "sessionUnavailable",
+      });
+      session.etag = key(session.etag, available, s.updatedAt);
+    }
+    sessions.set(sessionKey, {
+      session,
+      id: s.id,
+      desktopWake:
+        configured.get(s.id) === source &&
+        s.parentId == null &&
+        s.archived !== true &&
+        state !== "archived",
+      version: s.updatedAt as string,
+    });
   }
   const summary: Project = {
     projectId,
@@ -267,7 +308,7 @@ export async function projectView(desktop: Desktop, grant: Grant) {
   const revision = key(
     summary,
     exchanges,
-    [...sessions.values()].map((v) => v.session),
+    [...sessions.values()].map((v) => [v.session, v.desktopWake]),
     [...agents.values()],
   );
   return {
@@ -281,7 +322,9 @@ export async function projectView(desktop: Desktop, grant: Grant) {
 }
 
 type MapNames = Record<string, string>;
-export type View = Awaited<ReturnType<typeof projectView>>;
+export type View = Awaited<ReturnType<typeof projectView>> & {
+  operations?: import("@agent-hud/protocol/workbench").Receipt[];
+};
 
 export async function transcript(
   desktop: Desktop,
@@ -304,6 +347,14 @@ export async function transcript(
     ) !== entry.session.sessionKey
   )
     throw new Error("Desktop session changed");
+  // Some hook-only clients publish a session without a transcript reader.
+  // Do not treat missing history as a successful empty read or infer it from calls.
+  if (!Object.hasOwn(detail, "messages") && Array.isArray(detail.turns))
+    return {
+      items: [],
+      availability: "unread",
+      revision: grant.key(entry.session.sessionKey, "unread"),
+    };
   const items: Item[] = [];
   for (const [i, m] of rows(detail.messages).entries()) {
     if (

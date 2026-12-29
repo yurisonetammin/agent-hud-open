@@ -215,6 +215,23 @@ fn handle(
     }
     match method {
         "snapshot" => return Ok(published.as_ref().clone()),
+        "workbench_inboxes" => {
+            let project = params["project"].as_str().ok_or("Project required")?;
+            return owners
+                .messages
+                .get()
+                .ok_or("Application data is loading")?
+                .as_user(|messaging, host| {
+                    messaging.workbench_inboxes(host, std::path::Path::new(project))
+                });
+        }
+        "workbench_delivery" => {
+            return owners
+                .messages
+                .get()
+                .ok_or("Application data is loading")?
+                .as_user(|messaging, host| messaging.workbench_delivery(host, &params))?;
+        }
         "workbench_exchanges" => {
             let preferences = agent_hud_messaging::Preferences::read(&published["settings"]);
             if !preferences.enabled {
@@ -233,7 +250,11 @@ fn handle(
             }
             let ids = sessions
                 .iter()
-                .filter(|s| s["cwd"].as_str() == Some(project))
+                .filter(|s| {
+                    s["cwd"].as_str().is_some_and(|cwd| {
+                        std::path::Path::new(cwd) == std::path::Path::new(project)
+                    })
+                })
                 .filter(|s| {
                     s["clientId"]
                         .as_str()

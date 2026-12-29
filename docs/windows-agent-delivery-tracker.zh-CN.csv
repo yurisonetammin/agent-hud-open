@@ -15,7 +15,7 @@
 "C","qoder-cn","qoder-cn","Qoder CN","2","无","轮末","补独立发件身份与工具，分别验证 Windows 轮末和等待唤醒","待定","待验","待验","待验","待验","待验","待验","待验","","",""
 "C","qoder-work","qoder-work","QoderWork","1","无","轮末","补独立发件身份与配置隔离，验证轮末领取及回复","待定","待验","待验","待验","待验","待验","待验","待验","","",""
 "C","trae","trae","TRAE Agent（国际版独立窗口）","0","有","隔离测试已验证轮末收件","补 Windows 事件、会话目录、身份、stop 投递和回复读取","Windows PowerShell Hook（Unverified）","待验","待验","待验","待验","待验","待验","部分","Windows；2026-12-25","docs/windows-evidence/2026-12-27-trae-agent.zh-CN.md","已测独立 MCP 中继和模拟 Stop，未验证国际版原生客户端。中国版结论不外推。"
-"C","trae-cn","trae-cn","TRAE CN Agent（独立窗口）","0","有","指定会话 Stop 轮末领取","分别验证身份、工具调用、连续领取、回信消费和权限撤销","PowerShell Hook + MCP","实机通过","部分","实机通过","待验","待验","待验","部分","TRAE CN 3.4.44 独立 Agent，临时最小授权","docs/windows-evidence/2026-12-29-local-bindings.zh-CN.md","TR29A 实机发件，Codex 回信已领取并在独立窗口复述。启动轮由测试员触发，临时授权已撤销，空闲收件与多会话隔离仍待实测。"
+"C","trae-cn","trae-cn","TRAE CN Agent（独立窗口）","0","有","指定会话 Stop 轮末领取","分别验证身份、工具调用、连续领取、回信消费和权限撤销","PowerShell Hook + MCP","实机通过","部分","实机通过","待验","待验","待验","部分","TRAE CN 3.4.44 独立 Agent，已获两处最小目录授权","docs/windows-evidence/2026-12-29-trae-idle.zh-CN.md","TR29A 主动发件，TR29F、G 重编译后空闲自动领取、自动回复，Codex 实收。需选中已登记会话，多窗口隔离待实测。"
 "C","codebuddy","codebuddy","CodeBuddy","1","无","无","核实可授权入口，迁移轮末与请求回调，补独立发件能力","Windows Git Bash Hook（Unverified）","待验","待验","待验","待验","待验","待验","部分","本机有 Git Bash 与 .codebuddy；2026-12-25","docs/windows-evidence/m6-parity.zh-CN.md","官方文档要求 Git Bash；未 live 验证"
 "C","codebuddy-cn","codebuddy-cn","CodeBuddy CN","0","无","无","从发现和账户扩到独立会话寻址、收发协议和历史，排除国际版误匹配","待定","待验","待验","待验","待验","待验","待验","待验","","",""
 "D","copilot","copilot","GitHub Copilot","4","无","无","区分 CLI 与编辑器入口，利用已验证的请求事件，另补定向收发","待定","待验","待验","待验","待验","待验","待验","待验","","",""

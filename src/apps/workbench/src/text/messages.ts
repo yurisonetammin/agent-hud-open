@@ -37,6 +37,17 @@ export const zh = {
   "This row names a session this browser cannot see.":
     "这一行指向的会话此浏览器无权查看。",
   "Read-only in this phase": "本期只读",
+  "One session authorized": "已授权一个会话",
+  "The session changed. Review the conversation before sending again.":
+    "会话已变化，请核对最新对话后再发送。",
+  "No confirmation. Check operations before trying again.":
+    "未收到确认，请先查看操作记录，避免重复发送。",
+  "The message was not accepted.": "消息未受理。",
+  "Sending…": "正在发送…",
+  "Queue unavailable": "当前无法排队",
+  "Message exceeds 8192 bytes": "消息超过 8192 字节",
+  "Delivery status only. Read replies in the conversation.":
+    "这里只显示投递状态，回复请看对话正文。",
   "Sending, approving, cancelling and resending are not wired to the host yet. This page sends nothing.":
     "发送、批准、取消与重投尚未接入宿主，这个页面不会发出任何内容。",
   "Not implemented by the host": "宿主未实现",

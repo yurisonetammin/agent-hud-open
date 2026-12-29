@@ -1,8 +1,8 @@
 # @agent-hud/workbench
 
-Agent HUD 的浏览器工作台（Windows M3 第一阶段）。一个独立的 React + TypeScript + Vite 应用，**只读**：读取项目、会话、历史、系统回执、往来、待审批与未送达消息，以及宿主对每个 Agent 的能力判断。所有写操作（发送、追加、中断、审批、重投、取消、新建）都保持禁用，并在界面上说明原因。
+Agent HUD 浏览器工作台使用 React、TypeScript 和 Vite。默认只读。仅在本机开发宿主上显式授权后，才可向单个已打开的 Codex Desktop 会话排队发送文本。模拟页面始终只读。
 
-本地开发宿主已接入 10 条只读路由。M3 仍缺桌面内置宿主、操作回执、审批、消息发送与暂存等接口。局域网和远程设备配对另行排期。
+本机开发宿主已接入 10 条基础读取路由。启用发送后另有 1 条提交、2 条操作回执路由。仍需实现桌面内置宿主、跨启动回执恢复、其他客户端发送、审批与暂存。局域网和远程设备配对另行排期。
 
 ## 连接本机 HUD
 
@@ -25,7 +25,7 @@ pnpm --filter @agent-hud/workbench dev:local --project "E:\work\project" --engin
 | `/agents`、`/agents/{agentKey}/capabilities`、`/agents/{agentKey}/health` | 目录返回本机已知客户端及当前项目的会话数。静态能力来自目录，缺少心跳时健康为未知，不能据此判断在线或自动领取 |
 | `/events` | 每 4 秒比较快照，只发送修订标识与需重读的资源名。没有持久事件回放 |
 
-未接入的 GET 操作返回 501，写请求返回 405。测试命令 `test:local` 会在内存中生成一次性证书，并读取指定项目一个会话的真实历史，不发送消息，不输出正文。需要 Node.js 26、OpenSSL 和已启动的 HUD。可设置 `OPENSSL` 指定程序路径。
+未接入的 GET 操作返回 501，未开启的写操作返回 405。测试命令 `test:local` 会在内存中生成一次性证书，默认仅读取指定项目的真实会话，不输出正文。需要 Node.js 26、OpenSSL 和已启动的 HUD。可设置 `OPENSSL` 指定程序路径。
 
 ```powershell
 $env:HUD_WORKBENCH_PROJECT = "E:\work\project"
@@ -34,6 +34,15 @@ $env:HUD_WORKBENCH_BROWSER = "1"
 $env:PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 pnpm --filter @agent-hud/workbench test:local
 ```
+
+## 本机单会话发送
+
+仅在信任当前操作系统用户下的进程和 HUD 数据目录时使用。为上面的 `dev:local` 命令追加 `--history --send-codex <Codex Desktop 会话 UUID>`。该浏览器将能读取项目内其他可见会话的历史，并能向指定会话提交文本。此授权允许 Codex 按原有权限执行任务。勿向不可信浏览器授权。
+
+- 宿主向 `AGENTHUD_DATA_DIR/workbench-grants` 写入以随机凭证摘要命名的短期授权，凭证本身仅在宿主内存和桌面 IPC 内使用。按 Ctrl+C 会移除授权。也可删除该次授权文件以阻止后续发送。桌面最长接受 15 分钟。关闭服务不会撤回已入队的消息。
+- `POST /sessions/{sessionKey}/messages` 只接受文本，最多 8192 个 UTF-8 字节。使用同源请求、客户端证书、CSRF、强版本匹配和 UUID 幂等键。每次授权最多 50 个操作。浏览器只能排队，不支持抢占、插话、改模型或改权限。
+- `GET /operations` 和 `GET /operations/{operationId}` 只列本次授权下仍可见的操作。每轮至多核对一条未决回执。发送结果不明时先查操作记录，勿自动重发。操作索引随宿主关闭而消失。已排队、已领取、已开始和实际回答分开展示。
+- 真实浏览器验证用 `HUD_WORKBENCH_BROWSER=1`。可用 `HUD_WORKBENCH_TEST_INBOX=trae-cn` 或 `workbuddy` 断言对应项目的桌面唤醒配置。仅当另设 `HUD_WORKBENCH_TEST_SEND=1` 和 `HUD_WORKBENCH_TEST_CODEX=<目标会话 UUID>` 时，浏览器测试才会实际发送一条带时间标记的消息。
 
 ## 启动
 
@@ -76,7 +85,7 @@ git diff --check
 - `src/api/` — 只读客户端：请求路径、错误语义、事件流、应答结构校验。
 - `src/state/` — 状态：启动、选择、分页、通知去重、重连与重新同步、撤权清空。
 - `src/text/` — 中英文案、状态语义、逐字纯文本渲染、相对时间。
-- `src/ui/` — 页面：三栏外壳（窄屏单面板切换）、项目与 Agent 列表、正文、只读写入区、右侧五个标签页。
+- `src/ui/` 包含三栏外壳、项目与 Agent 列表、正文、按授权显示的发送区和右侧五个标签页。
 - `src/mock/` — 合成数据、内存数据源、回环 HTTP 模拟服务。
 
 ## 约定

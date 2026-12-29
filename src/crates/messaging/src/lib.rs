@@ -51,6 +51,7 @@ mod under_way;
 mod user;
 mod wake;
 mod words;
+mod workbench;
 
 pub use deliver::{not_restored, Delivered, Pending, Step};
 pub use exchanges::{reason, Exchange, Exchanges};
@@ -150,6 +151,7 @@ pub type Follow = Arc<dyn Fn(StartReceipt) + Send + Sync>;
 pub type Fly = Arc<dyn Fn(Flight) + Send + Sync>;
 
 pub struct Messaging {
+    workbench_grants: PathBuf,
     /// The user's choices, as the snapshot of the call or look being
     /// answered says.
     preferences: Preferences,
@@ -234,6 +236,7 @@ impl Messaging {
         Self {
             preferences: Preferences::default(),
             journal: Journal::load(directory.join("messaging/messages.json")),
+            workbench_grants: directory.join("workbench-grants"),
             places,
             drivers,
             clients,

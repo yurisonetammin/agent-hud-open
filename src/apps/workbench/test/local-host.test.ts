@@ -208,6 +208,23 @@ test("a session moved between snapshot and detail fails closed", async () => {
   }
 });
 
+test("session without a transcript reports unread, malformed messages still fail closed", async () => {
+  const { desktop, get, path } = await setup(true);
+  desktop.detail = async () => ({
+    session: native,
+    turns: [],
+    calls: [{ text: "private" }],
+  });
+  const page = await get("history", path + "/history");
+  assert.equal(page.availability, "unread");
+  assert.deepEqual(page.items, []);
+  desktop.detail = async () => ({ session: native, turns: [], messages: null });
+  await assert.rejects(
+    get("history", path + "/history"),
+    /Invalid desktop list/,
+  );
+});
+
 test("no cross-resource cursors, duplicate parameters or invalid sizes", async () => {
   const { get } = await setup();
   const page = await get("sessions", "/sessions", "limit=1");

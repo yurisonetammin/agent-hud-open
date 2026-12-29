@@ -1,5 +1,5 @@
-// Opt-in Windows integration run. No fixture data, message sends, files containing
-// private keys, global trust changes, transcript logging or second collector.
+// Opt-in Windows integration. Read only unless a specific test session AND
+// HUD_WORKBENCH_TEST_SEND=1 are supplied. No private key files or global trust.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { request } from "node:https";
@@ -162,6 +162,24 @@ try {
     agent + "/capabilities?sessionKey=" + first.sessionKey,
   );
   await get("agentHealth", agent + "/health");
+  const expectedInbox = process.env.HUD_WORKBENCH_TEST_INBOX;
+  if (expectedInbox) {
+    const target = sessions.items.find((s) => s.source === expectedInbox);
+    assert(target?.agentKey, "Missing inbox session in this project");
+    const caps = await get(
+      "agentCapabilities",
+      "/agents/" +
+        target.agentKey +
+        "/capabilities?sessionKey=" +
+        target.sessionKey,
+    );
+    assert(
+      caps.capabilities.some(
+        (c) => c.feature === "idle" && c.state === "desktopWakeOnly",
+      ),
+    );
+    console.log("Session-specific desktop wake route", expectedInbox);
+  }
   const events = await fetchLocal(base + "/events");
   assert.equal(events.status, 200);
   const event = JSON.parse(events.body.trim().slice(6));
@@ -208,6 +226,73 @@ try {
         await page.locator("[data-item-id]").first().waitFor();
       assert.deepEqual(violations, []);
       console.log("Chrome opened a real project and session through mTLS");
+      const selected = process.env.HUD_WORKBENCH_TEST_CODEX;
+      if (selected && process.env.HUD_WORKBENCH_TEST_SEND === "1") {
+        const write = await localHost({
+          ...server,
+          project,
+          desktop: desktop(engine),
+          history: true,
+          clientCert: client.cert,
+          sendCodex: selected,
+        });
+        try {
+          const tab = await browser.newPage({
+            clientCertificates: [{ origin: write.origin, ...client }],
+            serviceWorkers: "block",
+          });
+          let count = 0;
+          const marker = "WB-" + Date.now();
+          const message =
+            marker + " 本机工作台收件测试，仅作送达标记，无需回复或执行操作。";
+          await tab.route("**/*", (route) => {
+            const req = route.request();
+            if (new URL(req.url()).origin !== write.origin)
+              return route.abort();
+            if (req.method() === "GET") return route.continue();
+            if (
+              req.method() !== "POST" ||
+              !req.url().endsWith("/messages") ||
+              req.postDataJSON().text !== message ||
+              ++count > 1
+            )
+              return route.abort();
+            return route.continue();
+          });
+          await tab.goto(write.origin, { waitUntil: "domcontentloaded" });
+          const key = await tab.evaluate(async (url) => {
+            const list = await (await fetch(url)).json();
+            return list.items.find((s: Responses["session"]) =>
+              s.capabilities.some((c) => c.action === "send" && c.available),
+            )?.sessionKey;
+          }, base + "/sessions?limit=100");
+          assert(key, "No authorized open Codex queue");
+          await tab.locator("[data-project-id]").first().click();
+          await tab.locator('[data-session-key="' + key + '"]').click();
+          await tab.getByTestId("composer").locator("textarea").fill(message);
+          const posted = tab.waitForResponse(
+            (r) => r.request().method() === "POST",
+          );
+          await tab.locator('button[data-action="send"]').click();
+          const response = await posted;
+          assert.equal(response.status(), 202);
+          const receipt = await response.json();
+          assert.equal(malformed("operation", receipt), null);
+          assert.equal(receipt.sessionKey, key);
+          console.log("One browser send", marker, receipt.state);
+          const op = await tab.evaluate(
+            async (url) => (await fetch(url)).json(),
+            base + "/operations/" + receipt.operationId,
+          );
+          assert.equal(op.operationId, receipt.operationId);
+          assert.equal(count, 1);
+          assert(["queued", "waiting", "taken", "started"].includes(op.state));
+          console.log("Operation lookup", op.state);
+          await tab.close();
+        } finally {
+          write.close();
+        }
+      }
     } finally {
       await browser.close();
     }

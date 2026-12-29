@@ -33,6 +33,49 @@ impl LocalClients {
         now: SystemTime,
         message_id: Option<&str>,
     ) -> Result<Receipt> {
+        self.submit(request, asked, now, message_id, false)
+    }
+
+    /// Browser messages may enter an existing queue, never acquire its owner.
+    pub fn enqueue_workbench(
+        &self,
+        session: &str,
+        request_id: &str,
+        text: &str,
+    ) -> Result<Receipt> {
+        let request = SendRequest {
+            provider: Provider::Codex,
+            session_id: session.into(),
+            request_id: request_id.into(),
+            text: text.into(),
+            form: PromptForm::Own,
+            operation: Operation::Enqueue,
+            expected_turn_id: None,
+            model: None,
+            images: Vec::new(),
+            permission: None,
+            reasoning_effort: None,
+        };
+        self.submit(
+            request,
+            Asked {
+                by: By::Remote,
+                agent: Some("codex"),
+            },
+            SystemTime::now(),
+            None,
+            true,
+        )
+    }
+
+    fn submit(
+        &self,
+        request: SendRequest,
+        asked: Asked<'_>,
+        now: SystemTime,
+        message_id: Option<&str>,
+        existing_only: bool,
+    ) -> Result<Receipt> {
         if let Some(refused) = self.codex_turn_refused(&request) {
             return Err(refused);
         }
@@ -133,6 +176,9 @@ impl LocalClients {
             settled: false,
         };
         let seized = match self.seizes(&request, &target, asked.by) {
+            Seize::Now | Seize::AfterTurn if existing_only => {
+                return Err(Failure::Unavailable("Session requires takeover".into()))
+            }
             Seize::AfterTurn => {
                 return self.keep(&request, &target, asked, (&file, attempt), message_id)
             }

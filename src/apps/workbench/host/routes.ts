@@ -69,11 +69,12 @@ export async function read(
       deviceId: grant.key("device"),
       label: "Local development",
       projects: [projectId],
-      scopes: grant.history
-        ? grant.exchanges
-          ? ["list", "read", "exchanges"]
-          : ["list", "read"]
-        : ["list"],
+      scopes: [
+        "list",
+        ...(grant.history ? ["read" as const] : []),
+        ...(grant.history && grant.exchanges ? ["exchanges" as const] : []),
+        ...(grant.history && grant.send ? ["send" as const] : []),
+      ],
       csrfToken: grant.key("csrf"),
       expiresAt,
       revision,
@@ -100,6 +101,28 @@ export async function read(
   }
   if (path === routes.projects.path)
     return page(grant, params, path, [summary], revision);
+  if (grant.send && grant.history && view.operations) {
+    if (path === routes.operations.path) {
+      const session = params.get("sessionKey");
+      if (session !== null && !sessions.has(session))
+        throw new Fault(404, "sessionUnknown");
+      return page(
+        grant,
+        params,
+        path + "/" + (session ?? ""),
+        view.operations.filter(
+          (item) => session === null || item.sessionKey === session,
+        ),
+        revision,
+      );
+    }
+    const op = /^\/operations\/([\w-]+)$/.exec(path);
+    if (op) {
+      const found = view.operations.find((item) => item.operationId === op[1]);
+      if (!found) throw new Fault(404, "operationUnknown");
+      return found;
+    }
+  }
   if (path === routes.sessions.path)
     return page(
       grant,
@@ -127,6 +150,10 @@ export async function read(
       sessions.get(sessionKey)?.session.agentKey !== agentKey
     )
       throw new Fault(404, "sessionMismatch");
+    const selected = sessionKey ? sessions.get(sessionKey) : undefined;
+    const queue = selected?.session.capabilities.find(
+      (c) => c.action === "send",
+    );
     if (agent[2] === "health")
       return {
         agentKey,
@@ -134,14 +161,30 @@ export async function read(
         channels: [
           {
             channel: info.channel,
-            state: "unknown",
-            reasonCode: "noLiveProbe",
+            state: queue ? (queue.available ? "ok" : "degraded") : "unknown",
+            reasonCode: queue
+              ? queue.available
+                ? "queueReady"
+                : "sessionUnavailable"
+              : selected?.desktopWake
+                ? "local_wake_only"
+                : "noLiveProbe",
           },
         ],
         checkedAt,
         revision,
       } satisfies AgentHealth;
     const capabilities = info.features.map((entry) => {
+      if (
+        entry.feature === "idle" &&
+        selected?.desktopWake &&
+        entry.state !== "unavailable"
+      )
+        return {
+          ...entry,
+          state: "desktopWakeOnly" as const,
+          reasonCode: "local_wake_only",
+        };
       if (entry.feature === "history" && !grant.history)
         return {
           ...entry,
@@ -162,6 +205,12 @@ export async function read(
         };
       return entry;
     });
+    if (queue)
+      capabilities.push({
+        feature: "userSend",
+        state: queue.available ? "available" : "unavailable",
+        reasonCode: queue.available ? "queueReady" : "sessionUnavailable",
+      });
     return {
       agentKey,
       projectId,

@@ -12,6 +12,7 @@ import { policy } from "../src/csp.ts";
 import type { Desktop } from "./desktop.ts";
 import { keys, projectView, type View } from "./projection.ts";
 import { read, Fault } from "./routes.ts";
+import { bind, deliveries, message } from "./delivery.ts";
 
 interface Options {
   cert: Buffer;
@@ -21,6 +22,7 @@ interface Options {
   project: string;
   history?: boolean;
   exchanges?: boolean;
+  sendCodex?: string;
 }
 
 function files() {
@@ -61,13 +63,20 @@ export async function localHost(options: Options) {
     throw new Error("Project directory required");
   if (options.exchanges && !options.history)
     throw new Error("Reading exchanges requires history access");
+  const expires = Date.now() + 15 * 60_000;
+  if (options.sendCodex && !options.history)
+    throw new Error("Sending requires history access");
+  const send = options.sendCodex
+    ? bind(options.desktop, project, options.sendCodex, expires)
+    : undefined;
   const grant = {
+    send,
     key: keys(),
     project,
     history: options.history === true,
     exchanges: options.exchanges === true,
   };
-  const expires = Date.now() + 15 * 60_000;
+  const jobs = send && deliveries(send, grant.key);
   const streams = new Set<ServerResponse>();
   let closed = false;
   let pending: Promise<View> | undefined;
@@ -75,9 +84,19 @@ export async function localHost(options: Options) {
   function current() {
     if (!pending || Date.now() >= until) {
       until = Infinity;
-      pending = projectView(options.desktop, grant).finally(() => {
-        until = Date.now() + 1000;
-      });
+      pending = projectView(options.desktop, grant)
+        .then(async (view) => {
+          if (!jobs) return view;
+          const operations = await jobs.list(view);
+          return {
+            ...view,
+            operations,
+            revision: grant.key(view.revision, operations),
+          };
+        })
+        .finally(() => {
+          until = Date.now() + 1000;
+        });
     }
     return pending;
   }
@@ -110,7 +129,8 @@ export async function localHost(options: Options) {
     )
       throw new Fault(403, "originDenied");
     check();
-    if (req.method !== "GET") throw new Fault(405, "readOnly");
+    const writing = req.method === "POST" && jobs;
+    if (req.method !== "GET" && !writing) throw new Fault(405, "readOnly");
     if (
       !req.url?.startsWith("/") ||
       req.url.startsWith("//") ||
@@ -118,6 +138,22 @@ export async function localHost(options: Options) {
     )
       throw new Fault(400, "invalidPath");
     const { pathname, searchParams } = new URL(req.url, origin);
+    if (writing) {
+      const target =
+        pathname.startsWith(base + "/") &&
+        /^\/sessions\/([\w-]+)\/messages$/.exec(pathname.slice(base.length));
+      if (!target || req.url !== pathname)
+        throw new Fault(405, "unsupportedWrite");
+      const intent = await message(req, origin, grant.key("csrf"));
+      check();
+      const latest = await projectView(options.desktop, grant);
+      check();
+      const receipt = await writing.send(latest, target[1], intent);
+      until = 0;
+      check();
+      res.writeHead(202, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify(receipt));
+    }
     const asset = assets.get(pathname);
     if (asset) {
       res.writeHead(200, { "Content-Type": asset.type });
@@ -127,6 +163,7 @@ export async function localHost(options: Options) {
     const path = pathname.slice(base.length);
     const view = await current();
     check();
+    if (res.destroyed || res.writableEnded) return;
     if (path === routes.events.path) {
       if (streams.size >= 4) throw new Fault(429, "streamLimit");
       res.writeHead(200, {
@@ -144,6 +181,7 @@ export async function localHost(options: Options) {
               "projects",
               "sessions",
               "history",
+              ...(jobs ? ["operations" as const] : []),
               ...(grant.exchanges ? ["exchanges" as const] : []),
               "agents",
               "capabilities",
@@ -155,7 +193,7 @@ export async function localHost(options: Options) {
       update(view);
       let busy = false;
       const poll = setInterval(async () => {
-        if (busy || res.writableNeedDrain) return;
+        if (busy || res.writableNeedDrain || res.destroyed || closed) return;
         busy = true;
         try {
           const next = await current();
@@ -167,6 +205,7 @@ export async function localHost(options: Options) {
           busy = false;
         }
       }, 4000);
+      poll.unref();
       res.on("close", () => {
         clearInterval(poll);
         streams.delete(res);
@@ -212,6 +251,7 @@ export async function localHost(options: Options) {
   );
   server.maxConnections = 16;
   server.headersTimeout = 5000;
+  server.requestTimeout = 10000;
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", () => {
@@ -226,6 +266,7 @@ export async function localHost(options: Options) {
   function close() {
     if (closed) return;
     closed = true;
+    send?.close();
     clearTimeout(expiry);
     for (const stream of streams) {
       event(stream, {

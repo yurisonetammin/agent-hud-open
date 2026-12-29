@@ -6,8 +6,10 @@ import { isAbsolute } from "node:path";
 export interface Desktop {
   snapshot(): Promise<unknown>;
   catalog(): Promise<unknown>;
+  inboxes?(project: string): Promise<unknown>;
   exchanges?(project: string): Promise<unknown>;
   detail(id: string): Promise<unknown>;
+  delivery?(params: Record<string, unknown>): Promise<unknown>;
 }
 
 export function desktop(engine: string): Desktop {
@@ -51,7 +53,9 @@ export function desktop(engine: string): Desktop {
   }
   return {
     snapshot: () => call("snapshot", {}),
+    delivery: (params) => call("workbench_delivery", params),
     catalog: () => call("custom_agents", { catalog: true }),
+    inboxes: (project) => call("workbench_inboxes", { project }),
     exchanges: (project) => call("workbench_exchanges", { project }),
     detail: (id) =>
       call("session_detail", {
