@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { constants } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { enabledHere, syncWindows, wantsLive } from "./windows-live.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const platforms = { darwin: "macos", win32: "windows", linux: "linux" };
@@ -16,8 +17,9 @@ const help = `Usage: pnpm run build:platform -- [options]
   --print-plan                      Print commands without starting build tools
   --help                            Show this help
 
-This entry point does not cross-compile, install prerequisites, launch the app,
-change client hooks, or publish a release. Desktop defaults to --no-bundle.`;
+Desktop defaults to --no-bundle. A Windows checkout explicitly enrolled with
+windows:live enable updates the local desktop and existing HUD bindings after a
+successful non-bundle desktop build. AGENTHUD_SKIP_LIVE=1 skips it. No publishing.`;
 
 export function parseOptions(args, host = process.platform) {
   const options = {
@@ -162,7 +164,10 @@ export function main(args = process.argv.slice(2)) {
     process.stdout.write(
       `Building ${options.component} for ${options.platform} (${target}), ${plan.profile}${options.bundle ? ", bundles enabled" : ", executable only"}.\n`,
     );
-    return executePlan(plan);
+    const status = executePlan(plan);
+    if (!status && wantsLive(plan, true) && enabledHere())
+      syncWindows(plan.profile);
+    return status;
   } catch (error) {
     process.stderr.write(
       `Build error: ${error instanceof Error ? error.message : String(error)}\n`,
