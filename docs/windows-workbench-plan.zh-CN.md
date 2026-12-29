@@ -295,7 +295,9 @@ If-Match: "v17"
 
 ### 8.1 范围和完成口径
 
-**第一优先级是 Cursor IDE ↔ Codex。最终目标为 Windows 对齐同一提交的 macOS Open 功能，除反重力外的全部 Agent 可以双向协作并在 Web 与局域网手机端工作，新接入的 Agent 也走同一套机制。** 既有只读分享继续工作。其余章节涉及“首版”“暂时只读”的处理均为过渡状态。任何一项未达标都要在验收表中保留。
+**第一优先级是 Cursor Agent ↔ Codex。** TRAE 同样以独立 Agent 为准。最终目标为 Windows 对齐同一提交的 macOS Open 功能，除反重力外的全部 Agent 可以双向协作并在 Web 工作台工作，新接入的 Agent 也走同一套机制。既有只读分享继续工作。其余章节涉及“首版”“暂时只读”的处理均为过渡状态。任何一项未达标都要在验收表中保留。
+
+**当前验收范围（2026-12-29）**　M1、M2、M6 和 Web 工作台均暂缓远程设备、局域网手机控制、配对与移动浏览器实测。下文含这些功能的混合验收项仍需通过本机部分，保留项目隔离、授权与撤销、去重、消息收发、空闲自动领取、回信关联、真实客户端与桌面浏览器验证。远程部分另列后续阶段，不能计入已通过项。ZCode 暂停实机调用，保留未验证记录。
 
 - 以 [Agent 注册表](../src/crates/agents/src/agent.rs)、[品牌注册表](../src/crates/agents/src/brand/mod.rs)、[客户端拆分](../src/crates/agents/src/split.rs) 和 [设置页名单](../src/packages/app/src/settings/brands/agent-items.ts) 的并集核对范围。不能仅枚举本机安装项、日志源或有 MCP 的客户端。基线有 38 个注册 ID，扣除反重力后 37 个。43 个设置键扣除其 3 个键后为 40 个。额外拆分 Claude、Codex、Kimi 的桌面客户端。一个键涉及不同引擎时继续按引擎、版本和安装方式保留子测试。
 - 排除品牌 `antigravity` 和拆分键 `antigravity-ide`、`antigravity-cli`。不新增其适配、Web 控制或代理入口，不用其替代 Gemini。保留原有实现、用户配置、历史和回归测试。通用改动不得导致其现有功能退化。
