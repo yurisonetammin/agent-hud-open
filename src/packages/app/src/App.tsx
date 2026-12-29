@@ -76,7 +76,7 @@ function AppContent({
   guide,
   useFooterActions = noFooterActions,
   productName = "Agent HUD",
-  version = "0.2.0",
+  version = "0.2.1",
 }: AppProps) {
   const parameters = new URLSearchParams(location.search);
   const surface = parameters.get("surface") === "hud";

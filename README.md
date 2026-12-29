@@ -1,5 +1,7 @@
 <h1 align="center">Agent HUD</h1>
 
+**Agent HUD Open 0.2.1 for Windows x64** · [Installer, portable ZIP and checksums](https://github.com/yurisonetammin/agent-hud-open/releases/tag/v0.2.1) · [Desktop inbox setup (Chinese)](docs/windows-desktop-inbox.zh-CN.md) · [Local web workbench for developers (Chinese)](src/apps/workbench/README.md)
+
 <p align="center">
   <strong>One workbench for your AI agents.</strong><br>
   On your screen. On your phone. On your wrist.

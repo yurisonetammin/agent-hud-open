@@ -1,5 +1,26 @@
 # Windows 实施进度 · M1、M2、M6
 
+**0.2.1 · 2026-12-29**　工作台宿主与桌面收件改动已合入 main（`9fbd3d77`）。[后续实收确认](windows-evidence/2026-12-29-local-queue.zh-CN.md)覆盖浏览器测试标记及 TR29I 回信。下面的排队状态是历史快照。当前范围及验收要求见[任务书](windows-workbench-plan.zh-CN.md)，新增用例仍按客户端逐项验收。
+
+### 0.2.1 Windows x64 发布检查
+
+合并后使用冻结依赖和 Windows GNU 工具链，执行 `pnpm run check`、`pnpm run lint`、工作台契约检查与独立构建，全部通过。工作台契约含 27 个操作、40 个结构及 28 个示例。下表为本地测试结果，跳过项未计入通过数。
+
+| 测试 | 通过 | 跳过 | 失败 |
+|---|---:|---:|---:|
+| Rust 工作区 · `test:core` | 2374 | 13 | 0 |
+| 独立 ACP · `test:acp` | 46 | 0 | 0 |
+| Node · `test:node` | 466 | 1 | 0 |
+| 工作台 Node · `@agent-hud/workbench test` | 101 | 0 | 0 |
+| Chrome · `test:browser --workers=1` | 32 | 0 | 0 |
+| 合计 | 3019 | 14 | 0 |
+
+- 发布构建使用 `pnpm run build:windows --bundle`。检查桌面 PE 产品版本 0.2.1、NSIS CRC、LZMA 数据流和五个核心文件。便携 ZIP 解压后核对八个文件，另跑 Hook 并发、过期、撤回、重启和 MCP 初始化测试。ZCode 仅使用隔离测试数据。
+- 使用 `pnpm run windows:live deploy release` 切换本机程序并核对 10 个客户端的 15 份配置。实际启动后返回 43 项目录。真实 Chrome 通过回环双向 TLS 验证 10 条只读路由、项目限制、写入拒绝和未实现接口提示。此次发布复测未再次发送生产会话消息。
+- [安装包、便携包和 SHA-256 校验文件](https://github.com/yurisonetammin/agent-hud-open/releases/tag/v0.2.1)供下载校验。未在干净系统执行完整安装、升级及卸载流程。手机、跨平台实机等范围见[任务书](windows-workbench-plan.zh-CN.md)。
+
+### 先前开发记录
+
 **2026-12-29 本机队列**　[单会话提交、回执查询与桌面收件回归](windows-evidence/2026-12-29-local-queue.zh-CN.md)。真实 Chrome 向已打开的 Codex Desktop 会话提交成功，回执为 queued。最终包复核 TRAE CN 与 WorkBuddy 的按会话唤醒配置，TRAE 再次自动领取并生成关联回信。M1、M2、M6 和工作台均有未完成项。
 
 **2026-12-29 下午**　[TRAE CN 独立 Agent 空闲实测](windows-evidence/2026-12-29-trae-idle.zh-CN.md)。重编译后连续两轮自动领取并回复，含窗口最小化恢复。仅限已登记、已选中且具备两处目录权限的会话。

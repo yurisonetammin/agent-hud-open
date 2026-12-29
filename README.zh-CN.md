@@ -1,5 +1,7 @@
 <h1 align="center">Agent HUD</h1>
 
+**Windows x64 开源版 0.2.1** · [下载安装包和便携包](https://github.com/yurisonetammin/agent-hud-open/releases/tag/v0.2.1) · [桌面空闲收件设置](docs/windows-desktop-inbox.zh-CN.md) · [本机 Web 工作台开发说明](src/apps/workbench/README.md) · [功能范围及任务书](docs/windows-workbench-plan.zh-CN.md)
+
 <p align="center">
   <strong>AI agents 的统一工作台。</strong><br>
   在屏幕上，在手机上，在手腕上。

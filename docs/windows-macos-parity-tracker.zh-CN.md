@@ -1,5 +1,7 @@
 # Windows 与 macOS 功能对照
 
+**0.2.1 · 2026-12-29**　W02 新增 TRAE CN 独立 Agent 在最小化恢复及连续空闲条件下的关联回信实收证据。W06 新增从真实 Chrome 到已打开的 Codex Desktop 线程的[正文实收记录](windows-evidence/2026-12-29-local-queue.zh-CN.md)。W04 中 TRAE 历史无正文仍为 unread。W11 中跨重启恢复与撤回仍待实测。手机与远程设备另行排期。
+
 对照同一提交的 Open 实现。没有 macOS 实机，下列「Mac 参照」来自本仓库代码和测试。反重力不在本次新增范围。
 
 ### 2026-12-27 消息能力复验
