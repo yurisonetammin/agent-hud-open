@@ -20,6 +20,7 @@ interface Options {
   desktop: Desktop;
   project: string;
   history?: boolean;
+  exchanges?: boolean;
 }
 
 function files() {
@@ -58,7 +59,14 @@ export async function localHost(options: Options) {
   const project = realpathSync.native(options.project);
   if (!statSync(project).isDirectory())
     throw new Error("Project directory required");
-  const grant = { key: keys(), project, history: options.history === true };
+  if (options.exchanges && !options.history)
+    throw new Error("Reading exchanges requires history access");
+  const grant = {
+    key: keys(),
+    project,
+    history: options.history === true,
+    exchanges: options.exchanges === true,
+  };
   const expires = Date.now() + 15 * 60_000;
   const streams = new Set<ServerResponse>();
   let closed = false;
@@ -136,6 +144,7 @@ export async function localHost(options: Options) {
               "projects",
               "sessions",
               "history",
+              ...(grant.exchanges ? ["exchanges" as const] : []),
               "agents",
               "capabilities",
             ],

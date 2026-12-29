@@ -2,7 +2,7 @@
 
 Agent HUD 的浏览器工作台（Windows M3 第一阶段）。一个独立的 React + TypeScript + Vite 应用，**只读**：读取项目、会话、历史、系统回执、往来、待审批与未送达消息，以及宿主对每个 Agent 的能力判断。所有写操作（发送、追加、中断、审批、重投、取消、新建）都保持禁用，并在界面上说明原因。
 
-本地开发宿主已接入 9 条只读路由。M3 仍缺桌面内置宿主、设备配对、操作回执、审批、往来与暂存等接口。写操作和局域网访问保持关闭。
+本地开发宿主已接入 10 条只读路由。M3 仍缺桌面内置宿主、操作回执、审批、消息发送与暂存等接口。局域网和远程设备配对另行排期。
 
 ## 连接本机 HUD
 
@@ -21,6 +21,7 @@ pnpm --filter @agent-hud/workbench dev:local --project "E:\work\project" --engin
 |---|---|
 | `/me`、`/projects`、`/sessions`、`/sessions/{sessionKey}` | 临时授权、项目和会话摘要。重复的原生会话 ID 不能安全定位，直接忽略 |
 | `/sessions/{sessionKey}/history` | 仅显式授权后读取，返回前再次核对项目、来源、客户端和会话 |
+| `/exchanges` | 需同时指定 `--history --exchanges`，并在桌面开启 HUD 工具和 Agent 消息。仅返回双方均在授权项目内的往来时间、状态、是否请求回复和回复关联。日志不保存正文。可用 `sessionKey` 过滤。跨项目的关联键会移除 |
 | `/agents`、`/agents/{agentKey}/capabilities`、`/agents/{agentKey}/health` | 目录返回本机已知客户端及当前项目的会话数。静态能力来自目录，缺少心跳时健康为未知，不能据此判断在线或自动领取 |
 | `/events` | 每 4 秒比较快照，只发送修订标识与需重读的资源名。没有持久事件回放 |
 

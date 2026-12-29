@@ -187,6 +187,37 @@ pub struct Messaging {
 }
 
 impl Messaging {
+    /// Local desktop projection. The journal keeps no message text. Do not
+    /// serialize Message itself: it also has fingerprints, call ids and titles.
+    pub fn exchange_metadata(&self, sessions: &std::collections::HashSet<&str>) -> Value {
+        let visible = |m: &&Message| {
+            sessions.contains(m.from.session_id.as_str())
+                && sessions.contains(m.to.session_id.as_str())
+        };
+        let ids: std::collections::HashSet<_> = self
+            .journal
+            .messages()
+            .filter(visible)
+            .map(|m| m.id.as_str())
+            .collect();
+        let link =
+            |id: &Option<String>| id.as_ref().filter(|id| ids.contains(id.as_str())).cloned();
+        Value::Array(
+            self.journal
+                .messages()
+                .rev()
+                .filter(visible)
+                .map(|m| {
+                    json!({
+                        "id": m.id, "from": m.from.session_id, "to": m.to.session_id,
+                        "state": m.state, "sentAtMs": m.sent_at_ms, "asked": m.asked,
+                        "replyTo": link(&m.reply_to), "repliedBy": link(&m.replied_by),
+                    })
+                })
+                .collect(),
+        )
+    }
+
     pub fn starts(&self) -> Arc<SessionStarts> {
         self.starts.clone()
     }

@@ -69,11 +69,35 @@ export async function read(
       deviceId: grant.key("device"),
       label: "Local development",
       projects: [projectId],
-      scopes: grant.history ? ["list", "read"] : ["list"],
+      scopes: grant.history
+        ? grant.exchanges
+          ? ["list", "read", "exchanges"]
+          : ["list", "read"]
+        : ["list"],
       csrfToken: grant.key("csrf"),
       expiresAt,
       revision,
     } satisfies Me;
+  if (path === routes.exchanges.path) {
+    if (!grant.history || !grant.exchanges || !view.exchanges)
+      throw new Fault(403, "exchangesDenied");
+    const sessionKey = params.get("sessionKey");
+    if (sessionKey !== null && !sessions.has(sessionKey))
+      throw new Fault(404, "sessionUnknown");
+    const items = view.exchanges.filter(
+      (m) =>
+        sessionKey === null ||
+        m.fromSession === sessionKey ||
+        m.toSession === sessionKey,
+    );
+    return page(
+      grant,
+      params,
+      path + "/" + (sessionKey ?? ""),
+      items,
+      revision,
+    );
+  }
   if (path === routes.projects.path)
     return page(grant, params, path, [summary], revision);
   if (path === routes.sessions.path)

@@ -55,6 +55,7 @@ const host = await localHost({
   desktop: desktop(engine),
   clientCert: client.cert,
   history: true,
+  exchanges: true,
 });
 
 function fetchLocal(
@@ -139,6 +140,13 @@ try {
     "/sessions?projectId=" + me.projects[0],
   );
   const agents = await get("agents", "/agents?limit=100");
+  const exchanges = await get("exchanges", "/exchanges?limit=100");
+  assert(me.scopes.includes("exchanges"));
+  assert(
+    exchanges.items.every(
+      (m) => m.bodyStatus === "notStored" && !m.text && !m.preview,
+    ),
+  );
   const first = sessions.items.find((s) => s.agentKey);
   assert(first, "No project session with a catalog entry");
   assert(agents.items.some((a) => a.agentKey === first.agentKey));
@@ -205,11 +213,13 @@ try {
     }
   }
   console.log(
-    "Real HUD HTTPS: 9 read routes, mTLS, origin, scope, write denial and 501 verified",
+    "Real HUD HTTPS: 10 read routes, mTLS, origin, scope, write denial and 501 verified",
   );
   console.log({
     sessions: sessions.items.length,
     agents: agents.items.length,
+    exchanges: exchanges.items.length,
+    replies: exchanges.items.filter((m) => m.replyTo).length,
     visibleItems: history.items.length,
     availability: history.availability,
   });

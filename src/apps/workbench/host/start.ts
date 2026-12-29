@@ -12,17 +12,19 @@ const { values } = parseArgs({
     key: { type: "string" },
     client: { type: "string" },
     history: { type: "boolean" },
+    exchanges: { type: "boolean" },
   },
 });
 const { project, engine, cert, key, client, history } = values;
 if (!project || !engine || !cert || !key || !client)
   throw new Error(
-    "Required: --project <directory> --engine <absolute path> --cert <server.pem> --key <server.key> --client <client.pem> [--history]",
+    "Required: --project <directory> --engine <absolute path> --cert <server.pem> --key <server.key> --client <client.pem> [--history [--exchanges]]",
   );
 const host = await localHost({
   project,
   desktop: desktop(engine),
   history,
+  exchanges: values.exchanges,
   cert: readFileSync(cert),
   key: readFileSync(key),
   clientCert: readFileSync(client),
@@ -31,7 +33,9 @@ console.log(
   "Local read-only workbench (15 min) " +
     host.origin +
     "  history=" +
-    Boolean(history),
+    Boolean(history) +
+    " exchanges=" +
+    Boolean(values.exchanges),
 );
 process.once("SIGINT", host.close);
 process.once("SIGTERM", host.close);

@@ -6,6 +6,7 @@ import { isAbsolute } from "node:path";
 export interface Desktop {
   snapshot(): Promise<unknown>;
   catalog(): Promise<unknown>;
+  exchanges?(project: string): Promise<unknown>;
   detail(id: string): Promise<unknown>;
 }
 
@@ -51,6 +52,7 @@ export function desktop(engine: string): Desktop {
   return {
     snapshot: () => call("snapshot", {}),
     catalog: () => call("custom_agents", { catalog: true }),
+    exchanges: (project) => call("workbench_exchanges", { project }),
     detail: (id) =>
       call("session_detail", {
         id,

@@ -27,10 +27,36 @@ const messages = [
   { role: "tool", text: "secret" },
   { role: "assistant", text: "last" },
 ];
-async function setup(history = false) {
-  const grant = { project, history, key: keys() };
+async function setup(history = false, exchanges = false) {
+  const grant = { project, history, key: keys(), exchanges };
   let calls = 0;
   const desktop: Desktop = {
+    exchanges: async (p) => {
+      assert.equal(p, project);
+      const entry = {
+        id: "parent",
+        from: native.id,
+        to: "second",
+        asked: true,
+        state: "started",
+        sentAtMs: 1760000000000,
+        text: "private",
+        fingerprint: "private",
+      };
+      return [
+        { ...entry, id: "outside", from: "third" },
+        { ...entry, id: "ambiguous", to: "shared" },
+        {
+          ...entry,
+          id: "child",
+          from: "second",
+          to: native.id,
+          replyTo: "parent",
+          repliedBy: "outside",
+        },
+        { ...entry, repliedBy: "child", replyTo: "ambiguous" },
+      ];
+    },
     snapshot: async () => ({
       mode: "live",
       sessions: [
@@ -81,6 +107,50 @@ async function setup(history = false) {
   const path = "/sessions/" + session.sessionKey;
   return { get, session, path, grant, desktop, view, calls: () => calls };
 }
+
+test("exchange metadata requires read and exchanges access and removes out-of-project links", async () => {
+  for (const [history, exchanges] of [
+    [false, false],
+    [true, false],
+    [false, true],
+  ]) {
+    const { get } = await setup(history, exchanges);
+    await assert.rejects(get("exchanges", "/exchanges"), /exchangesDenied/);
+  }
+  const { get, session } = await setup(true, true);
+  assert((await get("me", "/me")).scopes.includes("exchanges"));
+  const visible = await get("exchanges", "/exchanges");
+  assert.equal(visible.items.length, 2);
+  const [child, parent] = visible.items;
+  assert.equal(parent.fromSession, session.sessionKey);
+  assert.equal(parent.repliedBy, child.exchangeId);
+  assert.equal(child.replyTo, parent.exchangeId);
+  assert.equal(parent.replyTo, undefined);
+  assert.equal(child.repliedBy, undefined);
+  assert(
+    !/native-007|outside|private|parent|child|fingerprint/.test(
+      JSON.stringify(visible),
+    ),
+  );
+  const first = await get("exchanges", "/exchanges", "limit=1");
+  assert.equal(
+    (await get("exchanges", "/exchanges", "cursor=" + first.next)).items[0]
+      .exchangeId,
+    parent.exchangeId,
+  );
+  await assert.rejects(
+    get("exchanges", "/exchanges", "sessionKey=other"),
+    /sessionUnknown/,
+  );
+  await assert.rejects(
+    get(
+      "exchanges",
+      "/exchanges",
+      "sessionKey=" + session.sessionKey + "&cursor=" + first.next,
+    ),
+    /expiredCursor/,
+  );
+});
 
 test("exact directory only, ambiguous native ids hidden, keys bound to this grant", async () => {
   const { get, path } = await setup();

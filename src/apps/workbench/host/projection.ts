@@ -4,6 +4,7 @@ import type {
   Agent,
   AgentCapability,
   AgentFeature,
+  Exchange,
   History,
   Item,
   Project,
@@ -42,6 +43,7 @@ export type Key = ReturnType<typeof keys>;
 export interface Grant {
   project: string;
   history: boolean;
+  exchanges?: boolean;
   key: Key;
 }
 function belongs(cwd: unknown, project: string) {
@@ -94,6 +96,63 @@ function capabilities(c: Row): AgentCapability[] {
     reasonCode: "noLiveProbe",
   });
   return result;
+}
+
+async function exchangeRows(
+  desktop: Desktop,
+  grant: Grant,
+  sessions: Map<string, { session: Session; id: string }>,
+) {
+  if (!grant.exchanges || !grant.history) return undefined;
+  if (!desktop.exchanges)
+    throw new Error("Desktop exchange channel unavailable");
+  const visible = new Map([...sessions.values()].map((v) => [v.id, v.session]));
+  const raw = rows(await desktop.exchanges(grant.project));
+  const kept = new Map<string, Exchange>();
+  const links = new Map<string, Row>();
+  const key = (id: string) => grant.key("exchange", id);
+  for (const m of raw) {
+    const from = typeof m.from === "string" && visible.get(m.from);
+    const to = typeof m.to === "string" && visible.get(m.to);
+    if (!from || !to) continue;
+    const id = label(m.id),
+      state = label(m.state);
+    if (
+      !id ||
+      kept.has(id) ||
+      !state ||
+      typeof m.asked !== "boolean" ||
+      typeof m.sentAtMs !== "number" ||
+      !Number.isSafeInteger(m.sentAtMs)
+    )
+      throw new Error("Invalid exchange metadata");
+    links.set(id, m);
+    kept.set(id, {
+      exchangeId: key(id),
+      fromSession: from.sessionKey,
+      toSession: to.sessionKey,
+      fromAgentKey: from.agentKey,
+      toAgentKey: to.agentKey,
+      state,
+      asked: m.asked,
+      sentAt: new Date(m.sentAtMs).toISOString(),
+      bodyStatus: "notStored",
+    });
+  }
+  for (const [id, item] of kept) {
+    const m = links.get(id)!;
+    for (const prop of ["replyTo", "repliedBy"] as const) {
+      const link = typeof m[prop] === "string" && kept.get(m[prop]);
+      if (
+        link &&
+        link.fromSession === item.toSession &&
+        link.toSession === item.fromSession &&
+        link !== item
+      )
+        item[prop] = link.exchangeId;
+    }
+  }
+  return [...kept.values()];
 }
 
 export async function projectView(desktop: Desktop, grant: Grant) {
@@ -204,13 +263,16 @@ export async function projectView(desktop: Desktop, grant: Grant) {
     name: basename(project),
     sessionCount: sessions.size,
   };
+  const exchanges = await exchangeRows(desktop, grant, sessions);
   const revision = key(
     summary,
+    exchanges,
     [...sessions.values()].map((v) => v.session),
     [...agents.values()],
   );
   return {
     summary,
+    exchanges,
     agents,
     sessions,
     revision,

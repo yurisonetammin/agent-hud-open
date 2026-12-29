@@ -273,6 +273,10 @@ impl AgentMessages {
         }
     }
 
+    pub(crate) fn exchange_metadata(&self, ids: &std::collections::HashSet<&str>) -> Value {
+        self.lock().exchange_metadata(ids)
+    }
+
     fn lock(&self) -> MutexGuard<'_, Messaging> {
         self.messaging
             .lock()
